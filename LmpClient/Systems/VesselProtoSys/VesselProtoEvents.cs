@@ -2,6 +2,7 @@
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.Systems.ShareScienceSubject;
+using LmpClient.Systems.VesselCoupleSys;
 using LmpClient.Utilities;
 using LmpClient.VesselUtilities;
 using System;
@@ -157,11 +158,17 @@ namespace LmpClient.Systems.VesselProtoSys
             LocalTopologyTracker.RecordMutation(partFrom?.vessel?.id ?? Guid.Empty);
             LocalTopologyTracker.RecordMutation(removedVesselId);
 
+            // FORK: lmp-cs01 (6) -- a coupling replayed from another player's message: they send the joined vessel
+            //   (see the Fork Change Notes at the end of this file)
+            if (VesselCoupleSystem.Singleton.IgnoreEvents) return;
+
             //If neither the vessel 1 or vessel2 locks belong to us, ignore the coupling
             if (!LockSystem.LockQuery.UpdateLockBelongsToPlayer(partFrom.vessel.id, SettingsSystem.CurrentSettings.PlayerName) &&
                 !LockSystem.LockQuery.UpdateLockBelongsToPlayer(removedVesselId, SettingsSystem.CurrentSettings.PlayerName)) return;
 
-            System.MessageSender.SendVesselMessage(partFrom.vessel, reason: "Parts coupled");
+            // FORK: lmp-cs01 (7) -- delayed, so the proto has the docking ports docked, not "Acquire"
+            //   (see the Fork Change Notes at the end of this file)
+            System.DelayedSendVesselMessage(partFrom.vessel.id, 0.5f, false, "Parts coupled");
         }
 
         /// <summary>
@@ -231,3 +238,25 @@ namespace LmpClient.Systems.VesselProtoSys
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-04 - lmp-cs01: LunaMultiplayer/LunaMultiplayer#380. The full entry (what
+//              was seen, why, tests) is at the end of VesselCouple.cs. This file's
+//              part, in PartCoupled (with a using for VesselCoupleSys):
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs01-coupling-disconnect.md
+//   (6) Nothing is sent for a coupling replayed from another player's message
+//       (VesselCoupleSystem.IgnoreEvents set). That player sends the joined vessel
+//       (VesselCoupleEvents.cs (5)); our copy may lag theirs and, with the same part
+//       count, would overwrite it on the server.
+//   (7) The send is delayed 0.5 s (DelayedSendVesselMessage). This runs inside
+//       Part.Couple, before ModuleDockingNode's FSM sets the ports' docked states,
+//       and a proto taken now holds them as "Acquire". The delayed send goes once per
+//       vessel, so with VesselCoupleEvents.CoupleComplete's there is one.
+//   Tested: with lmp-cs01 at the end of VesselCouple.cs.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

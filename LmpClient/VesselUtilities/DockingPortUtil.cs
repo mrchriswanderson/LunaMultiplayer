@@ -395,6 +395,17 @@ namespace LmpClient.VesselUtilities
                 {
                     var dockedPartner = FindPartnerFromPartTree(node);
 
+                    // FORK: lmp-cs02 -- no referenceAttachNode (Clamp-O-Tron Shielded): look from the other port's side
+                    //   (see the Fork Change Notes at the end of this file)
+                    if (dockedPartner == null)
+                    {
+                        var byUid = FindPartnerByUId(node.dockedPartUId, vessel);
+                        if (byUid != null && FindPartnerFromPartTree(byUid) == node)
+                            dockedPartner = byUid;
+                        else if (node.otherNode != null && node.otherNode.vessel == vessel && FindPartnerFromPartTree(node.otherNode) == node)
+                            dockedPartner = node.otherNode;
+                    }
+
                     if (dockedPartner != null)
                     {
                         if (node.otherNode != dockedPartner)
@@ -465,6 +476,11 @@ namespace LmpClient.VesselUtilities
                     continue;
                 }
 
+                // FORK: lmp-cs03 -- just undocked: "Disengage" is left to KSP; forced to Ready while touching, they dock again
+                //   (see the Fork Change Notes at the end of this file)
+                if (fsmState == "Disengage" && (node.otherNode != null || (node.dockedPartUId != 0 && FindPartnerByUId(node.dockedPartUId) != null)))
+                    continue;
+
                 // Stale cross-vessel reference: dockedPartUId points to a part
                 // on another vessel (left over from a previous undock).  Clean
                 // it up so the port is fully available for re-docking.
@@ -505,3 +521,52 @@ namespace LmpClient.VesselUtilities
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-04 - lmp-cs02: FixDockingPortFsmStates clears and recovers a docked
+//              Clamp-O-Tron Shielded at every unpack.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs02-shielded-port-ghost.md
+//   Seen:    a craft docked by its Clamp-O-Tron Shielded to a station's port. The log
+//            had "Clearing ghost docked state" for it, and the pair recovered, six
+//            times each in two minutes, every 10 to 15 s: this runs as a postfix on
+//            Vessel.GoOffRails, and each LMP clock step packs and unpacks the vessels.
+//            In a cleared half KSP's Undock fails (the port's Undock reads its own
+//            otherNode), and the server holds whichever half was sent last.
+//   Why:     FindPartnerFromPartTree starts from the port's referenceAttachNode. The
+//            Clamp-O-Tron Shielded has none (the standard Clamp-O-Tron has top), so
+//            from its side the partner is never found, and the docked port was taken
+//            for a ghost.
+//   Change:  before a docked port is called a ghost, take the port named by its
+//            dockedPartUId in the same vessel, or its otherNode, when that port's own
+//            FindPartnerFromPartTree finds this one: the check the not-docked branch
+//            below already makes.
+//   Tested:  client built with lmp-cs01 and lmp-cs03: 0 errors (LmpClient.dll
+//            4d328d00). Installed in two test games 2026-12-04. Not reviewed yet.
+//            In-game test still to do: dock by a Clamp-O-Tron Shielded, then a few
+//            minutes of clock steps: no "Clearing ghost docked state" for it, and it
+//            undocks.
+//   Upstream: not offered yet (no issue or pull request).
+//   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-04 - lmp-cs03: FixDockingPortFsmStates docks an undocked craft again.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs03-undock-redock.md
+//   Seen:    two seconds after an undock a clock step packed and unpacked both
+//            vessels. The "stale cross-vessel" branch below emptied the two ports'
+//            links and set both to Ready while they still touched, and they docked
+//            again in the same second.
+//   Why:     after an undock KSP holds both ports in "Disengage" until they are
+//            minDistanceToReEngage apart (NodeIsTooFar, which reads otherNode), then
+//            sets them Ready itself. Forced to Ready early, they engage again.
+//   Change:  a port in "Disengage" whose old partner is still known (otherNode, or a
+//            dockedPartUId naming a loaded part) is left to KSP.
+//   Tested:  the same build as lmp-cs02. Not reviewed yet. In-game test still to do:
+//            undock and drift apart slowly through at least one clock step: no
+//            "Clearing stale cross-vessel" while disengaging, no second dock.
+//   Upstream: not offered yet. Both lmp-cs02 and lmp-cs03 come up more often at low
+//            frame rates, where TimeSyncSystem steps the clock (above 3.5 s of error).
+//   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
