@@ -1,0 +1,100 @@
+---
+name: call-home-findings
+description: What the call-home review of LunaMultiplayer (upstream 8550d29a, 2026-12-04) found -- a bug in the client's update check (lmp-F01), the settings a new server publishes itself with (lmp-F02), and what runs in every game with LMP installed (lmp-F03) -- each with its evidence, what to do, and where it stands with upstream
+metadata:
+  status: current
+  owner: Chris
+  written: 2026-12-04
+---
+
+# Call-home review: findings
+
+**What this is.** The findings of the [call-home review](../reference/call-home-review.md), one per section, each
+with where it is in the code, the evidence, what we would do, and where it stands with upstream. Numbers are
+`lmp-FNN`, never reused.
+
+**What this is not.** The review itself (what talks to what, and when) is in the reference document. A finding about
+a weakness in upstream's code is not written here until upstream has been told: until then it is in our private notes,
+and this page says only that it exists (Chris, 2026-12-03: "Anything we need to be private let us place in the other
+repo").
+
+| # | Finding | Kind | Status |
+| --- | --- | --- | --- |
+| `lmp-F01` | The client's update check reads an HTTP error as a release and throws | Bug, small | Found; not fixed here; not offered |
+| `lmp-F02` | A new server registers itself publicly, opens router ports and serves a web page, by default | Defaults to know; our server has them off | Recorded; nothing to fix |
+| `lmp-F03` | The update check (every start) and the clock (every 30 s) run in every game with LMP installed | To know | Recorded; a question for upstream at most |
+| -- | One finding about the downloads | Reviewed and documented; kept privately until upstream has been told | -- |
+
+**Reviewed and found fine** (written down as much as the findings):
+
+- No telemetry, analytics, crash reporting or advertising in the client, the server or the updater: no such code.
+- The client sends game data (vessels, positions, chat, screenshots, crafts, flags) only to the server it joins.
+- The update check is a plain request that sends nothing of the player's, and only shows a window.
+- Links open in the browser only when the player clicks one.
+- Lidgren's own UPnP is not switched on, in the client or the server.
+- Every outside connection the server makes (registration, UPnP, the web page) has its own setting, and ours are off
+  (`lmp-F02`).
+- The master server and the updater connect only when someone runs them.
+- Joining a server by its address, as our games do, uses no master server and no public-IP service.
+
+## lmp-F01 -- The update check reads an HTTP error as a release
+
+**Where.** `LmpClient/Utilities/UpdateHandler.cs`, `CheckForUpdates`, at `8550d29a`:
+
+```csharp
+yield return www.SendWebRequest();
+if (!www.isNetworkError || !www.isHttpError)
+{
+    if (!(Json.Deserialize(www.downloadHandler.text) is Dictionary<string, object> data))
+        yield break;
+
+    var latestVersion = new Version(data["tag_name"].ToString());
+```
+
+**What is wrong.** `!isNetworkError || !isHttpError` is true unless both are set; "no error" is
+`!isNetworkError && !isHttpError`. With an HTTP error the body is read as release data. GitHub's API limits requests
+without a sign-in per address per hour and answers the limit with 403 (or 429) and a JSON body (`message`,
+`documentation_url`): that parses as a dictionary, has no `tag_name`, and `data["tag_name"]` throws
+`KeyNotFoundException` in the coroutine. The player sees an error in `KSP.log` instead of the "Could not check for
+latest version" line written for this case. Several games behind one address (two on one computer, as ours) reach the
+limit sooner.
+
+**How it was found.** Reading the code (call-home review, 2026-12-04). Not seen in our logs yet.
+
+**What to do.** `&&` in place of `||`, and the release fields read with `TryGetValue`, so that an unexpected body
+logs and stops. Small enough to offer as a pull request on its own. A change set (`lmp-cs05`) when Chris says.
+
+**Upstream.** Not offered. No matching issue found yet (to search before offering).
+
+## lmp-F02 -- A new server publishes itself by default
+
+**Where.** `Server/Settings/Definition/MasterServerSettingsDefinition.cs` (`RegisterWithMasterServer = true`),
+`ConnectionSettingsDefinition.cs` (`Upnp = true`), `WebsiteSettingsDefinition.cs` (`EnableWebsite = true`).
+
+**What it means.** At its first start, a server with the default settings: sends its name, description, player count,
+settings and internal addresses to LMP's master servers every 5 s, which list it, with its address, in every player's
+server browser; asks the router (UPnP) to open its game port and its web page's port to the internet, renewed every
+minute; and serves its information as JSON on that page. For a public server that is the point. For a server meant for
+a private network it has to be switched off before the first start.
+
+**Ours.** All three off in the server's `Config/` files (checked 2026-12-04): not registered, no UPnP, no web page.
+
+**What to do.** Nothing in the code. Kept here so that a new server of ours is set up the same way: the three
+settings before the first start.
+
+## lmp-F03 -- What runs in every game with LMP installed
+
+**What.** Two outside connections run whether or not a server is joined:
+
+- the update check, to GitHub's API, at every game start once the disclaimer is accepted; no setting turns it off;
+- the clock, NTP to `time.google.com`, every 30 s from its first use, in the client and the server.
+
+**What to do.** Nothing needed for our use: both are small, read-only and documented here. If a player wanted LMP to
+stay off the internet when no server is joined, a setting for the update check and starting the clock only on connect
+would be the questions for upstream. Not raised.
+
+## History
+
+| Date | Change |
+| --- | --- |
+| 2026-12-04 | Written from the call-home review (Chris: "Can you put any of your findings for the call home in the CustomCodeDoc/review folder?"): `lmp-F01` to `lmp-F03`, and one finding held privately. |
