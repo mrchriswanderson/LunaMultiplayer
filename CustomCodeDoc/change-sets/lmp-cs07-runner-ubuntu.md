@@ -12,7 +12,7 @@ metadata:
 | | |
 | --- | --- |
 | **Change set** | `lmp-cs07` |
-| **Status** | `AWAITING REVIEW` (2026-12-04): built and run in Docker on macOS (sec. 4). Committed on branch `lmp-cs07-runner-ubuntu`, which is built on `lmp-cs06-docker-alpine` (our pull request #3); not pushed |
+| **Status** | `AWAITING REVIEW` (2026-12-04): built and run in Docker on macOS (sec. 4). **In use:** the server our two test games join runs in this image since 2026-12-04 (sec. 6). Committed on branch `lmp-cs07-runner-ubuntu`, which is built on `lmp-cs06-docker-alpine` (our pull request #3); not pushed |
 | **Touches** | `LmpRustRunner/docker/`: new `Dockerfile.ubuntu`, `Dockerfile.ubuntu.dockerignore`, `compose.ubuntu.yaml`; `Dockerfile` (0.1.2, the Alpine image); a note in `compose.yaml` (0.1.1); `LmpRustRunner/README.md` sec. 8 and 13. **No upstream file is changed** |
 | **Upstream** | Not offered: our own tool |
 | **By** | Claude Opus 5.5 (AI agent), on Chris's request |
@@ -83,9 +83,33 @@ No game joined a server in this image.
 No upstream file is changed. If upstream's server comes to need another native library, or moves off .NET 10, the
 apt list and the SDK image's tag follow, in both runner images.
 
+## 6. In use (2026-12-04)
+
+Chris: "can we bring up the rust runner version in ubuntu as the server we use for the testing. Can you turn off the
+other docker container with backup and deploy the files on the new rust runner in the ubuntu docker container, then
+we will do the testing of the KSP clients."
+
+| Step | What was done | Seen |
+| --- | --- | --- |
+| 1 | Checked that neither game was running, and that no player had joined since the old server's last start | No game process; the old server's universe on disk was its last save |
+| 2 | The universe and the settings copied into `backups/` (`universe-<time>-before-runner-switch`, `config-<time>-before-runner-switch`), as the earlier hand-made copies there are named | 440 KB; 13 settings files |
+| 3 | The old server (upstream's image, run by hand) stopped with `docker stop`; the container kept, not removed, so it can be started again | Its closing save ("Performing backups... Backups done"); the universe unchanged from the copy |
+| 4 | `docker/.env` (not committed) set to the same data folder, `LMP_BIND=127.0.0.1`, `LMP_PORT=8800` and `COMPOSE_FILE=compose.yaml:compose.ubuntu.yaml`; then `docker compose up -d --build` | Container `lmp-server`, image `lmp-runner:ubuntu`; the universe copied to `backups/runner-<time>`; "All systems up and running" in 1 s; `lmp-runner status` ready |
+
+**Same as before:** the data folder, its settings (password included) and universe, UDP port 8800. Both games are
+set to `127.0.0.1:8800`, so the port is published on this computer only; the old container published it on every
+network. **Different:** the container's name (`lmp-server`); `docker stop` (or `docker compose stop`) now always lets
+the server save; the console is `docker exec lmp-server lmp-runner send <command>`; a copy of the universe is made
+at each start; the container starts again with Docker (`restart: unless-stopped`).
+
+**Going back:** `docker compose stop` in `LmpRustRunner/docker/`, then `docker start` on the old container.
+
+**Still to test:** both games joining it (Chris: "then we will do the testing of the KSP clients").
+
 ## History
 
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written with the Ubuntu 26.04 LTS image, built and run in Docker (sec. 4) (Chris: "For the Rust runner can you ALSO create a docker container also with Ubuntu 26.04 LTS"). Left uncommitted for review. |
 | 2026-12-04 | The Alpine image without its second copy of the server (test 7); committed on the branch (Chris: "Commit and make the change for Alpine image to save space"). |
+| 2026-12-04 | Sec. 6: in use, the server for our test games (Chris: "can we bring up the rust runner version in ubuntu as the server we use for the testing"). |

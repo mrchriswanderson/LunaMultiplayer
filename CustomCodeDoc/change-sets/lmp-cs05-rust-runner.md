@@ -123,3 +123,4 @@ server is built from), `supervisor.rs`, `build.sh` and the Dockerfile must follo
 | 2026-12-04 | Written with lmp-runner 0.1.0, built and tested on macOS (sec. 4), on branch `lmp-cs05-rust-runner` for a pull request in our fork (Chris: "Let us create a PR in our repo for this request"). |
 | 2026-12-04 | The image on Alpine 3.24 (`docker/Dockerfile` 0.1.1), with `lmp-cs06`. |
 | 2026-12-04 | An image on Ubuntu 26.04 LTS too, and the Alpine image without its second copy of the server (292 MB to 161 MB; test D1's size is from before), with `lmp-cs07`. |
+| 2026-12-04 | In use: our test games' server runs under lmp-runner, in `lmp-cs07`'s Ubuntu image ([lmp-cs07](lmp-cs07-runner-ubuntu.md) sec. 6). |
