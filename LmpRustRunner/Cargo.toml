@@ -2,8 +2,8 @@
 # Project: LunaMultiplayer (fork)
 #    Repo: LunaMultiplayer
 #    File: LmpRustRunner/Cargo.toml
-# Version: 0.1.0
-# Changed: 2026-12-04 04:08:25 PM PST
+# Version: 0.2.0
+# Changed: 2026-12-04 07:42:56 PM PST
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # Notes:
 #   The lmp-runner crate (LmpRustRunner/README.md says what it does). One dependency,
@@ -11,10 +11,11 @@
 #   on the control socket. Cargo.lock is kept in the repository and every build uses
 #   --locked, so a build takes exactly the versions that were reviewed.
 #   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+#   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md (0.2.0)
 #-------------------------------------------------------------------------------------/
 [package]
 name = "lmp-runner"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.74"
 description = "Runs the LunaMultiplayer server: a stop that lets it save, its console on a local socket, restarts"
@@ -32,4 +33,6 @@ strip = true
 # Change Log (oldest first; add new entries at the end)
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner").
+# 2026-12-04 - 0.2.0: lmp-runner 0.2.0, with allow-part (lmp-cs08; Chris: "'lmp-runner
+#              allow-part <name>...' backs up LMPModControl.xml, adds the parts").
 #-------------------------------------------------------------------------------------/

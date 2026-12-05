@@ -35,7 +35,7 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | **Upstream** | GitHub, [`LunaMultiplayer/LunaMultiplayer`](https://github.com/LunaMultiplayer/LunaMultiplayer), branch `master`. Our base is `8550d29a` (LMP 0.30.0). The `upstream` remote is fetch-only (`git remote set-url --push upstream DISABLE`); our branch `upstream-master` is a copy of upstream's `master`, the base for offers ([fork-pull-requests](reference/fork-pull-requests.md)). |
 | **Licence** | MIT (upstream's [`LICENSE`](../LICENSE)). Our changes go under the same licence; keep the notice. |
 | **The game's libraries** | Upstream commits its own copies (`External/KSPLibraries/KSPLibraries.7z`, `External/DebugLMP/`). We never add ours: a build uses the player's own game's libraries, in a work copy outside the clone. |
-| **Where we are** | 2026-12-04: `master` is upstream's `8550d29a` plus the wiki copy (`lmp-cs04`, commit `b29e9997`, pushed). `lmp-cs01` to `lmp-cs03` (commit `6acd346d`) and this folder (`1f7c6a1b`) are committed. The client with them is built and installed in two test games; the in-game tests are still to do. `lmp-cs05`, a runner for the server ([`LmpRustRunner/`](../LmpRustRunner/README.md)), is in a pull request in our fork; `lmp-cs06` (Alpine 3.24 for the images) is in two, its clean branch for upstream and our form. `lmp-cs07`, the runner's image on Ubuntu 26.04 LTS (and a smaller Alpine image), is committed on its branch, awaiting review; **the server our two test games join runs in it since 2026-12-04**, in place of upstream's container. |
+| **Where we are** | 2026-12-04: `master` is upstream's `8550d29a` plus the wiki copy (`lmp-cs04`, commit `b29e9997`, pushed). `lmp-cs01` to `lmp-cs03` (commit `6acd346d`) and this folder (`1f7c6a1b`) are committed. The client with them is built and installed in two test games; the in-game tests are still to do. `lmp-cs05`, a runner for the server ([`LmpRustRunner/`](../LmpRustRunner/README.md)), is in a pull request in our fork; `lmp-cs06` (Alpine 3.24 for the images) is in two, its clean branch for upstream and our form. `lmp-cs07`, the runner's image on Ubuntu 26.04 LTS (and a smaller Alpine image), is committed on its branch, awaiting review; **the server our two test games join runs in it since 2026-12-04**, in place of upstream's container. `lmp-cs08`, `lmp-runner allow-part` (a part allowed on the server, with a restart only when nobody is online), is uncommitted on its branch in a worktree, awaiting review; not deployed. |
 
 ## 3. How a change is recorded
 
@@ -75,6 +75,7 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | [`change-sets/lmp-cs05-rust-runner.md`](change-sets/lmp-cs05-rust-runner.md) | lmp-runner, which runs the server natively on macOS and in Docker: why, the decisions, the tests, the Linux and Windows backlog. Its own manual: [`../LmpRustRunner/README.md`](../LmpRustRunner/README.md) |
 | [`change-sets/lmp-cs06-docker-alpine.md`](change-sets/lmp-cs06-docker-alpine.md) | Upstream's server and master server images moved to Alpine 3.24 (3.20 is out of support) |
 | [`change-sets/lmp-cs07-runner-ubuntu.md`](change-sets/lmp-cs07-runner-ubuntu.md) | lmp-runner's Docker image on Ubuntu 26.04 LTS, beside the Alpine one; the Alpine image made smaller |
+| [`change-sets/lmp-cs08-allow-part.md`](change-sets/lmp-cs08-allow-part.md) | `lmp-runner allow-part`: a part added to the server's mod control file, and a restart only when nobody is online; the runner acting only on the server's own lines |
 | [`reference/README.md`](reference/README.md) | How we work here (marking a change, offering it upstream) and how LMP works where we needed to know (what it connects to) |
 | [`review/README.md`](review/README.md) | What our reviews of LMP's code found: the call-home findings, the libraries and their security |
 
@@ -86,3 +87,4 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | 2026-12-04 | `lmp-cs05` (the runner) added; "Where we are" brought up to date. |
 | 2026-12-04 | `lmp-cs06` added; the `upstream` remote and `upstream-master` in "Where the code lives". |
 | 2026-12-04 | `lmp-cs07` added. |
+| 2026-12-04 | `lmp-cs08` added. |
