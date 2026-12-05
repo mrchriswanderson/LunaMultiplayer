@@ -24,7 +24,9 @@ namespace Server.Command
             RegisterCommand("clearvessels", new ClearVesselsCommand().Execute, "Clears ALL SPECIFIED vessels from universe");
             RegisterCommand("connectionstats", new ConnectionStatsCommand().Execute, "Displays network traffic usage");
             RegisterCommand("countclients", new CountClientsCommand().Execute, "Counts connected clients");
-            RegisterCommand("dekessler", new DekesslerCommand().Execute, "Clears out debris from the server");
+            // FORK: lmp-cs09 -- the help names list, keep, unkeep and an id, and the settings
+            //   (see the Fork Change Notes at the end of this file)
+            RegisterCommand("dekessler", new DekesslerCommand().Execute, "Clears out debris from the server (DekesslerMode, MaxDebris and DebrisNearKm in GeneralSettings say which). Usage: /dekessler [list | keep <id> | unkeep <id> | <vessel id>]");
             RegisterCommand("help", new DisplayHelpCommand().Execute, "Displays this help");
             RegisterCommand("kick", new KickCommand().Execute, "Kicks a player from the server");
             RegisterCommand("listclients", new ListClientsCommand().Execute, "Lists connected clients");
@@ -115,3 +117,18 @@ namespace Server.Command
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-04 - lmp-cs09: /dekessler can keep the debris that is still in space. The
+//              full entry is at the end of Server/Command/Command/DekesslerCommand.cs.
+//              This file's part:
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs09-dekessler-surface.md
+//   /help's line for dekessler names "list", "keep", "unkeep", a vessel id and the
+//   settings DekesslerMode, MaxDebris and DebrisNearKm.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
