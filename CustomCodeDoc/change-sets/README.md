@@ -2,7 +2,7 @@
 name: change-sets
 description: The register of every change our fork makes to LunaMultiplayer (LunaMultiplayer/LunaMultiplayer), by number (lmp-csNN) -- what each one is, its status, its write-up, the files and markers an upstream merge could collide with, and what upstream has of it. Check every upstream merge against it.
 metadata:
-  status: current -- seven change sets, lmp-cs01 to lmp-cs07
+  status: current -- lmp-cs01 to lmp-cs07, lmp-cs09 and lmp-cs10 (lmp-cs08 is on its own branch)
   owner: Chris
   written: 2026-12-04
 ---
@@ -22,6 +22,8 @@ the code; `grep -n "FORK: lmp-cs" Dockerfile_*` those in upstream's Dockerfiles.
 
 | # | Change set | Status | Write-up | Files (markers) | Upstream |
 | --- | --- | --- | --- | --- | --- |
+| `lmp-cs10` | The server's web page reported `AutoNuke` from the `AutoDekessler` setting (finding `lmp-F08`) | `AWAITING REVIEW` (built; committed with `lmp-cs09`, not pushed) | [lmp-cs10](lmp-cs10-web-autonuke.md) | `Server/Web/Structures/Settings/ServerGeneralSettings.cs` (1) | Not offered yet: a one-line pull request |
+| `lmp-cs09` | The debris sweep (`/dekessler`, `AutoDekessler`) can keep the debris still in space and cap it: the settings `DekesslerMode` (`All`, the default, as before; `SurfaceOnly`) `MaxDebris` (coming down first; with `DebrisNearKm`, far from every station before near one; then the fewest parts, then the oldest; never kept, loaded or useful pieces) and `DebrisNearKm`, `/dekessler list`, `keep`, `unkeep`, `<id>` | `AWAITING REVIEW` (built; ServerTest 39 passed; committed on branch `lmp-cs09-dekessler-surface`, not pushed, from `lmp-cs07`; not deployed) | [lmp-cs09](lmp-cs09-dekessler-surface.md) | `Server/Command/Command/DekesslerCommand.cs` (7), `Server/Settings/Definition/GeneralSettingsDefinition.cs` (3), `Server/Command/CommandHandler.cs` (1); new `LmpCommon/Enums/DekesslerMode.cs` (1), `ServerTest/DekesslerCommandTest.cs` (1) | Not offered yet |
 | `lmp-cs07` | lmp-runner's Docker image on Ubuntu 26.04 LTS too, beside the Alpine one, with a compose file that picks it; the Alpine image no longer stores the server twice (292 MB to 161 MB) | `AWAITING REVIEW` (built and run in Docker; **in use** for our test games' server since 2026-12-04; committed on branch `lmp-cs07-runner-ubuntu`, not pushed) | [lmp-cs07](lmp-cs07-runner-ubuntu.md) | `LmpRustRunner/docker/` (3 new files; `Dockerfile` 0.1.2, `compose.yaml` 0.1.1), `LmpRustRunner/README.md`; no upstream file changed | Not offered: our own tool |
 | `lmp-cs06` | Upstream's server and master server images on Alpine 3.24 (3.20's support ended 2026-04-01; finding `lmp-F06`); lmp-runner's image follows | `AWAITING REVIEW` (built and run in Docker; pull request mrchriswanderson/LunaMultiplayer#3) | [lmp-cs06](lmp-cs06-docker-alpine.md) | `Dockerfile_Server` (1), `Dockerfile_MasterServer` (1), `LmpRustRunner/docker/Dockerfile` | Clean branch in pull request mrchriswanderson/LunaMultiplayer#2; not offered yet |
 | `lmp-cs05` | lmp-runner: a Rust program that runs the server natively on macOS and in Docker (a stop that lets it save, its console on a socket, restarts, a copy of the universe before each start), with its builder, a launchd agent, Docker files and a README; Linux and Windows backlog | `AWAITING REVIEW` (built and tested on macOS, natively and in Docker; in a pull request in our fork) | [lmp-cs05](lmp-cs05-rust-runner.md) | `LmpRustRunner/` (new, 14 files); no upstream file changed | Not offered: our own tool. Findings `lmp-F06`, `lmp-F07` from making it |
@@ -39,6 +41,9 @@ the code; `grep -n "FORK: lmp-cs" Dockerfile_*` those in upstream's Dockerfiles.
 - `lmp-cs06` is built on `lmp-cs05` in our fork (it changes the runner's Dockerfile too); its clean branch for
   upstream stands alone.
 - `lmp-cs07` is built on `lmp-cs06` (the runner's README and the Docker notes it changes are `lmp-cs06`'s too).
+- `lmp-cs09` and `lmp-cs10` stand alone (server only) and are offered separately; their branch is built on `lmp-cs07`
+  so that our test server's image can be rebuilt from it. `lmp-cs08` (`lmp-runner allow-part`) is on its own branch,
+  also from `lmp-cs07`: the two branches add rows to the same tables here.
 - `lmp-cs01` to `lmp-cs03` are in one client build (`LmpClient.dll` `4d328d00...`). Both games on one server need the same client.
 
 ## History
@@ -48,4 +53,5 @@ the code; `grep -n "FORK: lmp-cs" Dockerfile_*` those in upstream's Dockerfiles.
 | 2026-12-04 | Written with `lmp-cs01` to `lmp-cs04` (Chris: "Let us add the "/change-sets/" ... and also let call the change request lmp-cs01 as we know it is a LMP change request"). The three code changes were made and built on 2026-12-04; the wiki copy was committed on 2026-12-03 and numbered now. |
 | 2026-12-04 | `lmp-cs01` to `lmp-cs03` committed (`6acd346d`, Chris: "commit the LMP changes"). `lmp-cs05`, the runner, added (Chris: "Can you make a cs for a rust runner"). |
 | 2026-12-04 | `lmp-cs06`, Alpine 3.24 for the images (Chris: "Can you create a PR for the docker issue/concern and fix it"). |
+| 2026-12-04 | `lmp-cs09` and `lmp-cs10` (Chris: "Build lmp-cs09", from his question on keeping debris in space until it comes down). `lmp-cs09` then took `MaxDebris`, the keep list and the exemptions (Chris: "Cap + keep list + auto"), and the near rule, `DebrisNearKm` (Chris: "We could also add a near rule ..."). |
 | 2026-12-04 | `lmp-cs07`, the runner's image on Ubuntu 26.04 LTS (Chris: "For the Rust runner can you ALSO create a docker container also with Ubuntu 26.04 LTS"). |
