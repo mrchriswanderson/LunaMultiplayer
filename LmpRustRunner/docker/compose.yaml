@@ -2,8 +2,8 @@
 # Project: LunaMultiplayer (fork)
 #    Repo: LunaMultiplayer
 #    File: LmpRustRunner/docker/compose.yaml
-# Version: 0.1.0
-# Changed: 2026-12-04 04:08:25 PM PST
+# Version: 0.1.1
+# Changed: 2026-12-04 05:45:31 PM PST
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # Notes:
 #   The server with lmp-runner, in Docker. From this folder:
@@ -22,7 +22,10 @@
 #   A new data folder: write Config/ before the first start, with the master server,
 #   UPnP and the website off, or the server lists itself publicly (README.md,
 #   "A new server's settings"). The web page (TCP 8900) is not published here.
+#   On Ubuntu 26.04 LTS instead of Alpine: add -f compose.ubuntu.yaml after
+#   -f compose.yaml (that file says how).
 #   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+#   FORK: lmp-cs07 -- CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md
 #-------------------------------------------------------------------------------------/
 name: lmp
 
@@ -51,4 +54,5 @@ services:
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # 2026-12-04 - 0.1.0: First version (Chris: "we can also put in the LmpRustRunner the
 #              docker files and compose file").
+# 2026-12-04 - 0.1.1: lmp-cs07: a note on compose.ubuntu.yaml, the Ubuntu 26.04 image.
 #-------------------------------------------------------------------------------------/

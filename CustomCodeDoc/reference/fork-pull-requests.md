@@ -144,6 +144,7 @@ second's diff again.
 | `lmp-cs04` | Nothing: upstream's own wiki | -- | -- | -- |
 | `lmp-cs05` | Nothing upstream: our own tool (sec. 7) | Opened 2026-12-04 | -- | Chris's review |
 | `lmp-cs06` | One pull request | Clean branch mrchriswanderson/LunaMultiplayer#2; our form #3 (on `lmp-cs05`), 2026-12-04 | -- | Chris's review and yes |
+| `lmp-cs07` | Nothing upstream: our own tool (sec. 7) | -- (branch `lmp-cs07-runner-ubuntu`, on `lmp-cs06`; on Chris's word) | -- | Chris's review |
 
 ## History
 
