@@ -2,8 +2,8 @@
 # Project: LunaMultiplayer (fork)
 #    Repo: LunaMultiplayer
 #    File: LmpRustRunner/docker/Dockerfile
-# Version: 0.1.1
-# Changed: 2026-12-04 05:12:08 PM PST
+# Version: 0.1.2
+# Changed: 2026-12-04 05:54:09 PM PST
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # Notes:
 #   The LunaMultiplayer server with lmp-runner in front of it, for Docker (Linux,
@@ -17,6 +17,8 @@
 #     a home folder: .NET 10 keeps the server's named lock (LunaTimeMutex) under
 #     $HOME/.dotnet, and without one the server stops at its start;
 #   - a sixth volume, backups/, for the copy of Universe made before each start;
+#   - the server is copied in owned by lmp (COPY --chown) rather than changed
+#     afterwards with chown -R, which would store it a second time (about 95 MB);
 #   - Alpine 3.24, the release the 10.0-alpine SDK image is built on (upstream's
 #     3.20 lost its support on 2026-04-01; lmp-cs06 moves upstream's files too).
 #   The data folder is /LMPServer, as in upstream's image, so the same host folders
@@ -24,6 +26,7 @@
 #   (Dockerfile.dockerignore beside this file).
 #   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
 #   FORK: lmp-cs06 -- CustomCodeDoc/change-sets/lmp-cs06-docker-alpine.md
+#   FORK: lmp-cs07 -- CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md
 #-------------------------------------------------------------------------------------/
 ARG ALPINE_VERSION=3.24
 
@@ -63,11 +66,10 @@ FROM alpine:${ALPINE_VERSION}
 ARG LMP_UID=1000
 RUN apk add --no-cache icu-libs libstdc++ libgcc && \
     adduser -D -u "$LMP_UID" lmp
-COPY --from=server /out/server /LMPServer
+COPY --from=server --chown=lmp:lmp /out/server /LMPServer
 COPY --from=runner /src/target/release/lmp-runner /usr/local/bin/lmp-runner
-RUN mkdir -p /LMPServer/Config /LMPServer/Plugins /LMPServer/Universe /LMPServer/logs \
-      /LMPServer/backups && \
-    chown -R lmp:lmp /LMPServer
+RUN cd /LMPServer && mkdir -p Config Plugins Universe logs backups && \
+    chown lmp:lmp . Config Plugins Universe logs backups
 USER lmp
 ENV LMP_DATA_DIR=/LMPServer
 EXPOSE 8800/udp 8900/tcp
@@ -84,4 +86,7 @@ ENTRYPOINT ["/usr/local/bin/lmp-runner", "run", "--server", "/LMPServer/Server"]
 # 2026-12-04 - 0.1.1: lmp-cs06: Alpine 3.22 -> 3.24, the SDK image's release, as in
 #              upstream's Dockerfile_Server under lmp-cs06 (Chris: "Can you create a
 #              PR for the docker issue/concern and fix it").
+# 2026-12-04 - 0.1.2: lmp-cs07: the server copied in owned by lmp (COPY --chown), not
+#              chown -R afterwards, which kept a second copy of it in the image (Chris:
+#              "make the change for Alpine image to save space").
 #-------------------------------------------------------------------------------------/
