@@ -1,0 +1,54 @@
+#=====================================================================================\
+# Project: LunaMultiplayer (fork)
+#    Repo: LunaMultiplayer
+#    File: LmpRustRunner/docker/compose.yaml
+# Version: 0.1.0
+# Changed: 2026-12-04 04:08:25 PM PST
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+# Notes:
+#   The server with lmp-runner, in Docker. From this folder:
+#     LMP_DATA_DIR=$HOME/lmp-server docker compose up -d --build
+#     docker compose exec lmp-server lmp-runner status
+#     docker compose exec lmp-server lmp-runner send /countclients
+#     docker compose stop          # the server saves, then closes (up to 90 s)
+#   Variables (from the shell, or a .env file beside this one, never committed):
+#     LMP_DATA_DIR  the host folder with Config/, Universe/, Plugins/, logs/ and
+#                   backups/ (needed; made if missing)
+#     LMP_BIND      the host address the game port is published on: 127.0.0.1 (the
+#                   default, this computer only) or 0.0.0.0 (every network it is on)
+#     LMP_PORT      the host's UDP port (8800)
+#     LMP_UID       the user id the server runs as in the container (1000); on Linux,
+#                   the owner of LMP_DATA_DIR
+#   A new data folder: write Config/ before the first start, with the master server,
+#   UPnP and the website off, or the server lists itself publicly (README.md,
+#   "A new server's settings"). The web page (TCP 8900) is not published here.
+#   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+#-------------------------------------------------------------------------------------/
+name: lmp
+
+services:
+  lmp-server:
+    build:
+      context: ../..
+      dockerfile: LmpRustRunner/docker/Dockerfile
+      args:
+        LMP_UID: ${LMP_UID:-1000}
+    image: lmp-runner:local
+    container_name: lmp-server
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 90s
+    ports:
+      - "${LMP_BIND:-127.0.0.1}:${LMP_PORT:-8800}:8800/udp"
+    volumes:
+      - ${LMP_DATA_DIR:?set LMP_DATA_DIR to the server's data folder}/Config:/LMPServer/Config
+      - ${LMP_DATA_DIR}/Universe:/LMPServer/Universe
+      - ${LMP_DATA_DIR}/Plugins:/LMPServer/Plugins
+      - ${LMP_DATA_DIR}/logs:/LMPServer/logs
+      - ${LMP_DATA_DIR}/backups:/LMPServer/backups
+#=====================================================================================\
+# Change Log (oldest first; add new entries at the end)
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+# 2026-12-04 - 0.1.0: First version (Chris: "we can also put in the LmpRustRunner the
+#              docker files and compose file").
+#-------------------------------------------------------------------------------------/

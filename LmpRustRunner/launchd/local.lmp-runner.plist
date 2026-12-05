@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--===================================================================================\
+  Project: LunaMultiplayer (fork)
+     Repo: LunaMultiplayer
+     File: LmpRustRunner/launchd/local.lmp-runner.plist
+  Version: 0.1.0
+  Changed: 2026-12-04 04:08:25 PM PST
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+  Notes:
+    A template for a launchd agent that starts lmp-runner when the user logs in and
+    starts it again if it fails. Fill in @RUNNER@ (the full path of lmp-runner) and
+    @DATA_DIR@ (the server's data folder), copy it to ~/Library/LaunchAgents/ and load
+    it: README.md, "Start at login (macOS)", has the commands.
+    - KeepAlive with SuccessfulExit false: launchd starts the runner again only when it
+      ends with an error; a stop asked for (launchctl, lmp-runner stop) ends it with 0.
+    - ExitTimeOut 90: on a stop launchd sends SIGTERM and kills only after 90 s, longer
+      than the runner's 60 s wait for the server to save.
+    - The logs go into the data folder's logs/, beside the server's own.
+    XML comments cannot hold two hyphens in a row, so this header's rule lines use
+    = and + only.
+    FORK: lmp-cs05 (CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md)
+=====================================================================================/-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>local.lmp-runner</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@RUNNER@</string>
+    <string>run</string>
+    <string>--data-dir</string>
+    <string>@DATA_DIR@</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>@DATA_DIR@</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ExitTimeOut</key>
+  <integer>90</integer>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>ProcessType</key>
+  <string>Standard</string>
+  <key>StandardOutPath</key>
+  <string>@DATA_DIR@/logs/lmp-runner.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>@DATA_DIR@/logs/lmp-runner.err.log</string>
+</dict>
+</plist>
+<!--===================================================================================\
+  Change Log (oldest first; add new entries at the end)
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+  2026-12-04 - 0.1.0: First version (Chris: "we will work on the OSX version for now").
+=====================================================================================/-->

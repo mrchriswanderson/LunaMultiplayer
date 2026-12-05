@@ -1,0 +1,40 @@
+#=====================================================================================\
+# Project: LunaMultiplayer (fork)
+#    Repo: LunaMultiplayer
+#    File: LmpRustRunner/docker/Dockerfile.dockerignore
+# Version: 0.1.0
+# Changed: 2026-12-04 04:08:25 PM PST
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+# Notes:
+#   What Docker may send when building LmpRustRunner/docker/Dockerfile: everything is
+#   left out, then the folders the server and lmp-runner are built from are let back
+#   in. Docker (BuildKit) reads this file in place of the repository's .dockerignore
+#   because it sits beside the Dockerfile and carries its name. Upstream's
+#   .dockerignore leaves out every Dockerfile and *.md, and the game's libraries; this
+#   one sends none of those either.
+#   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+#-------------------------------------------------------------------------------------/
+*
+!.nuget
+!global.json
+!LmpCommon
+!LmpGlobal
+!Lidgren
+!Lidgren.Core
+!Lidgren.Net
+!uhttpsharp
+!LmpUpdater
+!Server
+!External/Dependencies
+!LmpRustRunner/Cargo.toml
+!LmpRustRunner/Cargo.lock
+!LmpRustRunner/src
+**/bin
+**/obj
+**/*.md
+#=====================================================================================\
+# Change Log (oldest first; add new entries at the end)
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+# 2026-12-04 - 0.1.0: First version (Chris: "we can also put in the LmpRustRunner the
+#              docker files and compose file").
+#-------------------------------------------------------------------------------------/
