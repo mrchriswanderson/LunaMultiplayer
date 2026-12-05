@@ -115,16 +115,31 @@ tests. No `lmp-csNN` numbers, no `FORK:`, no links into `CustomCodeDoc/` unless 
 - **Patience:** an open pull request may be taken by hand rather than merged. Answer questions on the pull request
   itself.
 
-## 7. The plan
+## 7. Our own additions: a pull request into our `master`
+
+A change set that is ours alone (a tool, a document; not for upstream) is reviewed the same way, inside our fork:
+
+1. A branch from `master`, named after the change set: `lmp-csNN-<slug>` (the first: `lmp-cs05-rust-runner`).
+2. The change, its write-up and its register row, committed on that branch (on Chris's word).
+3. Push the branch; a pull request in `mrchriswanderson/LunaMultiplayer`, base `master`. Its number goes into the
+   write-up and the register.
+4. Review on the pull request; changes pushed to the same branch; Chris merges it (or says to).
+
+`master` must already hold everything the branch is built on, or the pull request shows those commits too: push
+`master` first (with its own yes).
+
+## 8. The plan
 
 | Change set | Offer | Our pull request | Upstream | Before offering |
 | --- | --- | --- | --- | --- |
 | `lmp-cs01` | One pull request, plus a comment on #380 | -- | -- | Test T1 |
 | `lmp-cs02` and `lmp-cs03` | One pull request | -- | -- | Tests T4 and T5; a review |
 | `lmp-cs04` | Nothing: upstream's own wiki | -- | -- | -- |
+| `lmp-cs05` | Nothing upstream: our own tool (sec. 7) | Opened 2026-12-04 | -- | Chris's review |
 
 ## History
 
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written (Chris: "Can we write this up and store in the CustomCodeDoc/reference/ for us to keep track"), from the plan put to him that day. Nothing done yet. |
+| 2026-12-04 | Sec. 7: our own additions reviewed by a pull request into our `master` (the first, `lmp-cs05`; Chris: "Let us create a PR in our repo for this request"). |

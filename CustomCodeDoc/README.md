@@ -35,7 +35,7 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | **Upstream** | GitHub, [`LunaMultiplayer/LunaMultiplayer`](https://github.com/LunaMultiplayer/LunaMultiplayer), branch `master`. Our base is `8550d29a` (LMP 0.30.0). There is no `upstream` remote yet: add it fetch-only when it is first needed (`git remote set-url --push upstream DISABLE`). |
 | **Licence** | MIT (upstream's [`LICENSE`](../LICENSE)). Our changes go under the same licence; keep the notice. |
 | **The game's libraries** | Upstream commits its own copies (`External/KSPLibraries/KSPLibraries.7z`, `External/DebugLMP/`). We never add ours: a build uses the player's own game's libraries, in a work copy outside the clone. |
-| **Where we are** | 2026-12-04: `master` is upstream's `8550d29a` plus the wiki copy (`lmp-cs04`, commit `b29e9997`, pushed). `lmp-cs01` to `lmp-cs03` and this folder are uncommitted, for Chris's review. The client with them is built and installed in two test games; the in-game tests are still to do. |
+| **Where we are** | 2026-12-04: `master` is upstream's `8550d29a` plus the wiki copy (`lmp-cs04`, commit `b29e9997`, pushed). `lmp-cs01` to `lmp-cs03` (commit `6acd346d`) and this folder (`1f7c6a1b`) are committed. The client with them is built and installed in two test games; the in-game tests are still to do. `lmp-cs05`, a runner for the server ([`LmpRustRunner/`](../LmpRustRunner/README.md)), is in a pull request in our fork. |
 
 ## 3. How a change is recorded
 
@@ -72,6 +72,7 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | [`change-sets/lmp-cs02-shielded-port-ghost.md`](change-sets/lmp-cs02-shielded-port-ghost.md) | The port fixer clears and recovers a docked Clamp-O-Tron Shielded at every unpack |
 | [`change-sets/lmp-cs03-undock-redock.md`](change-sets/lmp-cs03-undock-redock.md) | The port fixer docks an undocked craft again |
 | [`change-sets/lmp-cs04-wiki-copy.md`](change-sets/lmp-cs04-wiki-copy.md) | Why the wiki is copied into `wiki/` |
+| [`change-sets/lmp-cs05-rust-runner.md`](change-sets/lmp-cs05-rust-runner.md) | lmp-runner, which runs the server natively on macOS and in Docker: why, the decisions, the tests, the Linux and Windows backlog. Its own manual: [`../LmpRustRunner/README.md`](../LmpRustRunner/README.md) |
 | [`reference/README.md`](reference/README.md) | How we work here (marking a change, offering it upstream) and how LMP works where we needed to know (what it connects to) |
 | [`review/README.md`](review/README.md) | What our reviews of LMP's code found: the call-home findings, the libraries and their security |
 
@@ -80,3 +81,4 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written with the register and `lmp-cs01` to `lmp-cs04` (Chris: "Let us add the "/change-sets/" as you state, and also let call the change request lmp-cs01 as we know it is a LMP change request"; "Let's document the change request for the wiki and why we did that"). Then `reference/` (the comment and footer rules, the pull request process, the call-home review) and `review/` (the call-home findings, the libraries' security review), same day. |
+| 2026-12-04 | `lmp-cs05` (the runner) added; "Where we are" brought up to date. |

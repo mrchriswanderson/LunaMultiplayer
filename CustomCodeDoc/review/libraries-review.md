@@ -1,6 +1,6 @@
 ---
 name: libraries-review
-description: The libraries LunaMultiplayer uses (upstream 8550d29a) -- what each is for, where it runs, what it is exposed to -- and a quick security review of them on 2026-12-04 (NuGet's vulnerability and deprecation checks, the OSV advisory database, maintenance); what was found fine, and findings lmp-F04 and lmp-F05
+description: The libraries LunaMultiplayer uses (upstream 8550d29a) -- what each is for, where it runs, what it is exposed to -- and a quick security review of them on 2026-12-04 (NuGet's vulnerability and deprecation checks, the OSV advisory database, maintenance); what was found fine, and findings lmp-F04 and lmp-F05; then lmp-F06 and lmp-F07, found while building the server for lmp-cs05
 metadata:
   status: current
   owner: Chris
@@ -93,6 +93,28 @@ maintainer.
 **What to do.** Nothing to change. Read them as LMP's own code when they are touched, and keep the web page off on a
 server that should stay private (`lmp-F02`).
 
+### lmp-F06 -- Upstream's server image is built on Alpine 3.20, past its support
+
+`Dockerfile_Server` takes `alpine:3.20` for the image the server runs in (`ARG OS_VERSION=3.20`). Alpine 3.20's
+support ended on 2026-04-01, so its packages (`icu-libs`, `libstdc++`, `libgcc`, and the base system) get no more
+security fixes. Found 2026-12-04 while writing `lmp-cs05`'s Dockerfile, which uses 3.22.
+
+**What to do.** For upstream: a supported Alpine (3.22 or newer) in `Dockerfile_Server` and
+`Dockerfile_MasterServer`; the SDK image is `10.0-alpine` already, which follows Microsoft's. Small; not offered.
+
+### lmp-F07 -- The server stops at its start for a user with no home folder
+
+On .NET 10 a named mutex keeps its files under `$HOME/.dotnet/corefx/Runtime/SharedMemory/`. The server takes one at
+its start (`LunaTimeMutex`, `LmpCommon/Time/LunaNetworkTime.cs`, so that several servers and clients on one computer
+do not all ask the time server), so for a user whose home folder does not exist it ends at once:
+`System.IO.IOException: The system cannot open the device or file specified. : 'LunaTimeMutex'`. Upstream's image runs
+as root, whose home exists, so it does not meet this. A container or service run as a user without a home (Docker's
+`adduser -H`, systemd's `DynamicUser`) does. Found 2026-12-04 testing `lmp-cs05`'s image as a user that is not root
+(its test D2); the image now gives that user a home folder.
+
+**What to do.** For upstream: a note in the wiki's server page, or catching the exception around the mutex and asking
+the time server anyway. Not offered.
+
 ### Not reviewed
 
 KSP's and Unity's libraries (`External/KSPLibraries/KSPLibraries.7z`, `External/DebugLMP/`), used for building and
@@ -115,3 +137,4 @@ Then the packages in `LmpClient/packages.config` and the master server's project
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written (Chris: "can you write up a review of the libararies used and quick security review of them. and store the Markdown in the review folder"), on upstream `8550d29a`; `lmp-F04`, `lmp-F05`. |
+| 2026-12-04 | `lmp-F06` (Alpine 3.20) and `lmp-F07` (no home folder), found while building and testing `lmp-cs05`. |

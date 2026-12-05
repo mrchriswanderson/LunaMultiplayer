@@ -12,7 +12,7 @@ metadata:
 | | |
 | --- | --- |
 | **Change set** | `lmp-cs01` |
-| **Status** | `AWAITING REVIEW` (2026-12-04): built, 0 errors; two independent AI code reviews; installed in two test games on one server. Uncommitted. **The in-game tests are still to do** (sec. 6) |
+| **Status** | `AWAITING REVIEW` (2026-12-04): built, 0 errors; two independent AI code reviews; installed in two test games on one server. Committed (`6acd346d`). **The in-game tests are still to do** (sec. 6) |
 | **Touches** | `LmpClient/Systems/VesselCoupleSys/VesselCouple.cs` (6 markers, points 1 to 4), `LmpClient/Systems/VesselCoupleSys/VesselCoupleEvents.cs` (1, point 5), `LmpClient/Systems/VesselProtoSys/VesselProtoEvents.cs` (2, points 6 and 7). The full Fork Change Notes entry is at the end of `VesselCouple.cs` |
 | **Upstream** | Issue [LunaMultiplayer/LunaMultiplayer#380](https://github.com/LunaMultiplayer/LunaMultiplayer/issues/380), "Docking with other player leads to one player getting kicked", open since 2020-12-08. Pull request [LunaMultiplayer/LunaMultiplayer#660](https://github.com/LunaMultiplayer/LunaMultiplayer/pull/660), open, not merged (sec. 3). Not offered yet |
 | **By** | Claude Opus 5.5 (AI agent), for the fork's owner |
