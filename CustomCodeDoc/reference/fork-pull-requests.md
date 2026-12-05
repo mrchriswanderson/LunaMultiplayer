@@ -145,6 +145,7 @@ second's diff again.
 | `lmp-cs05` | Nothing upstream: our own tool (sec. 7) | Opened 2026-12-04 | -- | Chris's review |
 | `lmp-cs06` | One pull request | Clean branch mrchriswanderson/LunaMultiplayer#2; our form #3 (on `lmp-cs05`), 2026-12-04 | -- | Chris's review and yes |
 | `lmp-cs07` | Nothing upstream: our own tool (sec. 7) | -- (branch `lmp-cs07-runner-ubuntu`, on `lmp-cs06`; on Chris's word) | -- | Chris's review |
+| `lmp-cs08` | Nothing upstream: our own tool (sec. 7) | -- (branch `lmp-cs08-allow-part`, on `lmp-cs07`, committed, not pushed; on Chris's word) | -- | Chris's review |
 
 ## History
 
@@ -153,3 +154,4 @@ second's diff again.
 | 2026-12-04 | Written (Chris: "Can we write this up and store in the CustomCodeDoc/reference/ for us to keep track"), from the plan put to him that day. Nothing done yet. |
 | 2026-12-04 | Sec. 7: our own additions reviewed by a pull request into our `master` (the first, `lmp-cs05`; Chris: "Let us create a PR in our repo for this request"). |
 | 2026-12-04 | The `upstream` remote added (fetch-only) and `upstream-master` pushed for `lmp-cs06`, the first offer made ready; sec. 7: two pull requests for a change set offered upstream, and one built on another. |
+| 2026-12-04 | Sec. 8: `lmp-cs08`. |
