@@ -1,0 +1,90 @@
+#=====================================================================================\
+# Project: LunaMultiplayer (fork)
+#    Repo: LunaMultiplayer
+#    File: LmpRustRunner/docker/Dockerfile.ubuntu
+# Version: 0.1.0
+# Changed: 2026-12-04 05:44:44 PM PST
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+# Notes:
+#   The same image as Dockerfile beside it (the server with lmp-runner in front of
+#   it, run as the user lmp, data in /LMPServer), on Ubuntu 26.04 LTS instead of
+#   Alpine. Built from the repository's root:
+#     docker build -f LmpRustRunner/docker/Dockerfile.ubuntu -t lmp-runner:ubuntu .
+#   or with compose: docker compose -f compose.yaml -f compose.ubuntu.yaml up -d
+#   How it differs from the Alpine image:
+#   - the server is published for glibc (linux-x64, linux-arm64), from Microsoft's
+#     .NET 10 SDK image on Ubuntu 26.04 (10.0-resolute);
+#   - lmp-runner is built with Ubuntu's own Rust (apt's cargo), against the same
+#     glibc as the image it runs in;
+#   - what .NET needs at run time comes from apt: ca-certificates, libicu78,
+#     libssl3t64, libstdc++6, libgcc-s1, tzdata. libicu's number changes with each
+#     Ubuntu release: change it with UBUNTU_VERSION;
+#   - Ubuntu's image comes with a user "ubuntu" on uid 1000, the uid lmp takes by
+#     default; it is removed, and lmp is made with a home folder (lmp-F07).
+#   - the server is copied in owned by lmp (COPY --chown) rather than changed
+#     afterwards with chown -R, which would store it a second time (95 MB).
+#   Only the folders the server is built from are sent to Docker
+#   (Dockerfile.ubuntu.dockerignore beside this file).
+#   FORK: lmp-cs07 -- CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md
+#-------------------------------------------------------------------------------------/
+ARG UBUNTU_VERSION=26.04
+
+# 1. The server, self-contained, for glibc.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0-resolute AS server
+ARG TARGETARCH
+WORKDIR /src
+COPY .nuget ./.nuget
+COPY global.json ./
+COPY LmpCommon ./LmpCommon
+COPY LmpGlobal ./LmpGlobal
+COPY Lidgren ./Lidgren
+COPY Lidgren.Core ./Lidgren.Core
+COPY Lidgren.Net ./Lidgren.Net
+COPY uhttpsharp ./uhttpsharp
+COPY LmpUpdater ./LmpUpdater
+COPY Server ./Server
+COPY External/Dependencies ./External/Dependencies
+RUN case "$TARGETARCH" in \
+      amd64) RID=linux-x64 ;; \
+      arm64) RID=linux-arm64 ;; \
+      *) echo "unsupported TARGETARCH=$TARGETARCH" >&2; exit 1 ;; \
+    esac && \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet publish Server/Server.csproj -c Release -r "$RID" \
+      --self-contained true -o /out/server
+
+# 2. lmp-runner, built with Ubuntu's Rust for the target platform.
+FROM ubuntu:${UBUNTU_VERSION} AS runner
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends cargo ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY LmpRustRunner/Cargo.toml LmpRustRunner/Cargo.lock ./
+COPY LmpRustRunner/src ./src
+RUN cargo build --release --locked
+
+# 3. The image.
+FROM ubuntu:${UBUNTU_VERSION}
+ARG LMP_UID=1000
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates libicu78 libssl3t64 \
+      libstdc++6 libgcc-s1 tzdata && \
+    rm -rf /var/lib/apt/lists/* && \
+    if getent passwd ubuntu >/dev/null; then userdel --remove ubuntu; fi && \
+    useradd --create-home --uid "$LMP_UID" --shell /usr/sbin/nologin lmp
+COPY --from=server --chown=lmp:lmp /out/server /LMPServer
+COPY --from=runner /src/target/release/lmp-runner /usr/local/bin/lmp-runner
+RUN cd /LMPServer && mkdir -p Config Plugins Universe logs backups && \
+    chown lmp:lmp . Config Plugins Universe logs backups
+USER lmp
+ENV LMP_DATA_DIR=/LMPServer
+EXPOSE 8800/udp 8900/tcp
+VOLUME ["/LMPServer/Config", "/LMPServer/Plugins", "/LMPServer/Universe", "/LMPServer/logs", "/LMPServer/backups"]
+STOPSIGNAL SIGTERM
+WORKDIR /LMPServer
+ENTRYPOINT ["/usr/local/bin/lmp-runner", "run", "--server", "/LMPServer/Server"]
+#=====================================================================================\
+# Change Log (oldest first; add new entries at the end)
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+# 2026-12-04 - 0.1.0: First version (Chris: "For the Rust runner can you ALSO create
+#              a docker container also with Ubuntu 26.04 LTS").
+#-------------------------------------------------------------------------------------/

@@ -1,6 +1,6 @@
 ---
 name: lmp-rust-runner
-description: lmp-runner, a small Rust program that runs the LunaMultiplayer server and looks after it -- a stop that lets the server save, its console on a local socket, restarts after a failure, a copy of the universe before each start -- with what to install (Homebrew on macOS and Linux), how to build, run, start at login on macOS, run in Docker, and move a server over to it
+description: lmp-runner, a small Rust program that runs the LunaMultiplayer server and looks after it -- a stop that lets the server save, its console on a local socket, restarts after a failure, a copy of the universe before each start -- with what to install (Homebrew on macOS and Linux), how to build, run, start at login on macOS, run in Docker (on Alpine, or on Ubuntu 26.04 LTS), and move a server over to it
 metadata:
   status: current -- macOS (Apple Silicon) built and tested natively and in Docker; Linux and Windows are backlog items
   owner: Chris
@@ -20,7 +20,7 @@ is upstream's [wiki](../wiki/Create-a-server.md).
 
 | | |
 | --- | --- |
-| macOS, Apple Silicon | Built and tested: by hand, against the real server, and in Docker (2026-12-04) |
+| macOS, Apple Silicon | Built and tested: by hand, against the real server, and in Docker on Alpine 3.24 and on Ubuntu 26.04 LTS (2026-12-04) |
 | macOS, Intel | Should build the same way (`osx-x64`); not tried |
 | Linux | Backlog: written for it (same code, Homebrew on Linux), not tried |
 | Windows | Backlog: not written yet; on Windows `lmp-runner` says so and exits |
@@ -177,6 +177,24 @@ LMP_DATA_DIR="$HOME/lmp-server" docker compose stop       # the server saves, th
   built on (upstream's file used 3.20, past its support, until `lmp-cs06`), and sends Docker only the folders it
   builds from (`docker/Dockerfile.dockerignore`).
 
+**On Ubuntu 26.04 LTS.** `docker/Dockerfile.ubuntu` builds the same image on Ubuntu 26.04 LTS instead of Alpine, for
+a computer whose other containers are Ubuntu, or when glibc is wanted rather than musl. `docker/compose.ubuntu.yaml`
+switches compose to it and changes nothing else:
+
+```sh
+cd LmpRustRunner/docker
+LMP_DATA_DIR="$HOME/lmp-server" docker compose -f compose.yaml -f compose.ubuntu.yaml up -d --build
+docker compose exec lmp-server lmp-runner status                 # the other commands as above
+```
+
+To make it the default, put `COMPOSE_FILE=compose.yaml:compose.ubuntu.yaml` in `docker/.env`. The image is
+`lmp-runner:ubuntu` (the Alpine one `lmp-runner:local`); both use the container name `lmp-server` and the same data
+folder, so run one at a time. In it the server is published for glibc (`linux-x64`, `linux-arm64`) from Microsoft's
+`sdk:10.0-resolute` image, `lmp-runner` is built with Ubuntu's own Rust, and .NET's needs come from apt
+(`libicu78`, `libssl3t64`, `ca-certificates`, `tzdata`). Ubuntu's image has a user `ubuntu` on uid 1000; it is
+removed so that `lmp` can have that uid. At the next Ubuntu release, change `UBUNTU_VERSION`, the SDK image's tag
+and the `libicu` number together.
+
 ## 9. A new server's settings
 
 A server that starts with no `Config/` writes upstream's defaults, and with them **lists itself publicly** on LMP's
@@ -193,6 +211,9 @@ Set a password in `GeneralSettings.xml` too. More: [`CustomCodeDoc/review/call-h
 (`lmp-F02`).
 
 ## 10. Moving a server from upstream's container
+
+Done for our own server on 2026-12-04, to the Ubuntu image: the steps and what was seen are in
+[`lmp-cs07`](../CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md) sec. 6.
 
 The same data folder works: upstream's image and this one both keep it in `/LMPServer`.
 
@@ -243,6 +264,7 @@ The same data folder works: upstream's image and this one both keep it in `/LMPS
 | `build.sh` | Builds both for this computer; `--check` lists what is missing |
 | `launchd/local.lmp-runner.plist` | The macOS launchd agent template |
 | `docker/Dockerfile`, `docker/Dockerfile.dockerignore`, `docker/compose.yaml` | The Docker image and how to run it |
+| `docker/Dockerfile.ubuntu`, `docker/Dockerfile.ubuntu.dockerignore`, `docker/compose.ubuntu.yaml` | The same image on Ubuntu 26.04 LTS, and the compose file that picks it |
 
 ## 14. Backlog
 
@@ -261,3 +283,4 @@ The same data folder works: upstream's image and this one both keep it in `/LMPS
 | --- | --- |
 | 2026-12-04 | Written with lmp-runner 0.1.0 (Chris: "Can you make a cs for a rust runner and we will work on the OSX version for now and document the requirements. Let us put the code and builder and README.md in .../LmpRustRunner. Document what is needed for a OSX brew install and everything else in the README.md file, and we will test it also in Linux and Window as a Backlog item in the cs"; then "The Rust can also be deployed for Docker container and we can also put in the LmpRustRunner the docker files and compose file"; "we use brew for the Linux and OSX install of needed files, if we can"). |
 | 2026-12-04 | Sec. 8: the image on Alpine 3.24 (`docker/Dockerfile` 0.1.1), with `lmp-cs06` (Chris: "Can you create a PR for the docker issue/concern and fix it"). |
+| 2026-12-04 | Sec. 8 and 13: the image on Ubuntu 26.04 LTS too, with `lmp-cs07` (Chris: "For the Rust runner can you ALSO create a docker container also with Ubuntu 26.04 LTS"). The Alpine image no longer stores the server twice (`docker/Dockerfile` 0.1.2). |
