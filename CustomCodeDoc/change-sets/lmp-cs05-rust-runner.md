@@ -59,7 +59,8 @@ only after `--stop-timeout`. The control socket is a Unix socket in a 0700 folde
   defaults, which are public (`lmp-F02`).
 - **The server is built from a copy** (`target/server-src`) so that `build.sh` never writes into upstream's folders,
   and so that a newer .NET SDK can build it without changing upstream's `global.json`.
-- **Docker: Alpine 3.22, a user that is not root, with a home folder** (sec. 4, test D2).
+- **Docker: Alpine 3.22, a user that is not root, with a home folder** (sec. 4, test D2). Alpine 3.24 since
+  [`lmp-cs06`](lmp-cs06-docker-alpine.md), the release of the SDK image.
 
 **Not taken:** a shell script with `trap` and launchd (stops and restarts, but no console and no output marks);
 launchd alone (it can only send SIGTERM); `signal-hook` (a second and third crate for what `sigwait` does); changing
@@ -119,3 +120,4 @@ server is built from), `supervisor.rs`, `build.sh` and the Dockerfile must follo
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written with lmp-runner 0.1.0, built and tested on macOS (sec. 4), on branch `lmp-cs05-rust-runner` for a pull request in our fork (Chris: "Let us create a PR in our repo for this request"). |
+| 2026-12-04 | The image on Alpine 3.24 (`docker/Dockerfile` 0.1.1), with `lmp-cs06`. |

@@ -97,10 +97,12 @@ server that should stay private (`lmp-F02`).
 
 `Dockerfile_Server` takes `alpine:3.20` for the image the server runs in (`ARG OS_VERSION=3.20`). Alpine 3.20's
 support ended on 2026-04-01, so its packages (`icu-libs`, `libstdc++`, `libgcc`, and the base system) get no more
-security fixes. Found 2026-12-04 while writing `lmp-cs05`'s Dockerfile, which uses 3.22.
+security fixes. Found 2026-12-04 while writing `lmp-cs05`'s Dockerfile.
 
-**What to do.** For upstream: a supported Alpine (3.22 or newer) in `Dockerfile_Server` and
-`Dockerfile_MasterServer`; the SDK image is `10.0-alpine` already, which follows Microsoft's. Small; not offered.
+**What to do.** A supported Alpine in `Dockerfile_Server` and `Dockerfile_MasterServer`: 3.24, the release of the
+`10.0-alpine` SDK image they are built with. **Fixed in our fork by
+[`lmp-cs06`](../change-sets/lmp-cs06-docker-alpine.md)**; its clean branch is pull request
+mrchriswanderson/LunaMultiplayer#2. Not offered upstream yet.
 
 ### lmp-F07 -- The server stops at its start for a user with no home folder
 
@@ -138,3 +140,4 @@ Then the packages in `LmpClient/packages.config` and the master server's project
 | --- | --- |
 | 2026-12-04 | Written (Chris: "can you write up a review of the libararies used and quick security review of them. and store the Markdown in the review folder"), on upstream `8550d29a`; `lmp-F04`, `lmp-F05`. |
 | 2026-12-04 | `lmp-F06` (Alpine 3.20) and `lmp-F07` (no home folder), found while building and testing `lmp-cs05`. |
+| 2026-12-04 | `lmp-F06` fixed in our fork by `lmp-cs06` (Alpine 3.24). |
