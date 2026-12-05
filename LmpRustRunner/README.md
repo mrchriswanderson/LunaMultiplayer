@@ -212,6 +212,9 @@ Set a password in `GeneralSettings.xml` too. More: [`CustomCodeDoc/review/call-h
 
 ## 10. Moving a server from upstream's container
 
+Done for our own server on 2026-12-04, to the Ubuntu image: the steps and what was seen are in
+[`lmp-cs07`](../CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md) sec. 6.
+
 The same data folder works: upstream's image and this one both keep it in `/LMPServer`.
 
 1. Only when nobody is playing: every game off the server.
