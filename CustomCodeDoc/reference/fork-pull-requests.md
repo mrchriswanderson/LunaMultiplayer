@@ -135,7 +135,7 @@ A change set that is ours alone (a tool, a document; not for upstream) is review
 | `lmp-cs01` | One pull request, plus a comment on #380 | -- | -- | Test T1 |
 | `lmp-cs02` and `lmp-cs03` | One pull request | -- | -- | Tests T4 and T5; a review |
 | `lmp-cs04` | Nothing: upstream's own wiki | -- | -- | -- |
-| `lmp-cs05` | Nothing upstream: our own tool (sec. 7) | Opened 2026-12-04 | -- | Chris's review |
+| `lmp-cs05` | Nothing upstream: our own tool (sec. 7) | mrchriswanderson/LunaMultiplayer#1 (2026-12-04) | -- | Chris's review |
 
 ## History
 

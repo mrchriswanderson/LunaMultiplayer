@@ -35,7 +35,7 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | **Upstream** | GitHub, [`LunaMultiplayer/LunaMultiplayer`](https://github.com/LunaMultiplayer/LunaMultiplayer), branch `master`. Our base is `8550d29a` (LMP 0.30.0). There is no `upstream` remote yet: add it fetch-only when it is first needed (`git remote set-url --push upstream DISABLE`). |
 | **Licence** | MIT (upstream's [`LICENSE`](../LICENSE)). Our changes go under the same licence; keep the notice. |
 | **The game's libraries** | Upstream commits its own copies (`External/KSPLibraries/KSPLibraries.7z`, `External/DebugLMP/`). We never add ours: a build uses the player's own game's libraries, in a work copy outside the clone. |
-| **Where we are** | 2026-12-04: `master` is upstream's `8550d29a` plus the wiki copy (`lmp-cs04`, commit `b29e9997`, pushed). `lmp-cs01` to `lmp-cs03` (commit `6acd346d`) and this folder (`1f7c6a1b`) are committed. The client with them is built and installed in two test games; the in-game tests are still to do. `lmp-cs05`, a runner for the server ([`LmpRustRunner/`](../LmpRustRunner/README.md)), is in a pull request in our fork. |
+| **Where we are** | 2026-12-04: `master` is upstream's `8550d29a` plus the wiki copy (`lmp-cs04`, commit `b29e9997`, pushed). `lmp-cs01` to `lmp-cs03` (commit `6acd346d`) and this folder (`1f7c6a1b`) are committed. The client with them is built and installed in two test games; the in-game tests are still to do. `lmp-cs05`, a runner for the server ([`LmpRustRunner/`](../LmpRustRunner/README.md)), is in our fork's pull request #1. |
 
 ## 3. How a change is recorded
 
