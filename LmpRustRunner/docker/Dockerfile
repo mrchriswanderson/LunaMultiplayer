@@ -2,8 +2,8 @@
 # Project: LunaMultiplayer (fork)
 #    Repo: LunaMultiplayer
 #    File: LmpRustRunner/docker/Dockerfile
-# Version: 0.1.0
-# Changed: 2026-12-04 04:08:25 PM PST
+# Version: 0.1.1
+# Changed: 2026-12-04 05:12:08 PM PST
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # Notes:
 #   The LunaMultiplayer server with lmp-runner in front of it, for Docker (Linux,
@@ -17,13 +17,15 @@
 #     a home folder: .NET 10 keeps the server's named lock (LunaTimeMutex) under
 #     $HOME/.dotnet, and without one the server stops at its start;
 #   - a sixth volume, backups/, for the copy of Universe made before each start;
-#   - Alpine 3.22 rather than upstream's 3.20, whose support ended 2026-04-01.
+#   - Alpine 3.24, the release the 10.0-alpine SDK image is built on (upstream's
+#     3.20 lost its support on 2026-04-01; lmp-cs06 moves upstream's files too).
 #   The data folder is /LMPServer, as in upstream's image, so the same host folders
 #   can be mounted. Only the folders the server is built from are sent to Docker
 #   (Dockerfile.dockerignore beside this file).
 #   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+#   FORK: lmp-cs06 -- CustomCodeDoc/change-sets/lmp-cs06-docker-alpine.md
 #-------------------------------------------------------------------------------------/
-ARG ALPINE_VERSION=3.22
+ARG ALPINE_VERSION=3.24
 
 # 1. The server, self-contained, as upstream's Dockerfile_Server builds it.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS server
@@ -79,4 +81,7 @@ ENTRYPOINT ["/usr/local/bin/lmp-runner", "run", "--server", "/LMPServer/Server"]
 # 2026-12-04 - 0.1.0: First version (Chris: "The Rust can also be deployed for Docker
 #              container and we can also put in the LmpRustRunner the docker files and
 #              compose file").
+# 2026-12-04 - 0.1.1: lmp-cs06: Alpine 3.22 -> 3.24, the SDK image's release, as in
+#              upstream's Dockerfile_Server under lmp-cs06 (Chris: "Can you create a
+#              PR for the docker issue/concern and fix it").
 #-------------------------------------------------------------------------------------/

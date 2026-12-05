@@ -173,8 +173,9 @@ LMP_DATA_DIR="$HOME/lmp-server" docker compose stop       # the server saves, th
 - **The server runs as `lmp`** (uid 1000, `LMP_UID` to change), not root. On Linux the data folder must belong to
   that uid; make the five folders before the first start, or Docker makes them owned by root.
 - **`docker stop`** sends SIGTERM; the runner turns it into the server's Ctrl+C. Compose allows 90 s.
-- Next to upstream's `Dockerfile_Server` (left as it is), this image also uses Alpine 3.22 (upstream's 3.20 is past
-  its support) and sends Docker only the folders it builds from (`docker/Dockerfile.dockerignore`).
+- Next to upstream's `Dockerfile_Server`, this image also runs on Alpine 3.24, the release the .NET 10 SDK image is
+  built on (upstream's file used 3.20, past its support, until `lmp-cs06`), and sends Docker only the folders it
+  builds from (`docker/Dockerfile.dockerignore`).
 
 ## 9. A new server's settings
 
@@ -259,3 +260,4 @@ The same data folder works: upstream's image and this one both keep it in `/LMPS
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written with lmp-runner 0.1.0 (Chris: "Can you make a cs for a rust runner and we will work on the OSX version for now and document the requirements. Let us put the code and builder and README.md in .../LmpRustRunner. Document what is needed for a OSX brew install and everything else in the README.md file, and we will test it also in Linux and Window as a Backlog item in the cs"; then "The Rust can also be deployed for Docker container and we can also put in the LmpRustRunner the docker files and compose file"; "we use brew for the Linux and OSX install of needed files, if we can"). |
+| 2026-12-04 | Sec. 8: the image on Alpine 3.24 (`docker/Dockerfile` 0.1.1), with `lmp-cs06` (Chris: "Can you create a PR for the docker issue/concern and fix it"). |
