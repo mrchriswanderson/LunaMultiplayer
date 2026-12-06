@@ -42,7 +42,7 @@ namespace LmpClient.Windows.Status
 #if DEBUG
         private static readonly string Title = $"LMP - PID: {CommonUtil.ProcessId}";
 #else
-        private static readonly string Title = $"Luna Multiplayer {LmpVersioning.CurrentVersion} ({ForkInfo.ChangeSet})"; // FORK: lmp-cs17 (4)
+        private static readonly string Title = $"Luna Multiplayer {ForkInfo.Version}"; // FORK: lmp-cs17 (4), lmp-cs19 (2): the release in the title
 #endif
 
         #endregion
@@ -167,5 +167,12 @@ namespace LmpClient.Windows.Status
 // 2026-12-06 - lmp-cs17: which server, which build.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
 //   The title names the fork's change set beside upstream's version.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
+//   the status window, the start lines, the console titles, the master server's page
+//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   Upstream's 0.30.0 stays the version games and servers compare.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

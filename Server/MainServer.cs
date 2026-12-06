@@ -85,7 +85,7 @@ namespace Server
                 Thread.CurrentThread.CurrentUICulture = ci;
 
                 if (OperatingSystem.IsWindows())
-                    Console.Title = $"LMP {LmpVersioning.CurrentVersion}";
+                    Console.Title = $"LMP {ForkInfo.Version}"; // FORK: lmp-cs19 (2)
 
                 Console.OutputEncoding = Encoding.UTF8;
 
@@ -117,7 +117,7 @@ namespace Server
                 //Set day for log change
                 ServerContext.Day = LunaNetworkTime.Now.Day;
 
-                LunaLog.Normal($"Luna Server version: {LmpVersioning.CurrentVersion} ({AppContext.BaseDirectory})");
+                LunaLog.Normal($"Luna Server version: {ForkInfo.Version} ({AppContext.BaseDirectory})"); // FORK: lmp-cs19 (2)
                 LunaLog.Normal($"Fork build: {ForkInfo.Text}"); // FORK: lmp-cs17 (2)
                 LunaLog.Normal($"Server Data Directory: {ServerContext.DataDirectory}");
 
@@ -295,5 +295,12 @@ namespace Server
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
 //   (1) With CustomMasterServer set, the private mode on at start, before the
 //   registration and the NAT check send anything.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
+//   the status window, the start lines, the console titles, the master server's page
+//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   Upstream's 0.30.0 stays the version games and servers compare.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
