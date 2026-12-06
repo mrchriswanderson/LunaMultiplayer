@@ -12,7 +12,7 @@ metadata:
 | | |
 | --- | --- |
 | **Change set** | `lmp-cs14` |
-| **Status** | `AWAITING REVIEW` (2026-12-05): built, upstream's server tests pass, run locally. Uncommitted on branch `lmp-cs14-no-call-home`, from `lmp-cs09-dekessler-surface` (the code our server runs). Not deployed |
+| **Status** | `TESTED` (2026-12-05): built, upstream's server tests pass, run locally, and running on our Linux test server ("KSP Linux test") and new career server ("KSP Career"). On branch `lmp-cs14-no-call-home` (commit `00376cb1`), from `lmp-cs09-dekessler-surface` (the code our server runs). Not on the co-op server ("KSP Co-op") yet: that waits for Chris's word |
 | **Touches** | `Server/Server/LidgrenMasterServer.cs` (1 marker), `Server/Settings/Definition/MasterServerSettingsDefinition.cs` (1), `Server/Utilities/VersionChecker.cs` (2), `Server/Web/Structures/Settings/ServerMasterServerSettings.cs` (1) |
 | **Upstream** | Not offered yet: a small pull request, with finding `lmp-F04` as its reason |
 | **By** | Claude Opus 5.5 (AI agent), on Chris's word: "Yes, code it as an lmp-cs" (2026-12-05), tried on the Linux test server first, and into the co-op server only on his later word |
@@ -72,14 +72,29 @@ It goes in `Config/MasterServerSettings.xml`, before `</MasterServerSettingsDefi
 | ServerTest (`DOTNET_ROLL_FORWARD=Major`) | 37 passed, 0 failed. None of them covers the changed code. `lmp-cs09`'s write-up counted 39 on the same tests |
 | A local run in a scratch folder with our server's own settings, `RegisterWithMasterServer` and `CheckForUpdates` false, on `127.0.0.1:8802` | The log said `NAT check skipped: master server registration is off (RegisterWithMasterServer)` and `Version check is off (CheckForUpdates)`; no `Detected NAT addresses` line. At 12 s the server's only open socket was its own UDP port (`lsof -P -i -a -p <pid>`). The file kept `false` and gained the setting's comment |
 
+**On the Linux test server** ("KSP Linux test", 2026-12-05, by "KSP AI Bridge Developer2", on Chris's word):
+
+| Step | Result |
+| --- | --- |
+| Backup first | The server's `Universe` and `Config`, in one archive, before the change |
+| The settings | `CheckForUpdates` set `false` before the first start, with `RegisterWithMasterServer`, `Upnp` and `EnableWebsite` already `false` |
+| The image | `lmp-runner:cs14`, its `Server/` the same as commit `00376cb1` on this branch; started at 07:28:31 UTC |
+| The log | `NAT check skipped: master server registration is off (RegisterWithMasterServer)` and `Version check is off (CheckForUpdates)`; no `Detected NAT addresses` line |
+| Its sockets, 20 s after start (from `/proc/net` in its container) | The game port (UDP 8800 inside the container) and Docker's own name resolver; nothing established, nothing else. No NTP seen in that window (Q1: it still runs every 30 s) |
+| A join | Not tested: the headless master KSP stays on the co-op server |
+
+**The career server** ("KSP Career", new on 2026-12-05, Chris's word to Developer2) started on the same image with the
+same two log lines.
+
 **Not tested:**
 - **The default-on path.** Running it would have asked GitHub; the code there is upstream's, unchanged.
 - **A listed server.** Its path is upstream's, unchanged.
-- **The Linux test server.** That is the next step: Chris's word put it first, before the co-op server.
+- **A player's join through it.** Nothing in the change touches a join; the first one will be on the career server or
+  on the co-op server once it is in.
 
 ## 5. To deploy (each step on Chris's word)
 
-1. **The Linux test server ("KSP Linux test")**, built from this branch:
+1. **Done 2026-12-05 (sec. 4).** The Linux test server ("KSP Linux test"), built from this branch:
    1. add the `CheckForUpdates` line before its start;
    2. read its log for the two lines;
    3. check its connections (`ss -tunp` in its container) for anything beyond the players.
@@ -95,4 +110,5 @@ to".
 
 | Date | Change |
 | --- | --- |
+| 2026-12-05 | Tested on the Linux test server by Developer2 (sec. 4): both lines, no NAT check, only the game port open; the new career server runs it too. Status `TESTED`; the co-op server waits for Chris's word. |
 | 2026-12-05 | Written and coded (Chris: "Yes, code it as an lmp-cs"; the style guide's RULE 1, new the same day: "That is a key style guide, and want to make sure always this does not happen"). Built; ServerTest passed; a local run showed both switches. |
