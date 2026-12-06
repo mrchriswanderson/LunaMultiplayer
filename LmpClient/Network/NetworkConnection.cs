@@ -124,6 +124,8 @@ namespace LmpClient.Network
                         if (client.ConnectionStatus == NetConnectionStatus.Connected)
                         {
                             LunaLog.Log($"[LMP]: Connected to {endpoint.Address}:{endpoint.Port}");
+                            ConnectedServer.Clear(); // FORK: lmp-cs17 (4) -- the address connected to, for the status window
+                            ConnectedServer.Address = $"{endpoint.Address}:{endpoint.Port}";
                             MainSystem.NetworkState = ClientState.Connected;
                             break;
                         }
@@ -147,3 +149,15 @@ namespace LmpClient.Network
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs17: which server, which build.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   The address connected to kept for the status window (ConnectedServer).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

@@ -1,4 +1,5 @@
-﻿using LmpClient.Systems.Chat;
+﻿using LmpClient.Network;
+using LmpClient.Systems.Chat;
 using LmpClient.Systems.CraftLibrary;
 using LmpClient.Systems.PlayerColorSys;
 using LmpClient.Systems.Screenshot;
@@ -28,12 +29,28 @@ namespace LmpClient.Windows.Status
             GUI.DragWindow(MoveRect);
 
             DrawTopButtons();
+            DrawServerInfo(); // FORK: lmp-cs17 (4)
             DrawSubspaces();
 #if DEBUG
             DrawDebugSection();
 #endif
             DrawBottomButtons();
             GUILayout.EndVertical();
+        }
+
+        // FORK: lmp-cs17 (4) -- which server, where, and which builds, above the player list
+        private static GUIStyle _serverNameStyle;
+        private static GUIStyle _serverInfoStyle;
+
+        private static void DrawServerInfo()
+        {
+            if (_serverNameStyle == null)
+            {
+                _serverNameStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, wordWrap = true };
+                _serverInfoStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true, normal = { textColor = XKCDColors.KSPNeutralUIGrey } };
+            }
+            GUILayout.Label($"Server: {ConnectedServer.NameShown}", _serverNameStyle);
+            GUILayout.Label($"{ConnectedServer.Address}\nServer build: {ConnectedServer.BuildShown}\nThis game: {ConnectedServer.ClientBuild}", _serverInfoStyle);
         }
 
         private static void DrawBottomButtons()
@@ -215,3 +232,16 @@ namespace LmpClient.Windows.Status
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs17: which server, which build.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   A server line above the player list: the server's name in bold, then its
+//   address, its build and this game's build, small and grey.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

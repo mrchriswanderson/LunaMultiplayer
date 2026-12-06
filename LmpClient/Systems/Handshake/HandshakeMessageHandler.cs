@@ -36,6 +36,10 @@ namespace LmpClient.Systems.Handshake
         public void HandleHandshakeReplyReceivedMessage(HandshakeReplyMsgData data)
         {
             TimeSyncSystem.ServerStartTime = data.ServerStartTime;
+            // FORK: lmp-cs17 (4) -- which server this is and its build, for the status window
+            ConnectedServer.Name = data.ServerName ?? string.Empty;
+            ConnectedServer.Build = data.ServerBuild ?? string.Empty;
+            LunaLog.Log($"[LMP]: Server '{ConnectedServer.NameShown}' at {ConnectedServer.Address}, build {ConnectedServer.BuildShown}; this game {ConnectedServer.ClientBuild}");
 
             switch (data.Response)
             {
@@ -72,3 +76,15 @@ namespace LmpClient.Systems.Handshake
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs17: which server, which build.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   The server's name and build kept from the handshake reply, and logged.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
