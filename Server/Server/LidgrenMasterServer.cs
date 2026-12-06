@@ -120,6 +120,14 @@ namespace Server.Server
         /// </summary
         public static async Task CheckNATTypeAsync()
         {
+            // FORK: lmp-cs14 (1) -- no NAT check when the server does not register with the master servers
+            //   (see the Fork Change Notes at the end of this file)
+            if (!MasterServerSettings.SettingsStore.RegisterWithMasterServer)
+            {
+                LunaLog.Normal("NAT check skipped: master server registration is off (RegisterWithMasterServer)");
+                return;
+            }
+
             var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<MsSTUNBindingRequestMsgData>();
             msgData.SentTime = LunaNetworkTime.UtcNow.Ticks;
             // Signal receive loop to process STUN responses
@@ -178,3 +186,34 @@ namespace Server.Server
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-05 - lmp-cs14: no call to LMP's master servers or GitHub that the settings
+//              did not ask for.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs14-no-call-home.md
+//   Seen:    our test server on Linux, with RegisterWithMasterServer false, logged
+//            "Detected NAT addresses: <its public address>" at start: it had sent a
+//            binding request to every master server in the list from GitHub, which
+//            then knew its public address and game port (finding lmp-F04). It also
+//            asked GitHub for the latest LMP release at start and every 30 minutes,
+//            with no setting to stop it.
+//   Why:     MainServer starts CheckNATTypeAsync with no settings check, and the
+//            check is only of use to a server that lists itself (the master servers
+//            introduce players to it); RegisterWithMasterServerAsync already returns
+//            when the setting is off. VersionChecker has no setting at all.
+//   Changes: (1) CheckNATTypeAsync returns at once, with one log line, when
+//            RegisterWithMasterServer is false, so neither the NAT check nor the
+//            master-server list (GetMasterServers, from GitHub) is used. A listed
+//            server behaves as before.
+//            Also in this change set: the setting CheckForUpdates
+//            (Server/Settings/Definition/MasterServerSettingsDefinition.cs), read by
+//            Server/Utilities/VersionChecker.cs, and shown on the web page
+//            (Server/Web/Structures/Settings/ServerMasterServerSettings.cs).
+//   Tested:  see the write-up, sec. 4.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
