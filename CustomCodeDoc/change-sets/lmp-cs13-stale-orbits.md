@@ -33,6 +33,15 @@ notes are in our KSP AI Bridge fork's `CustomCodeDoc/session-resume.md` (rows of
 So a game can take a craft's new parts and keep its old orbit, carry that orbit through syncs, and later send it to
 the server for every game, when it loads the craft. Nothing warns: the part count is right.
 
+**The same blind spot for crew** (read 2026-12-05 5:40 PM, when the players planned moving a kerbal inside the
+station with KSP's Transfer Crew): the sender sends the craft on `onVesselCrewWasModified`
+(`VesselCrewEvents.OnCrewModified`, from the holder of its UnloadedUpdate lock), but a receiver in flight or the
+tracking station drops it, because `LoadVesselIntoGame`'s early-out (`VesselLoader.cs` line 739) compares only the
+part count and the crew count, and a seat change keeps both. A receiver at the Space Center or in the editor takes
+it (`UpdateProtoInPlace` swaps the stored copy whole, seats included). Fix A2 (apply a newer proto before the
+early-out) covers the orbit; a seat change needs the early-out to compare seats too, or a versioned copy
+(Player1's R1). Noted for the design; until then, a rejoin after any same-count change.
+
 ## 2. Why (read on `master`, LMP's code, and KSP's code with our probe, 2026-12-05)
 
 1. **The proto swap leaves the live craft where it was.** In SPACECENTER and EDITOR an incoming proto of a craft the
@@ -196,4 +205,5 @@ and C) alone first; B as a second, since it changes what the server stores.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-05 | Sec. 1: the same blind spot for a crew seat change (same part and crew counts), read in `VesselCrewEvents` and `VesselLoader` when the players planned a Transfer Crew inside the station. |
 | 2026-12-05 | Written as a design (Chris: "A, C and server guard B"; "Second test server"; "The two existing games"), from the cases of 4:19 and 8:33 AM, LMP's code read on the `lmp-cs11` branch (`master` plus lmp-cs11's document), and KSP's `Vessel.BackupVessel` read with our probe. Not coded. |
