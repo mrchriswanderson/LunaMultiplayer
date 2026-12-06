@@ -53,6 +53,8 @@ ARG OS_BASE
 ARG OS_VERSION
 ARG TARGETARCH
 ARG TARGETVARIANT
+# FORK: lmp-cs18 -- the commit for the build line (no .git is sent to Docker): --build-arg FORK_COMMIT=<commit>
+ARG FORK_COMMIT=unknown
 # No PublishTrimmed: shared libs still build netstandard2.0; trimming fails with NETSDK1124.
 RUN case "${TARGETARCH}" in \
     amd64) DOTNET_RID=linux-musl-x64 ;; \
@@ -60,7 +62,7 @@ RUN case "${TARGETARCH}" in \
     arm) DOTNET_RID=linux-musl-arm ;; \
     *) echo "Unsupported TARGETARCH=${TARGETARCH}"; exit 1 ;; \
   esac && \
-  dotnet publish -c Release -r ${DOTNET_RID} --self-contained true -o Publish
+  dotnet publish -c Release -r ${DOTNET_RID} --self-contained true -p:ForkCommit="${FORK_COMMIT}" -o Publish
 
 FROM ${OS_BASE}:${OS_VERSION}
 # icu-data-full is needed to cross-reference server country codes with a list of allowed CCs
@@ -84,4 +86,9 @@ CMD [ "./MasterServer" ]
 #   Tested:  docker build (Alpine 3.24.4); started with no network, still
 #            running after 4 s. Not joined by a server.
 #   By:      Claude Opus 5.5 (AI agent), on Chris's request.
+# 2026-12-06 - lmp-cs18: our own master server.
+#   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+#   FORK_COMMIT build argument, passed to the publish as ForkCommit (the build line).
+#   Run it with the argument "private" (no UPnP, location lookups or GitHub lists).
+#   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
 #-------------------------------------------------------------------------------------/
