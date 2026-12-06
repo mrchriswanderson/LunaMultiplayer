@@ -16,6 +16,11 @@ namespace Server.Settings.Definition
         //   (see the Fork Change Notes at the end of this file)
         [XmlComment(Value = "Set to false if you don't want the server to ask GitHub for the latest LMP release (at start and every 30 minutes)")]
         public bool CheckForUpdates { get; set; } = true;
+
+        // FORK: lmp-cs18 (2) -- the address players reach this server at, given to the master server
+        //   (see the Fork Change Notes at the end of this file)
+        [XmlComment(Value = "host:port the players reach this server at, given to the master server in place of this machine's own address (for a server in a container or behind a published port). Empty: this machine's own address and port, as before")]
+        public string AdvertisedAddress { get; set; } = "";
     }
 }
 //=====================================================================================\
@@ -35,5 +40,11 @@ namespace Server.Settings.Definition
 //   password (GeneralSettings.xml does). The server writes it into the file at its
 //   next start, as it does every new setting (SettingsBase.Load saves the file); to
 //   keep even that first start from asking GitHub, add the line before it.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   (2) AdvertisedAddress: host:port the players reach this server at, sent to the
+//   master server as its address (a server in a Docker container sees only its
+//   container address and port 8800, which the players cannot reach).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
