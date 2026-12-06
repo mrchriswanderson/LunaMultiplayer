@@ -147,7 +147,10 @@ namespace Server.System
                         w.WriteString(t.Key, Math.Round(t.Value[0], 1).ToString(CultureInfo.InvariantCulture) + "/" + Math.Round(t.Value[1], 0).ToString(CultureInfo.InvariantCulture)
                                              + (t.Value[2] > 0 ? " (" + t.Value[2] + " locked)" : string.Empty));
                     w.WriteEndObject();
-                    w.WriteString("last_ut", F("lct") ?? string.Empty);
+                    // FORK: lmp-cs24 (2) last_ut is the stored lastUT (-1, never flown: left out); launched is lct
+                    var lastUt = F("lastUT");
+                    if (!string.IsNullOrEmpty(lastUt) && lastUt != "-1") w.WriteString("last_ut", lastUt);
+                    w.WriteString("launched", F("lct") ?? string.Empty);
                     w.WriteEndObject();
                 }
                 catch (Exception)
@@ -223,5 +226,10 @@ namespace Server.System
 //   A game asks the server for its record of the universe (craft, kerbals, times, locks,
 //   players) over the LMP connection (Chris: "the master is always available ... the
 //   final place of information"; the owner's choice: the server's record).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs24: the server's universe as a query point.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
+//   (2) last_ut read the launch time (lct); it now reads the stored lastUT, and lct is
+//       given as "launched" (found by MLP Master KSP Co-op and Player1 in the first test).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
