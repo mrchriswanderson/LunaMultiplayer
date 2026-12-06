@@ -49,6 +49,7 @@ namespace LmpClient
         /// </summary>
         public static string GameIdentifier(string playerName)
         {
+            if (_deviceIdentifier == null) _deviceIdentifier = SystemInfo.deviceUniqueIdentifier;
             if (string.IsNullOrEmpty(playerName)) return _deviceIdentifier;
             using (var sha = System.Security.Cryptography.SHA256.Create())
             {
