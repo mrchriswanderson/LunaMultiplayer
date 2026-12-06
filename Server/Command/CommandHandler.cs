@@ -28,6 +28,7 @@ namespace Server.Command
             //   (see the Fork Change Notes at the end of this file)
             RegisterCommand("dekessler", new DekesslerCommand().Execute, "Clears out debris from the server (DekesslerMode, MaxDebris and DebrisNearKm in GeneralSettings say which). Usage: /dekessler [list | keep <id> | unkeep <id> | <vessel id>]");
             RegisterCommand("help", new DisplayHelpCommand().Execute, "Displays this help");
+            RegisterCommand("universe", new UniverseCommand().Execute, "Prints the server's record of the universe as JSON. Usage: /universe [subspaces,players,vessels,kerbals,locks]"); // FORK: lmp-cs24
             RegisterCommand("kick", new KickCommand().Execute, "Kicks a player from the server");
             RegisterCommand("listclients", new ListClientsCommand().Execute, "Lists connected clients");
             RegisterCommand("listlocks", new ListLocksCommand().Execute, "Lists current locks");
@@ -130,5 +131,9 @@ namespace Server.Command
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs09-dekessler-surface.md
 //   /help's line for dekessler names "list", "keep", "unkeep", a vessel id and the
 //   settings DekesslerMode, MaxDebris and DebrisNearKm.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs24: the server's universe as a query point.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
+//   "universe" prints the server's record, as a game's query gets it.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
