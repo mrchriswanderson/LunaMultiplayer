@@ -142,7 +142,7 @@ second's diff again.
 | `lmp-cs01` | One pull request, plus a comment on #380 | -- | -- | Test T1 |
 | `lmp-cs02` and `lmp-cs03` | One pull request | -- | -- | Tests T4 and T5; a review |
 | `lmp-cs04` | Nothing: upstream's own wiki | -- | -- | -- |
-| `lmp-cs05` | Nothing upstream: our own tool (sec. 7) | Opened 2026-12-04 | -- | Chris's review |
+| `lmp-cs05` | Nothing upstream: our own tool (sec. 7) | mrchriswanderson/LunaMultiplayer#1 (2026-12-04) | -- | Chris's review |
 | `lmp-cs06` | One pull request | Clean branch mrchriswanderson/LunaMultiplayer#2; our form #3 (on `lmp-cs05`), 2026-12-04 | -- | Chris's review and yes |
 | `lmp-cs07` | Nothing upstream: our own tool (sec. 7) | -- (branch `lmp-cs07-runner-ubuntu`, on `lmp-cs06`; on Chris's word) | -- | Chris's review |
 | `lmp-cs08` | Nothing upstream: our own tool (sec. 7) | -- (branch `lmp-cs08-allow-part`, on `lmp-cs07`, committed, not pushed; on Chris's word) | -- | Chris's review |

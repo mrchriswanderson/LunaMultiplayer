@@ -12,7 +12,7 @@ metadata:
 | | |
 | --- | --- |
 | **Change set** | `lmp-cs05` |
-| **Status** | `AWAITING REVIEW` (2026-12-04): built and tested on macOS (Apple Silicon), natively and in Docker (sec. 4). In a pull request in our fork, branch `lmp-cs05-rust-runner`. Not in use yet: the server still runs in upstream's container. Linux and Windows: backlog (sec. 5) |
+| **Status** | `AWAITING REVIEW` (2026-12-04): built and tested on macOS (Apple Silicon), natively and in Docker (sec. 4). In pull request [mrchriswanderson/LunaMultiplayer#1](https://github.com/mrchriswanderson/LunaMultiplayer/pull/1), branch `lmp-cs05-rust-runner`. Not in use yet: the server still runs in upstream's container. Linux and Windows: backlog (sec. 5) |
 | **Touches** | `LmpRustRunner/` only: new, 14 files ([`LmpRustRunner/README.md`](../../LmpRustRunner/README.md) lists them). **No upstream file is changed**, so nothing can collide in a merge |
 | **Upstream** | Not offered: our own tool, written for how we run the server. Two things found while making it are upstream findings (`lmp-F06`, `lmp-F07` in [review/libraries-review.md](../review/libraries-review.md)) |
 | **By** | Claude Opus 5.5 (AI agent), on Chris's request |
