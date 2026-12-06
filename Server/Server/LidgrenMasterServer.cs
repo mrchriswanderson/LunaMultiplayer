@@ -36,6 +36,24 @@ namespace Server.Server
             // the public IPv4 address).
             if (addr4 == null) return;
             var endpoint4 = new IPEndPoint(addr4, ServerContext.Config.Port);
+            // FORK: lmp-cs18 (2) -- the address the players reach this server at, when given
+            if (!string.IsNullOrWhiteSpace(MasterServerSettings.SettingsStore.AdvertisedAddress))
+            {
+                try
+                {
+                    var advertised = LunaNetUtils.CreateEndpointFromString(MasterServerSettings.SettingsStore.AdvertisedAddress.Trim());
+                    if (advertised != null && advertised.AddressFamily == AddressFamily.InterNetwork)
+                    {
+                        endpoint4 = advertised;
+                        LunaLog.Normal($"Master server registration gives the address {endpoint4} (AdvertisedAddress)");
+                    }
+                    else LunaLog.Warning($"AdvertisedAddress '{MasterServerSettings.SettingsStore.AdvertisedAddress}' is not an IPv4 host:port; using {endpoint4}");
+                }
+                catch (Exception e)
+                {
+                    LunaLog.Warning($"AdvertisedAddress '{MasterServerSettings.SettingsStore.AdvertisedAddress}' cannot be read ({e.Message}); using {endpoint4}");
+                }
+            }
             // Only send IPv6 address if actually listening on IPv6, otherwise send loopback with means "none".
             IPAddress addr6;
             IPEndPoint endpoint6;
@@ -215,5 +233,10 @@ namespace Server.Server
 //            Server/Utilities/VersionChecker.cs, and shown on the web page
 //            (Server/Web/Structures/Settings/ServerMasterServerSettings.cs).
 //   Tested:  see the write-up, sec. 4.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   (2) The registration gives AdvertisedAddress, when set, as the server's IPv4
+//   address.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

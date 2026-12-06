@@ -1,4 +1,5 @@
 ﻿using LmpCommon;
+using LmpCommon.RepoRetrievers;
 using LmpCommon.Time;
 using Server.Client;
 using Server.Command;
@@ -125,6 +126,10 @@ namespace Server
 
                 Universe.CheckUniverse();
                 LoadSettingsAndGroups();
+                // FORK: lmp-cs18 (1) -- a master server of our own (DebugSettings CustomMasterServer): the private mode,
+                // so nothing else is asked of the internet (no GitHub list, no lookup of this machine's address)
+                MasterServerRetriever.UseOwn(DebugSettings.SettingsStore.CustomMasterServer);
+                if (MasterServerRetriever.Own) LunaLog.Normal($"Our own master server: {MasterServerRetriever.OwnList} (CustomMasterServer); LMP's public list is not used");
                 VesselStoreSystem.LoadExistingVessels();
                 var scenariosCreated = ScenarioSystem.GenerateDefaultScenarios();
                 ScenarioStoreSystem.LoadExistingScenarios(scenariosCreated);
@@ -285,5 +290,10 @@ namespace Server
 // 2026-12-06 - lmp-cs17: which server, which build.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
 //   The fork build logged at start, under the version line.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   (1) With CustomMasterServer set, the private mode on at start, before the
+//   registration and the NAT check send anything.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

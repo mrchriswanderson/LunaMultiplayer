@@ -48,6 +48,16 @@ namespace LmpMasterServer.Structure
                 ExternalEndpoint = externalEndpoint;
             }
 
+            // FORK: lmp-cs18 (5) -- private: list the address the server gives (its AdvertisedAddress, e.g. its LAN
+            // address), not the one its packets come from (inside Docker a container address no game can reach)
+            if (EntryPoint.Private && msg.InternalEndpoint != null && msg.InternalEndpoint.Port > 0 &&
+                !msg.InternalEndpoint.Address.Equals(IPAddress.Any) && !IPAddress.IsLoopback(msg.InternalEndpoint.Address) &&
+                !msg.InternalEndpoint.Equals(ExternalEndpoint))
+            {
+                LunaLog.Normal($"ADVERTISED ENDPOINT: {ExternalEndpoint} listed as {msg.InternalEndpoint}");
+                ExternalEndpoint = msg.InternalEndpoint;
+            }
+
             LastRegisterTime = LunaNetworkTime.UtcNow.Ticks;
             Cheats = msg.Cheats;
             Password = msg.Password;
@@ -70,7 +80,7 @@ namespace LmpMasterServer.Structure
             WarpMode = msg.WarpMode;
             TerrainQuality = msg.TerrainQuality;
 
-            if (string.IsNullOrEmpty(Country) && !CountryCodeRefreshQueue.Contains((Id, ExternalEndpoint)))
+            if (!EntryPoint.Private && string.IsNullOrEmpty(Country) && !CountryCodeRefreshQueue.Contains((Id, ExternalEndpoint))) // FORK: lmp-cs18 (4)
                 CountryCodeRefreshQueue.Enqueue((Id, ExternalEndpoint));
 
             if (!Website.Contains("://"))
@@ -89,7 +99,8 @@ namespace LmpMasterServer.Structure
             Id = msg.Id;
             // As the public IP address discovery process (GetOwnExternalIpAddress) is expensive,
             // only do it on the first update after registering a server and hope that it never changes.
-            ExternalEndpoint = IsLocalIpAddress(externalEndpoint.Address)
+            // FORK: lmp-cs18 (4) -- private: the address as seen, never a public one looked up on the internet
+            ExternalEndpoint = !EntryPoint.Private && IsLocalIpAddress(externalEndpoint.Address)
                                 ? new IPEndPoint(LunaNetUtils.GetOwnExternalIpAddress(), externalEndpoint.Port)
                                 : externalEndpoint;
 
@@ -191,3 +202,18 @@ namespace LmpMasterServer.Structure
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   (4) Private: a server's address kept as seen (no public address lookup), and no
+//   location lookup queued.
+//   (5) Private: the address the server gives (its AdvertisedAddress) is the one
+//   listed and handed to games, not its packets' source (a container address).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

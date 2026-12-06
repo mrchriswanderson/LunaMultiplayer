@@ -13,7 +13,7 @@ namespace LmpCommon
     public static class ForkInfo
     {
         /// <summary>The fork change sets that set this build apart (CustomCodeDoc/change-sets/lmp-csNN-*.md): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
-        public const string ChangeSet = "lmp-cs16+cs17";
+        public const string ChangeSet = "lmp-cs16+cs18";
 
         /// <summary>The git commit built, short; "+changes" when the working copy had uncommitted changes; "unknown" without git.</summary>
         public static string Commit => ForkBuildStamp.Commit;
