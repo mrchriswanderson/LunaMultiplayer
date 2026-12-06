@@ -43,6 +43,16 @@ namespace Server.System
                     w.WriteString("utc", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                     w.WriteNumber("latest_ut", Math.Round(serverClock + (WarpContext.Subspaces.Values.Select(s => s.Time).DefaultIfEmpty(0).Max()), 1));
 
+                    // FORK: lmp-cs25 (1) the incident hold, in every reply (the AI Bridge refuses changing commands while it is on)
+                    w.WriteStartObject("hold");
+                    w.WriteBoolean("on", HoldSystem.On);
+                    if (HoldSystem.On)
+                    {
+                        w.WriteString("reason", HoldSystem.Reason);
+                        w.WriteString("since", HoldSystem.Since);
+                    }
+                    w.WriteEndObject();
+
                     if (wanted.Contains("subspaces")) Subspaces(w, serverClock);
                     if (wanted.Contains("players")) Players(w);
                     if (wanted.Contains("vessels")) Vessels(w);
@@ -246,5 +256,9 @@ namespace Server.System
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
 //   (3) Orbit elements, lat/lon/alt, last_ut and launched are JSON numbers (were strings, like
 //       the game's own list; a developer); a value that does not parse stays a string.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs24: the server's universe as a query point.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
+//   (1) "hold" {on, reason, since} in every reply, sections or not.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

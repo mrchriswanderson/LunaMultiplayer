@@ -29,6 +29,7 @@ namespace Server.Command
             RegisterCommand("dekessler", new DekesslerCommand().Execute, "Clears out debris from the server (DekesslerMode, MaxDebris and DebrisNearKm in GeneralSettings say which). Usage: /dekessler [list | keep <id> | unkeep <id> | <vessel id>]");
             RegisterCommand("help", new DisplayHelpCommand().Execute, "Displays this help");
             RegisterCommand("universe", new UniverseCommand().Execute, "Prints the server's record of the universe as JSON. Usage: /universe [subspaces,players,vessels,kerbals,locks]"); // FORK: lmp-cs24
+            RegisterCommand("hold", new HoldCommand().Execute, "The incident hold: every game's AI Bridge refuses changing commands while it is on. Usage: /hold [reason | off]"); // FORK: lmp-cs25
             RegisterCommand("kick", new KickCommand().Execute, "Kicks a player from the server");
             RegisterCommand("listclients", new ListClientsCommand().Execute, "Lists connected clients");
             RegisterCommand("listlocks", new ListLocksCommand().Execute, "Lists current locks");
@@ -135,5 +136,9 @@ namespace Server.Command
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
 //   "universe" prints the server's record, as a game's query gets it.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs24: the server's universe as a query point.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
+//   (1) the "hold" command registered (console only; r2 plan A13).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
