@@ -75,6 +75,7 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | [`change-sets/lmp-cs05-rust-runner.md`](change-sets/lmp-cs05-rust-runner.md) | lmp-runner, which runs the server natively on macOS and in Docker: why, the decisions, the tests, the Linux and Windows backlog. Its own manual: [`../LmpRustRunner/README.md`](../LmpRustRunner/README.md) |
 | [`change-sets/lmp-cs06-docker-alpine.md`](change-sets/lmp-cs06-docker-alpine.md) | Upstream's server and master server images moved to Alpine 3.24 (3.20 is out of support) |
 | [`change-sets/lmp-cs07-runner-ubuntu.md`](change-sets/lmp-cs07-runner-ubuntu.md) | lmp-runner's Docker image on Ubuntu 26.04 LTS, beside the Alpine one; the Alpine image made smaller |
+| [`change-sets/lmp-cs08-allow-part.md`](change-sets/lmp-cs08-allow-part.md) | `lmp-runner allow-part`: a part added to the server's mod control file, and a restart only when nobody is online; the runner acting only on the server's own lines |
 | [`change-sets/lmp-cs09-dekessler-surface.md`](change-sets/lmp-cs09-dekessler-surface.md) | The debris sweep can keep what is still in space (`DekesslerMode`), cap it (`MaxDebris`, far from a station first with `DebrisNearKm`), list it and keep chosen pieces |
 | [`change-sets/lmp-cs10-web-autonuke.md`](change-sets/lmp-cs10-web-autonuke.md) | The web page's `AutoNuke` reads `AutoNuke` |
 | [`reference/README.md`](reference/README.md) | How we work here (marking a change, offering it upstream) and how LMP works where we needed to know (what it connects to) |
@@ -89,3 +90,4 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | 2026-12-04 | `lmp-cs06` added; the `upstream` remote and `upstream-master` in "Where the code lives". |
 | 2026-12-04 | `lmp-cs07` added. |
 | 2026-12-04 | `lmp-cs09` and `lmp-cs10` added; `review/server-commands-findings.md` (`lmp-F08`, `lmp-F09`). |
+| 2026-12-04 | `lmp-cs08` added. |

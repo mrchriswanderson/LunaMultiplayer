@@ -2,8 +2,8 @@
 // Project: LunaMultiplayer (fork)
 //    Repo: LunaMultiplayer
 //    File: LmpRustRunner/src/main.rs
-// Version: 0.1.0
-// Changed: 2026-12-04 04:08:25 PM PST
+// Version: 0.2.0
+// Changed: 2026-12-04 07:42:56 PM PST
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // Notes:
 //   lmp-runner runs the LunaMultiplayer server (Server/) and looks after it. A stop
@@ -16,10 +16,12 @@
 //     lmp-runner run [--data-dir DIR] [--server PATH] [options] [-- server options]
 //     lmp-runner send <console line>   [--data-dir DIR | --socket PATH]
 //     lmp-runner status|restart|stop   [--data-dir DIR | --socket PATH]
+//     lmp-runner allow-part [--no-restart] <part name>...   [--data-dir | --socket]
 //     lmp-runner --help | --version
 //   Exit status: 0 done; 1 failed; 2 bad command line.
 //   Unix only (macOS, Linux); on Windows it says so and exits (lmp-cs05 backlog).
 //   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+//   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md (allow-part)
 //-------------------------------------------------------------------------------------/
 #![cfg_attr(not(unix), allow(dead_code))]
 
@@ -27,6 +29,7 @@
 mod backup;
 #[cfg(unix)]
 mod control;
+mod modcontrol;
 #[cfg(unix)]
 mod supervisor;
 #[cfg(unix)]
@@ -62,7 +65,15 @@ Usage:
   lmp-runner status     says whether the server is running, since when, restarts
   lmp-runner restart    stops the server (it saves) and starts it again
   lmp-runner stop       stops the server (it saves), then the runner
-      These four talk to a running lmp-runner through its control socket:
+  lmp-runner allow-part [--no-restart] <part name>...
+      Adds the part names to <AllowedParts> in the server's
+      Config/LMPModControl.xml, after a copy into DIR/backups/, and restarts the
+      server (it saves) if nobody is online, so that it reads the file again.
+      With players online it says who and does not restart: the parts are
+      allowed from the next restart. Names: letters, digits, '.', '_' and '-'
+      (not first).
+    --no-restart        change the file only
+      These five talk to a running lmp-runner through its control socket:
     --data-dir DIR      the same data folder as the runner's (or $LMP_DATA_DIR)
     --socket PATH       or the socket itself
 
@@ -104,7 +115,9 @@ fn real_main(args: &[String]) -> i32 {
             println!("lmp-runner {}", env!("CARGO_PKG_VERSION"));
             0
         }
-        "run" | "send" | "status" | "restart" | "stop" => dispatch(command, &args[1..]),
+        "run" | "send" | "status" | "restart" | "stop" | "allow-part" => {
+            dispatch(command, &args[1..])
+        }
         other => usage_error(&format!("unknown command '{other}'")),
     }
 }
@@ -249,7 +262,8 @@ fn default_socket(data_dir: &std::path::Path) -> PathBuf {
     data_dir.join("runner").join("control.sock")
 }
 
-/// Reads a client command (send, status, restart, stop); returns the socket and the request line.
+/// Reads a client command (send, status, restart, stop, allow-part); returns the socket and the
+/// request line.
 fn parse_client(
     command: &str,
     rest: &[String],
@@ -258,6 +272,7 @@ fn parse_client(
     let mut data_dir: Option<PathBuf> = env_data.as_ref().map(PathBuf::from);
     let mut socket: Option<PathBuf> = None;
     let mut words: Vec<&str> = Vec::new();
+    let mut restart = true;
 
     let mut i = 0;
     while i < rest.len() {
@@ -265,6 +280,7 @@ fn parse_client(
         match name {
             "--data-dir" => data_dir = Some(take_value(name, inline, rest, &mut i)?.into()),
             "--socket" => socket = Some(take_value(name, inline, rest, &mut i)?.into()),
+            "--no-restart" if command == "allow-part" && inline.is_none() => restart = false,
             "--" => {
                 words.extend(rest[i + 1..].iter().map(String::as_str));
                 break;
@@ -291,6 +307,11 @@ fn parse_client(
             return Err("send needs a console line, e.g. send /countclients".into())
         }
         "send" => format!("send {}", words.join(" ")),
+        "allow-part" => {
+            let names = modcontrol::check_part_names(&words)?;
+            let option = if restart { "" } else { " --no-restart" };
+            format!("allow-part{option} {}", names.join(" "))
+        }
         _ if !words.is_empty() => {
             return Err(format!("{command} takes no words ('{}')", words.join(" ")))
         }
@@ -373,10 +394,29 @@ mod tests {
         assert!(parse_client("send", &strings(&["--data-dir", "/d"]), &None).is_err());
         assert!(parse_client("stop", &strings(&["--data-dir", "/d", "now"]), &None).is_err());
     }
+
+    #[test]
+    fn client_allow_part() {
+        let d = Some(std::ffi::OsString::from("/d"));
+        let (_, request) =
+            parse_client("allow-part", &strings(&["a.v2", "b", "a.v2"]), &d).unwrap();
+        assert_eq!(request, "allow-part a.v2 b");
+        let (_, request) =
+            parse_client("allow-part", &strings(&["x", "--no-restart"]), &d).unwrap();
+        assert_eq!(request, "allow-part --no-restart x");
+        assert!(parse_client("allow-part", &strings(&[]), &d).is_err());
+        assert!(parse_client("allow-part", &strings(&["--no-restart"]), &d).is_err());
+        assert!(parse_client("allow-part", &strings(&["a;b"]), &d).is_err());
+        assert!(parse_client("allow-part", &strings(&["--", "-x"]), &d).is_err());
+        assert!(parse_client("restart", &strings(&["--no-restart"]), &d).is_err());
+    }
 }
 //=====================================================================================\
 // Change Log (oldest first; add new entries at the end)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner and
 //              we will work on the OSX version for now").
+// 2026-12-04 - 0.2.0: allow-part, lmp-cs08 (Chris: "'lmp-runner allow-part <name>...'
+//              backs up LMPModControl.xml, adds the parts, and restarts the server
+//              only when nobody is online (otherwise it says who is)").
 //-------------------------------------------------------------------------------------/

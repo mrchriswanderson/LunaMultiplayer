@@ -2,20 +2,25 @@
 // Project: LunaMultiplayer (fork)
 //    Repo: LunaMultiplayer
 //    File: LmpRustRunner/src/control.rs
-// Version: 0.1.0
-// Changed: 2026-12-04 04:08:25 PM PST
+// Version: 0.2.0
+// Changed: 2026-12-04 07:42:56 PM PST
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // Notes:
-//   The control socket: how `lmp-runner send|status|restart|stop` reach a running
-//   lmp-runner. A Unix socket, DATA/runner/control.sock by default, in a folder only
-//   its owner can open (0700), the socket itself 0600. Each connection is checked: the
-//   caller must be the same user as the runner (or root), else it is refused.
+//   The control socket: how `lmp-runner send|status|restart|stop|allow-part` reach a
+//   running lmp-runner. A Unix socket, DATA/runner/control.sock by default, in a
+//   folder only its owner can open (0700), the socket itself 0600. Each connection is
+//   checked: the caller must be the same user as the runner (or root), else it is
+//   refused.
 //   The protocol is one line each way. Requests: "send <console line>", "status",
-//   "restart", "stop". Replies start "ok" or "error:". A request is at most 1024 bytes
-//   of UTF-8 with no control characters, read within 5 seconds.
+//   "restart", "stop", "allow-part [--no-restart] <part name>...". Replies start
+//   "ok" or "error:". A request is at most 1024 bytes of UTF-8 with no control
+//   characters, read within 5 seconds; the reply comes within 10 (allow-part waits
+//   up to 6 for the server to say who is online). Part names are checked here too
+//   (modcontrol.rs), whatever the client checked.
 //   A socket that answers means a runner is already looking after this data folder:
 //   bind() refuses to start a second one, so two servers never share one universe.
 //   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+//   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md
 //-------------------------------------------------------------------------------------/
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -27,6 +32,7 @@ use std::sync::mpsc::{self, Sender};
 use std::thread;
 use std::time::Duration;
 
+use crate::modcontrol;
 use crate::supervisor::{log, Event};
 use crate::unix;
 
@@ -40,6 +46,11 @@ pub enum Request {
     Status,
     Restart,
     Stop,
+    /// Part names to allow (checked, each once), and whether to restart when nobody is online.
+    AllowPart {
+        names: Vec<String>,
+        restart: bool,
+    },
 }
 
 /// Reads one request line.
@@ -58,6 +69,15 @@ pub fn parse_request(line: &str) -> Result<Request, String> {
         "status" => Ok(Request::Status),
         "restart" => Ok(Request::Restart),
         "stop" => Ok(Request::Stop),
+        "allow-part" => {
+            let mut words: Vec<&str> = rest.split_whitespace().collect();
+            let restart = words.first() != Some(&"--no-restart");
+            if !restart {
+                words.remove(0);
+            }
+            let names = modcontrol::check_part_names(&words)?;
+            Ok(Request::AllowPart { names, restart })
+        }
         _ => Err(format!("unknown request '{verb}'")),
     }
 }
@@ -220,6 +240,24 @@ mod tests {
         assert!(parse_request("status now").is_err());
         assert!(parse_request("send /say \u{1b}[31m").is_err());
         assert!(parse_request("reboot").is_err());
+        assert_eq!(
+            parse_request("allow-part a.v2 b a.v2\n"),
+            Ok(Request::AllowPart {
+                names: vec!["a.v2".into(), "b".into()],
+                restart: true
+            })
+        );
+        assert_eq!(
+            parse_request("allow-part --no-restart a"),
+            Ok(Request::AllowPart {
+                names: vec!["a".into()],
+                restart: false
+            })
+        );
+        assert!(parse_request("allow-part").is_err());
+        assert!(parse_request("allow-part --no-restart").is_err());
+        assert!(parse_request("allow-part a </string>").is_err());
+        assert!(parse_request("allow-part --restart a").is_err());
     }
 }
 //=====================================================================================\
@@ -227,4 +265,6 @@ mod tests {
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner and
 //              we will work on the OSX version for now").
+// 2026-12-04 - 0.2.0: The allow-part request, lmp-cs08 (Chris: "Operator-only (docker
+//              exec / the runner's local socket)").
 //-------------------------------------------------------------------------------------/

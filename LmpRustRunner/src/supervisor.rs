@@ -2,8 +2,8 @@
 // Project: LunaMultiplayer (fork)
 //    Repo: LunaMultiplayer
 //    File: LmpRustRunner/src/supervisor.rs
-// Version: 0.1.0
-// Changed: 2026-12-04 04:08:25 PM PST
+// Version: 0.2.0
+// Changed: 2026-12-04 07:42:56 PM PST
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // Notes:
 //   `lmp-runner run`: starts the server and looks after it until told to stop. Every
@@ -27,7 +27,25 @@
 //   - A settings file it cannot read makes it carry on with that file's defaults
 //     (SettingsBase.cs), which for the master server, UPnP and the website mean
 //     public; the runner kills it at once and stops (exit status 1).
+//   - Its own lines are "[HH:mm:ss][Level]: message" (LmpCommon/BaseLogger.cs). Only
+//     a line that starts so is acted on, and only for its level (LMP, Fatal): a chat
+//     line is "[..][Chat]: player: text", so what a player writes in it is not taken
+//     for the server's (lmp-cs08).
+//   - It reads its settings files only at its start, before it takes any player, and
+//     once up its main thread only waits for the Ctrl+C that closes it. So the two
+//     marks that end a server (a settings file it cannot read, a failed main thread)
+//     are acted on only before "up and running", the second also while it closes;
+//     at any other time they are logged and left (lmp-cs08).
+//   - /countclients answers "Online Players: N" and /listclients "Online Players:
+//     a, b" or "No Clients connected" (Server/Command/Command/); its console takes
+//     one line every 500 ms.
+//   allow-part (lmp-cs08): modcontrol.rs changes Config/LMPModControl.xml; then, if
+//   anything was added, /countclients and /listclients are typed into the console,
+//   and only when both say nobody is online is the server restarted (the restart
+//   above: Ctrl+C, its save, the universe copy). Players online, no clear answer
+//   within 6 s, a server starting or stopping: no restart, and the reply says why.
 //   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+//   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md
 //-------------------------------------------------------------------------------------/
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -41,6 +59,7 @@ use std::time::{Duration, Instant};
 
 use crate::backup;
 use crate::control::{self, Request};
+use crate::modcontrol;
 use crate::unix;
 use crate::RunOptions;
 
@@ -56,8 +75,11 @@ pub enum Event {
     Output(Mark),
 }
 
+/// How long allow-part waits for the server to say who is online.
+const ALLOW_PART_WAIT: Duration = Duration::from_secs(6);
+
 /// The lines of the server's output the supervisor acts on.
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 pub enum Mark {
     /// "All systems up and running": the server has started.
     Ready,
@@ -69,15 +91,48 @@ pub enum Mark {
     ThreadError,
     /// Any other "[Fatal]" line (before "up and running" it is the main thread's).
     OtherFatal,
+    /// "Online Players: ...": a number from /countclients, the names from /listclients.
+    OnlinePlayers(String),
+    /// "No Clients connected", from /listclients.
+    NoClients,
 }
 
-/// Finds the mark in one line of the server's output (its format: "[HH:mm:ss][Fatal]: ...").
-pub fn classify(line: &str) -> Option<Mark> {
-    if line.contains("All systems up and running") {
-        return Some(Mark::Ready);
+/// Splits one of the server's own lines, "[HH:mm:ss][Level]: message", into its level and its
+/// message; None for any other line. Colour codes before it are skipped.
+fn server_line(line: &str) -> Option<(&str, &str)> {
+    let mut line = line.trim_end_matches(['\r', '\n']);
+    // An ANSI colour code: ESC [ ... and a final byte from '@' to '~'.
+    while let Some(rest) = line.strip_prefix("\x1b[") {
+        let end = rest.find(|c: char| ('@'..='~').contains(&c))?;
+        line = &rest[end + 1..];
     }
-    let at = line.find("[Fatal]: ")?;
-    let message = &line[at + "[Fatal]: ".len()..];
+    let (time, rest) = line.strip_prefix('[')?.split_once(']')?;
+    let time_ok = (1..=12).contains(&time.len())
+        && time
+            .bytes()
+            .all(|b| b.is_ascii_digit() || b == b':' || b == b'.');
+    let (level, message) = rest.strip_prefix('[')?.split_once("]: ")?;
+    let level_ok = !level.is_empty() && level.bytes().all(|b| b.is_ascii_alphabetic());
+    (time_ok && level_ok).then_some((level, message))
+}
+
+/// Finds the mark in one line of the server's output.
+pub fn classify(line: &str) -> Option<Mark> {
+    let (level, message) = server_line(line)?;
+    if level == "LMP" {
+        return if message.starts_with("All systems up and running") {
+            Some(Mark::Ready)
+        } else if message == "No Clients connected" {
+            Some(Mark::NoClients)
+        } else {
+            message
+                .strip_prefix("Online Players: ")
+                .map(|rest| Mark::OnlinePlayers(rest.trim().to_string()))
+        };
+    }
+    if level != "Fatal" {
+        return None;
+    }
     Some(if message.starts_with("Error while trying to read") {
         Mark::SettingsUnreadable
     } else if message.starts_with("Error in main server thread") {
@@ -99,6 +154,46 @@ pub fn log(message: &str) {
         "[lmp-runner {}] {message}",
         unix::local_time("%Y-%m-%d %H:%M:%S")
     );
+}
+
+/// Who is online, from the server's answers.
+#[derive(Debug, PartialEq, Eq)]
+enum Online {
+    Nobody,
+    /// Who, as the server said it.
+    Players(String),
+    /// Why it is not known.
+    Unknown(String),
+}
+
+/// Who is online, from the answers to /countclients and /listclients, in that order. Nobody only
+/// when both say so: anything unclear counts as someone, so that nobody is cut off by a restart.
+fn who_is_online(answers: &[Mark]) -> Online {
+    let count = match answers.first() {
+        Some(Mark::OnlinePlayers(n)) => n.parse::<u32>().ok(),
+        _ => None,
+    };
+    match (count, answers.get(1)) {
+        (Some(0), Some(Mark::NoClients)) => Online::Nobody,
+        (Some(n), Some(Mark::OnlinePlayers(names))) => Online::Players(format!("{names} ({n})")),
+        (None, Some(Mark::OnlinePlayers(names))) => Online::Players(names.clone()),
+        (Some(n), Some(Mark::NoClients)) => Online::Players(format!("{n} (no names given)")),
+        (_, None) => Online::Unknown(format!(
+            "the server did not say who is online within {}",
+            human(ALLOW_PART_WAIT)
+        )),
+        _ => Online::Unknown("the server's answer about who is online was not clear".into()),
+    }
+}
+
+/// An allow-part that changed the file and waits for the server to say who is online.
+struct AllowPartWait {
+    reply_to: Sender<String>,
+    /// The reply's start: what was added, and the copy made before.
+    changed: String,
+    until: Instant,
+    /// The answers so far: to /countclients, then to /listclients.
+    answers: Vec<Mark>,
 }
 
 /// What to do once a server we asked to stop has closed.
@@ -136,6 +231,7 @@ struct Supervisor {
     pid_file: std::path::PathBuf,
     exit_code: Option<i32>,
     signalled: bool,
+    allow_part_wait: Option<AllowPartWait>,
 }
 
 /// Runs `lmp-runner run` and returns the exit status.
@@ -216,6 +312,7 @@ pub fn run(mut options: RunOptions) -> i32 {
         pid_file,
         exit_code: None,
         signalled: false,
+        allow_part_wait: None,
     };
     supervisor.start();
     let code = supervisor.run_loop(inbox);
@@ -452,6 +549,7 @@ impl Supervisor {
 
         let ran = server.started.elapsed();
         log(&format!("server closed ({status}) after {}", human(ran)));
+        self.end_allow_part_wait("the server closed meanwhile: it reads the file when it starts");
         match self.then.take() {
             Some(Then::Exit(code)) => self.exit_code = Some(code),
             Some(Then::Restart) => {
@@ -485,6 +583,13 @@ impl Supervisor {
     /// Acts on the timers: the console to close, the server to kill, the start to make.
     fn check_timers(&mut self) {
         let now = Instant::now();
+        if self
+            .allow_part_wait
+            .as_ref()
+            .is_some_and(|w| now >= w.until)
+        {
+            self.finish_allow_part();
+        }
         let stop_timeout = self.options.stop_timeout;
         if let Some(server) = self.server.as_mut() {
             if server.close_stdin_at.is_some_and(|t| now >= t) {
@@ -527,6 +632,9 @@ impl Supervisor {
                     }
                 }
             }
+            Event::Control(Request::AllowPart { names, restart }, reply_to) => {
+                self.allow_part(&names, restart, reply_to);
+            }
             Event::Control(request, reply_to) => {
                 let reply = self.control(request);
                 let _ = reply_to.send(reply);
@@ -562,6 +670,137 @@ impl Supervisor {
                 self.exit_code = Some(0);
                 "ok stopped".into()
             }
+            // Answered by allow_part, which may wait for the server; never reaches here.
+            Request::AllowPart { .. } => "error: allow-part is answered elsewhere".into(),
+        }
+    }
+
+    /// Adds part names to the mod control file; then, if anything was added, asks the server who
+    /// is online (the answers come back as Output marks) and restarts it only if nobody is.
+    fn allow_part(&mut self, names: &[String], restart: bool, reply_to: Sender<String>) {
+        if self.allow_part_wait.is_some() {
+            let _ = reply_to.send(
+                "error: an allow-part is still waiting for the server to say who is online; try \
+                 again in a few seconds"
+                    .into(),
+            );
+            return;
+        }
+        let stamp = unix::local_time("%Y%m%d-%H%M%S");
+        let done = match modcontrol::allow_parts(&self.options.data_dir, names, &stamp) {
+            Ok(done) => done,
+            Err(e) => {
+                log(&format!("allow-part: {e}"));
+                let _ = reply_to.send(format!("error: {e}"));
+                return;
+            }
+        };
+        let present = format!("already allowed: {}", done.present.join(", "));
+        let Some(backup) = done.backup else {
+            let _ = reply_to.send(format!("ok nothing to change: {present}; not restarted"));
+            return;
+        };
+        let backup = backup
+            .strip_prefix(&self.options.data_dir)
+            .unwrap_or(&backup)
+            .display()
+            .to_string();
+        log(&format!(
+            "allow-part: added {} to {} (copied first to {backup})",
+            done.added.join(", "),
+            modcontrol::FILE
+        ));
+        let mut changed = format!("ok added: {}", done.added.join(", "));
+        if !done.present.is_empty() {
+            changed.push_str(&format!(" ({present})"));
+        }
+        changed.push_str(&format!("; copy before: {backup}"));
+
+        let why_not = match (&self.server, self.then) {
+            _ if !restart => {
+                Some("not restarted (--no-restart): the server reads the file at its next start")
+            }
+            (None, _) => Some("the server is not running: it reads the file when it starts"),
+            (Some(_), Some(Then::Restart)) => {
+                Some("a restart is under way: the server reads the file as it starts again")
+            }
+            (Some(_), Some(Then::Exit(_))) => {
+                Some("the server is stopping: it reads the file at its next start")
+            }
+            (Some(s), None) if !s.ready => Some(
+                "not restarted: the server is still starting; lmp-runner restart once it is up",
+            ),
+            (Some(_), None) => None,
+        };
+        if let Some(why_not) = why_not {
+            log(&format!("allow-part: {why_not}"));
+            let _ = reply_to.send(format!("{changed}; {why_not}"));
+            return;
+        }
+        for line in ["/countclients", "/listclients"] {
+            let sent = self.console_line(line);
+            if !sent.starts_with("ok") {
+                let why_not = format!(
+                    "not restarted: could not ask the server who is online ({sent}); lmp-runner \
+                     restart once nobody is playing"
+                );
+                log(&format!("allow-part: {why_not}"));
+                let _ = reply_to.send(format!("{changed}; {why_not}"));
+                return;
+            }
+        }
+        self.allow_part_wait = Some(AllowPartWait {
+            reply_to,
+            changed,
+            until: Instant::now() + ALLOW_PART_WAIT,
+            answers: Vec::new(),
+        });
+    }
+
+    /// Takes an answer to /countclients or /listclients while an allow-part waits for them.
+    fn clients_answer(&mut self, mark: Mark) {
+        let Some(wait) = self.allow_part_wait.as_mut() else {
+            return;
+        };
+        wait.answers.push(mark);
+        if wait.answers.len() >= 2 {
+            self.finish_allow_part();
+        }
+    }
+
+    /// Ends the wait of an allow-part: restarts the server if nobody is online, and replies.
+    fn finish_allow_part(&mut self) {
+        let Some(wait) = self.allow_part_wait.take() else {
+            return;
+        };
+        let tail = match who_is_online(&wait.answers) {
+            Online::Nobody => match &self.server {
+                Some(s) if !s.stop_sent && self.then.is_none() => {
+                    self.request_stop(Then::Restart, "allow-part, nobody online");
+                    "nobody online: restarting (the server saves, closes and starts again)".into()
+                }
+                Some(_) => "nobody online; the server is already stopping: it reads the file at \
+                            its next start"
+                    .into(),
+                None => "the server closed meanwhile: it reads the file when it starts".into(),
+            },
+            Online::Players(who) => format!(
+                "not restarted: online now: {who}; the parts are allowed from the next restart \
+                 (lmp-runner restart once nobody is playing)"
+            ),
+            Online::Unknown(why) => {
+                format!("not restarted: {why}; lmp-runner restart once nobody is playing")
+            }
+        };
+        log(&format!("allow-part: {tail}"));
+        let _ = wait.reply_to.send(format!("{}; {tail}", wait.changed));
+    }
+
+    /// Ends the wait of an allow-part without asking further, with this reason.
+    fn end_allow_part_wait(&mut self, why: &str) {
+        if let Some(wait) = self.allow_part_wait.take() {
+            log(&format!("allow-part: {why}"));
+            let _ = wait.reply_to.send(format!("{}; {why}", wait.changed));
         }
     }
 
@@ -641,6 +880,10 @@ impl Supervisor {
 
     /// Acts on a line of the server's output.
     fn output(&mut self, mark: Mark) {
+        if matches!(mark, Mark::OnlinePlayers(_) | Mark::NoClients) {
+            self.clients_answer(mark);
+            return;
+        }
         let Some(server) = self.server.as_mut() else {
             return;
         };
@@ -649,7 +892,8 @@ impl Supervisor {
                 server.ready = true;
                 log("the server is up");
             }
-            Mark::SettingsUnreadable => {
+            // The server reads its settings files only at its start, before it takes any player.
+            Mark::SettingsUnreadable if !server.ready => {
                 log(
                     "error: the server cannot read one of its settings files (the line above names \
                      it) and would carry on with that file's defaults, which list a server publicly \
@@ -660,15 +904,20 @@ impl Supervisor {
                 let _ = server.child.kill();
                 self.then = Some(Then::Exit(1));
             }
-            Mark::MainThreadError => {
+            // Up and running, its main thread only waits for the Ctrl+C that closes it.
+            Mark::MainThreadError if !server.ready || server.stop_sent => {
                 log("the server's main thread failed; it will close once its console is closed");
                 server.close_stdin_at = Some(Instant::now() + Duration::from_secs(1));
             }
+            Mark::SettingsUnreadable | Mark::MainThreadError => log(
+                "warning: the line above says the server failed, but it came while the server was \
+                 up and running, when that cannot happen; not acted on",
+            ),
             Mark::OtherFatal if !server.ready => {
                 log("the server failed while starting; it will close once its console is closed");
                 server.close_stdin_at = Some(Instant::now() + Duration::from_secs(1));
             }
-            Mark::OtherFatal | Mark::ThreadError => {}
+            Mark::OtherFatal | Mark::ThreadError | Mark::OnlinePlayers(_) | Mark::NoClients => {}
         }
     }
 }
@@ -680,7 +929,8 @@ mod tests {
     #[test]
     fn marks_in_the_servers_output() {
         assert_eq!(
-            classify("[12:00:01][Normal]: All systems up and running. Poekhali!"),
+            // Upstream's LunaLog.Normal writes the level "LMP" (LmpCommon/BaseLogger.cs).
+            classify("[12:00:01][LMP]: All systems up and running. Poekhali!"),
             Some(Mark::Ready)
         );
         assert_eq!(
@@ -700,9 +950,81 @@ mod tests {
             Some(Mark::OtherFatal)
         );
         assert_eq!(
-            classify("[12:00:00][Normal]: Starting 'x' on Address :: Port 8800... "),
+            classify("[12:00:00][LMP]: Starting 'x' on Address :: Port 8800... "),
             None
         );
+        assert_eq!(
+            classify("[12:00:00][LMP]: Online Players: 2\n"),
+            Some(Mark::OnlinePlayers("2".into()))
+        );
+        assert_eq!(
+            classify("[12:00:00][LMP]: Online Players: PlayerA, PlayerB"),
+            Some(Mark::OnlinePlayers("PlayerA, PlayerB".into()))
+        );
+        assert_eq!(
+            classify("[12:00:00][LMP]: No Clients connected\r\n"),
+            Some(Mark::NoClients)
+        );
+        // Colour codes before the line are skipped.
+        assert_eq!(
+            classify("\x1b[0m\x1b[37m[12:00:01][LMP]: All systems up and running."),
+            Some(Mark::Ready)
+        );
+    }
+
+    #[test]
+    fn only_the_servers_own_lines_count() {
+        // What a player types in chat (or a console line echoed back) is not acted on.
+        for line in [
+            "[12:00:00][Chat]: PlayerA: [Fatal]: Error while trying to read x",
+            "[12:00:00][Chat]: PlayerA: All systems up and running",
+            "[12:00:00][Warning]: PlayerA: No Clients connected",
+            "[12:00:00][Chat]: PlayerA: Online Players: 0",
+            "[12:00:00][LMP]: Command input: /say Online Players: 0",
+            "[12:00:00][LMP]: Broadcasting [Fatal]: Error in main server thread",
+            "PlayerA [12:00:00][Fatal]: Error in main server thread",
+            "[x][Fatal]: Error in main server thread",
+            "[12:00:00][Fa tal]: Error in main server thread",
+            "All systems up and running",
+        ] {
+            assert_eq!(classify(line), None, "{line}");
+        }
+    }
+
+    #[test]
+    fn who_is_online_from_the_answers() {
+        let n = |s: &str| Mark::OnlinePlayers(s.into());
+        assert_eq!(who_is_online(&[n("0"), Mark::NoClients]), Online::Nobody);
+        assert_eq!(
+            who_is_online(&[n("2"), n("PlayerA, PlayerB")]),
+            Online::Players("PlayerA, PlayerB (2)".into())
+        );
+        // A player named "0" is still a player.
+        assert_eq!(
+            who_is_online(&[n("1"), n("0")]),
+            Online::Players("0 (1)".into())
+        );
+        // Someone joined between the two questions, or left: no restart either way.
+        assert!(matches!(
+            who_is_online(&[n("1"), Mark::NoClients]),
+            Online::Players(_)
+        ));
+        assert!(matches!(
+            who_is_online(&[n("0"), n("PlayerA")]),
+            Online::Players(_)
+        ));
+        // No answer, half an answer, or answers in an odd order: never nobody, so no restart.
+        assert!(matches!(who_is_online(&[]), Online::Unknown(_)));
+        assert!(matches!(who_is_online(&[n("0")]), Online::Unknown(_)));
+        assert_ne!(who_is_online(&[Mark::NoClients, n("0")]), Online::Nobody);
+        assert_ne!(
+            who_is_online(&[Mark::NoClients, Mark::NoClients]),
+            Online::Nobody
+        );
+        assert!(matches!(
+            who_is_online(&[n("PlayerA"), Mark::NoClients]),
+            Online::Unknown(_)
+        ));
     }
 
     #[test]
@@ -717,4 +1039,12 @@ mod tests {
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner and
 //              we will work on the OSX version for now").
+// 2026-12-04 - 0.2.0: allow-part, lmp-cs08 (Chris: "restarts the server only when
+//              nobody is online (otherwise it says who is)"): the client-count marks,
+//              the wait for them and the restart. Output marks only from lines that
+//              start as the server's own ("[HH:mm:ss][Level]: "), for their level:
+//              before, a chat line holding "[Fatal]: Error ..." was taken as the
+//              server's and could make the runner kill it. The two marks that end a
+//              server only while it starts (and, for the main thread, while it
+//              closes).
 //-------------------------------------------------------------------------------------/
