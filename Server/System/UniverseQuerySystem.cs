@@ -100,7 +100,7 @@ namespace Server.System
                     w.WriteString("name", F("name"));
                     w.WriteString("type", F("type"));
                     w.WriteString("situation", F("sit"));
-                    w.WriteString("body", v.GetOrbitingBodyName());
+                    w.WriteString("body", BodyName(v));
                     var control = LockSystem.LockQuery.GetControlLockOwner(keyVal.Key);
                     if (!string.IsNullOrEmpty(control)) w.WriteString("control", control);
                     var update = LockSystem.LockQuery.GetUpdateLockOwner(keyVal.Key);
@@ -156,6 +156,18 @@ namespace Server.System
                 }
             }
             w.WriteEndArray();
+        }
+
+        // KSP's stock bodies by their flightGlobalsIndex (the orbit's REF), for craft whose stored orbit names no body
+        private static readonly string[] StockBodies = { "Sun", "Kerbin", "Mun", "Minmus", "Moho", "Eve", "Duna", "Ike", "Jool", "Laythe", "Vall", "Bop", "Tylo", "Gilly", "Pol", "Dres", "Eeloo" };
+
+        private static string BodyName(Vessel.Classes.Vessel v)
+        {
+            var name = v.GetOrbitingBodyName();
+            if (name != "Unknown") return name;
+            if (int.TryParse(v.Orbit.GetSingle("REF")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) && index >= 0 && index < StockBodies.Length)
+                return StockBodies[index];
+            return name;
         }
 
         private static void Kerbals(Utf8JsonWriter w)
