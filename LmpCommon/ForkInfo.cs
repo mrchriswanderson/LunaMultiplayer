@@ -1,0 +1,72 @@
+using System;
+using System.Globalization;
+
+namespace LmpCommon
+{
+    // FORK: lmp-cs17 (2) -- which fork build this is: the newest change set in it, its commit, when it was built
+    /// <summary>
+    /// The fork's build, shown in the client's status window and the server's log, and sent by the server to every
+    /// game in the handshake reply. Upstream's own number (LmpVersioning, "0.30.0") is the same in every fork build,
+    /// so it cannot tell builds apart; this can. The commit and the build time are compiled in by LmpCommon.csproj
+    /// (target ForkBuildStamp), so copying the DLL to another computer does not change them.
+    /// </summary>
+    public static class ForkInfo
+    {
+        /// <summary>The fork change sets that set this build apart (CustomCodeDoc/change-sets/lmp-csNN-*.md): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
+        public const string ChangeSet = "lmp-cs16+cs17";
+
+        /// <summary>The git commit built, short; "+changes" when the working copy had uncommitted changes; "unknown" without git.</summary>
+        public static string Commit => ForkBuildStamp.Commit;
+
+        /// <summary>When it was built, "yy-MM-dd HH:mm" Pacific time (the project's clock), or UTC when that zone is not known.</summary>
+        public static string Built
+        {
+            get
+            {
+                if (_built != null) return _built;
+                try
+                {
+                    var utc = DateTime.SpecifyKind(DateTime.ParseExact(ForkBuildStamp.BuiltUtc, "yyyyMMddHHmm", CultureInfo.InvariantCulture), DateTimeKind.Utc);
+                    var zone = Pacific();
+                    _built = zone != null
+                        ? TimeZoneInfo.ConvertTimeFromUtc(utc, zone).ToString("yy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " PT"
+                        : utc.ToString("yy-MM-dd HH:mm", CultureInfo.InvariantCulture) + " UTC";
+                }
+                catch (Exception)
+                {
+                    _built = "unknown";
+                }
+                return _built;
+            }
+        }
+
+        /// <summary>One line: "lmp-cs17, built 26-12-06 07:05 PT, commit 1a2b3c4".</summary>
+        public static string Text => $"{ChangeSet}, built {Built}, commit {Commit}";
+
+        private static string _built;
+
+        private static TimeZoneInfo Pacific()
+        {
+            foreach (var id in new[] { "America/Los_Angeles", "Pacific Standard Time" })
+            {
+                try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+                catch (Exception) { }
+            }
+            return null;
+        }
+    }
+}
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs17: which server, which build (a new file).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   The fork build's change set, commit and build time, for the status window, the
+//   server's log and the handshake reply (Chris: "I'm unable to know what version and
+//   what's running in the LMP right now").
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

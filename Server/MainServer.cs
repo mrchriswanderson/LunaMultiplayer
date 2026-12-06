@@ -117,6 +117,7 @@ namespace Server
                 ServerContext.Day = LunaNetworkTime.Now.Day;
 
                 LunaLog.Normal($"Luna Server version: {LmpVersioning.CurrentVersion} ({AppContext.BaseDirectory})");
+                LunaLog.Normal($"Fork build: {ForkInfo.Text}"); // FORK: lmp-cs17 (2)
                 LunaLog.Normal($"Server Data Directory: {ServerContext.DataDirectory}");
 
                 // Truncate the craft create/remove audit file so each server run starts with a clean log.
@@ -281,5 +282,8 @@ namespace Server
 // 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
 //   (9) ForcedSyncSystem.RemindAsync started with the other long-running tasks.
+// 2026-12-06 - lmp-cs17: which server, which build.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   The fork build logged at start, under the version line.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

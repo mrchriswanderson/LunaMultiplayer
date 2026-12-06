@@ -17,4 +17,28 @@
     <ProjectReference Include="..\LmpGlobal\LmpGlobal.csproj" />
   </ItemGroup>
 
+  <!-- FORK: lmp-cs17 (2): the build's commit and time compiled in, for ForkInfo (CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md) -->
+  <Target Name="ForkBuildStamp" BeforeTargets="CoreCompile">
+    <!-- ForkCommit may be given from outside (-p:ForkCommit=..., the Docker build, which has no .git); otherwise git is asked -->
+    <Exec Condition="'$(ForkCommit)' == ''" Command="git rev-parse --short HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" ContinueOnError="true" StandardOutputImportance="low" StandardErrorImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ForkCommitFound" />
+      <Output TaskParameter="ExitCode" PropertyName="ForkCommitExit" />
+    </Exec>
+    <Exec Condition="'$(ForkCommit)' == ''" Command="git status --porcelain --untracked-files=no" ConsoleToMSBuild="true" IgnoreExitCode="true" ContinueOnError="true" StandardOutputImportance="low" StandardErrorImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="ForkDirty" />
+    </Exec>
+    <PropertyGroup>
+      <ForkCommit Condition="'$(ForkCommit)' == '' And '$(ForkCommitExit)' == '0' And '$(ForkCommitFound)' != '' And '$(ForkDirty)' == ''">$(ForkCommitFound)</ForkCommit>
+      <ForkCommit Condition="'$(ForkCommit)' == '' And '$(ForkCommitExit)' == '0' And '$(ForkCommitFound)' != ''">$(ForkCommitFound)+changes</ForkCommit>
+      <ForkCommit Condition="'$(ForkCommit)' == ''">unknown</ForkCommit>
+      <ForkBuiltUtc>$([System.DateTime]::UtcNow.ToString("yyyyMMddHHmm"))</ForkBuiltUtc>
+      <ForkStampFile>$(IntermediateOutputPath)ForkBuildStamp.g.cs</ForkStampFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(ForkStampFile)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="namespace LmpCommon { internal static class ForkBuildStamp { public const string BuiltUtc = &quot;$(ForkBuiltUtc)&quot;%3B public const string Commit = &quot;$(ForkCommit)&quot;%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(ForkStampFile)" />
+      <FileWrites Include="$(ForkStampFile)" />
+    </ItemGroup>
+  </Target>
+
 </Project>
