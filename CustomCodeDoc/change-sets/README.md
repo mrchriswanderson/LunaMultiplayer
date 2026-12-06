@@ -2,7 +2,7 @@
 name: change-sets
 description: The register of every change our fork makes to LunaMultiplayer (LunaMultiplayer/LunaMultiplayer), by number (lmp-csNN) -- what each one is, its status, its write-up, the files and markers an upstream merge could collide with, and what upstream has of it. Check every upstream merge against it.
 metadata:
-  status: current -- lmp-cs01 to lmp-cs10, lmp-cs14, lmp-cs16, lmp-cs17 and lmp-cs18, all on master (the main line) since 2026-12-06
+  status: current -- lmp-cs01 to lmp-cs10, lmp-cs14, lmp-cs16, lmp-cs17 and lmp-cs18 coded; lmp-cs11 to lmp-cs13 designs; all on master (the main line) since 2026-12-06
   owner: Chris
   written: 2026-12-04
 ---
@@ -31,6 +31,8 @@ the code; `grep -n "FORK: lmp-cs" Dockerfile_*` those in upstream's Dockerfiles.
 | `lmp-cs07` | lmp-runner's Docker image on Ubuntu 26.04 LTS too, beside the Alpine one, with a compose file that picks it; the Alpine image no longer stores the server twice (292 MB to 161 MB) | `AWAITING REVIEW` (built and run in Docker; **in use** for our test games' server since 2026-12-04; committed on branch `lmp-cs07-runner-ubuntu`, not pushed) | [lmp-cs07](lmp-cs07-runner-ubuntu.md) | `LmpRustRunner/docker/` (3 new files; `Dockerfile` 0.1.2, `compose.yaml` 0.1.1), `LmpRustRunner/README.md`; no upstream file changed | Not offered: our own tool |
 | `lmp-cs06` | Upstream's server and master server images on Alpine 3.24 (3.20's support ended 2026-04-01; finding `lmp-F06`); lmp-runner's image follows | `AWAITING REVIEW` (built and run in Docker; pull request mrchriswanderson/LunaMultiplayer#3) | [lmp-cs06](lmp-cs06-docker-alpine.md) | `Dockerfile_Server` (1), `Dockerfile_MasterServer` (1), `LmpRustRunner/docker/Dockerfile` | Clean branch in pull request mrchriswanderson/LunaMultiplayer#2; not offered yet |
 | `lmp-cs05` | lmp-runner: a Rust program that runs the server natively on macOS and in Docker (a stop that lets it save, its console on a socket, restarts, a copy of the universe before each start), with its builder, a launchd agent, Docker files and a README; Linux and Windows backlog | `AWAITING REVIEW` (built and tested on macOS, natively and in Docker; in a pull request in our fork) | [lmp-cs05](lmp-cs05-rust-runner.md) | `LmpRustRunner/` (new, 14 files); no upstream file changed | Not offered: our own tool. Findings `lmp-F06`, `lmp-F07` from making it |
+| `lmp-cs11` | A stale copy of a craft after a revert: one saved copy per craft id, a resync after a revert to the editor or to launch, and craft the server removed dropped after a revert (client only) | `IN PROGRESS` (a design, not coded; branch `lmp-cs11-stale-copy` from `master`, no commits) | [lmp-cs11](lmp-cs11-stale-copy.md) | Planned: `LmpClient/VesselUtilities/VesselLoader.cs` (3), `LmpClient/Systems/VesselSyncSys/VesselSyncSystem.cs` (1), `.../VesselSyncSys/VesselSyncMessageSender.cs` (1), `LmpClient/Systems/VesselRemoveSys/VesselRemoveSystem.cs` (2), `.../VesselRemoveSys/VesselRemoveMessageHandler.cs` (1), `LmpClient/Systems/VesselProtoSys/VesselProtoMessageHandler.cs` (1) | Not offered; no upstream issue found |
+| `lmp-cs13` | Stale orbits after a sync: a game keeps a craft's old orbit while taking its new parts (the proto swap, KSP's save, the unchanged-structure early-out) and later writes it back to the server. A: the orbit taken from the proto for a craft not loaded and not ours, when newer; C: a resync after a sync; B: the server keeps a stored orbit newer than the one sent | `IN PROGRESS` (a design, not coded; branch `lmp-cs13-stale-orbits` from `lmp-cs11-stale-copy`, no commits) | [lmp-cs13](lmp-cs13-stale-orbits.md) | Planned: client `VesselLoader.cs` (2 + a method), `VesselSyncDiagnostics.cs` (1), `WarpSystem.cs` (1), the sync system with lmp-cs11; server `VesselDataUpdater.cs` (1), `VesselMsgReader.cs` (1), `VesselPositionDataUpdater.cs` (1), `OrbitGuard.cs` (new), `ServerTest` | Not offered; LunaMultiplayer/LunaMultiplayer#251 (2018, closed) names the symptom |
 | `lmp-cs04` | The wiki copy: LMP's GitHub wiki, 41 pages unchanged, in `wiki/` beside the code, with a README naming its source | `COMMITTED` (`b29e9997`, 2026-12-03, pushed) | [lmp-cs04](lmp-cs04-wiki-copy.md) | `wiki/` (new, 42 files); no upstream file changed | Nothing to offer: it is upstream's own wiki |
 | `lmp-cs03` | The port fixer docks an undocked craft again: a port in "Disengage" whose old partner is known is left to KSP | `COMMITTED` (`6acd346d`; built, installed in two test games; in-game test to do) | [lmp-cs03](lmp-cs03-undock-redock.md) | `LmpClient/VesselUtilities/DockingPortUtil.cs` (1) | To offer, with `lmp-cs02` |
 | `lmp-cs02` | The port fixer clears and recovers a docked Clamp-O-Tron Shielded (no `referenceAttachNode`) at every unpack: the partner is looked for from the other port's side | `COMMITTED` (`6acd346d`; built, installed in two test games; in-game test to do) | [lmp-cs02](lmp-cs02-shielded-port-ghost.md) | `LmpClient/VesselUtilities/DockingPortUtil.cs` (1) | To offer, with `lmp-cs03` |
@@ -49,11 +51,17 @@ the code; `grep -n "FORK: lmp-cs" Dockerfile_*` those in upstream's Dockerfiles.
   is built on `lmp-cs07`. Since 2026-12-06 every change set is merged into `master`, the fork's main line
   (upstream's base kept as `upstream-master`).
 - `lmp-cs01` to `lmp-cs03` are in one client build (`LmpClient.dll` `4d328d00...`). Both games on one server need the same client.
+- `lmp-cs11` stands alone (client only). It changes none of `lmp-cs01` to `lmp-cs03`'s files, but both games need it
+  in the same client build.
+- `lmp-cs13` comes after `lmp-cs11` (the same client files; its resync is lmp-cs11's, made general). Its server part
+  (B) needs a server image and restart; its client part works with servers without it. Both games need the client.
 
 ## History
 
 | Date | Change |
 | --- | --- |
+| 2026-12-05 | `lmp-cs13` added as a design (Chris: "A, C and server guard B"; tests on a "Second test server" with "The two existing games"), stacked on `lmp-cs11`. |
+| 2026-12-05 | `lmp-cs11` added as a design (Chris, 2026-12-05: "New designs: should I write lmp-cs11 and lmp-cs12 ... Yes"). |
 | 2026-12-05 | `lmp-cs14` tested on the Linux test server (Developer2) and running on the new career server. |
 | 2026-12-05 | `lmp-cs14` (the server's NAT check and version check only when the settings ask), on Chris's word: "Yes, code it as an lmp-cs". |
 | 2026-12-04 | Written with `lmp-cs01` to `lmp-cs04` (Chris: "Let us add the "/change-sets/" ... and also let call the change request lmp-cs01 as we know it is a LMP change request"). The three code changes were made and built on 2026-12-04; the wiki copy was committed on 2026-12-03 and numbered now. |
