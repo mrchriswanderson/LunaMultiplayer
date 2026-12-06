@@ -13,11 +13,11 @@ namespace LmpCommon
     public static class ForkInfo
     {
         /// <summary>The fork change sets that set this build apart (CustomCodeDoc/change-sets/lmp-csNN-*.md): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
-        public const string ChangeSet = "lmp-cs21";
+        public const string ChangeSet = "lmp-cs22";
 
         // FORK: lmp-cs19 (1) -- the fork's release, "r1", "r2" ...: shown as "0.30.0r1" (upstream's number stays the protocol version)
         /// <summary>The fork's release (CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md). Bump it with each release, tag the commit with it.</summary>
-        public const string Release = "r1";
+        public const string Release = "r2-pre";
 
         /// <summary>Upstream's version with the fork's release: "0.30.0r1". For people and logs only; games and servers still compare LmpVersioning.</summary>
         public static string Version => LmpVersioning.CurrentVersion.ToString(3) + Release;
