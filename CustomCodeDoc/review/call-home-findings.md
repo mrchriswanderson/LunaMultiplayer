@@ -118,8 +118,9 @@ servers. Until then: nothing to change in our settings, since no setting stops e
 
 **Fix.** `lmp-cs14` (Chris, 2026-12-05: "Yes, code it as an lmp-cs"), on branch `lmp-cs14-no-call-home`: the NAT check
 returns when `RegisterWithMasterServer` is false, and the version check obeys a new `CheckForUpdates` in
-`MasterServerSettings.xml`. Built, tested locally (both skipped, nothing open but the game port); the Linux test
-server next, then the co-op server on Chris's later word. Its write-up is on that branch,
+`MasterServerSettings.xml`. Built, tested locally (both skipped, nothing open but the game port), then on the Linux
+test server on 2026-12-05 (the same two lines, only the game port and Docker's resolver open), and running on the new
+career server; the co-op server on Chris's later word. Its write-up is on that branch,
 `CustomCodeDoc/change-sets/lmp-cs14-no-call-home.md`. The server's clock (NTP) and the client's update check and clock
 are its questions Q1 and Q2.
 
@@ -127,6 +128,7 @@ are its questions Q1 and Q2.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-05 | `lmp-F04`: `lmp-cs14` tested on the Linux test server and running on the career server. |
 | 2026-12-05 | `lmp-F04`: the fix, `lmp-cs14`, coded on its own branch (Chris: "Yes, code it as an lmp-cs"). |
 | 2026-12-05 | `lmp-F04`: the server's NAT check (found by "KSP AI Bridge Developer2" on our Linux test server) and version check run whatever the settings; the "found fine" line corrected. |
 | 2026-12-04 | Written from the call-home review (Chris: "Can you put any of your findings for the call home in the CustomCodeDoc/review folder?"): `lmp-F01` to `lmp-F03`, and one finding held privately. |
