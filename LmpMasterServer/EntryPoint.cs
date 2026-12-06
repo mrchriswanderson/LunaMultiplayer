@@ -50,7 +50,7 @@ namespace LmpMasterServer
                 ConsoleUtil.DisableConsoleQuickEdit();
 
 #pragma warning disable CA1416 // Platform compatibility check via Common.PlatformIsWindows()
-                Console.Title = $"LMP MasterServer {LmpVersioning.CurrentVersion}";
+                Console.Title = $"LMP MasterServer {ForkInfo.Version}"; // FORK: lmp-cs19 (2)
 
                 if (IsNightly)
                     Console.Title += " NIGHTLY";
@@ -188,5 +188,12 @@ namespace LmpMasterServer
 //   (4) The "private" argument: no UPnP, no lists from GitHub (banned addresses,
 //   dedicated servers), and (MasterServer, Server, BannedIpsRetriever) no location
 //   lookups and no lookup of this machine's public address.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
+//   the status window, the start lines, the console titles, the master server's page
+//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   Upstream's 0.30.0 stays the version games and servers compare.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -13,7 +13,14 @@ namespace LmpCommon
     public static class ForkInfo
     {
         /// <summary>The fork change sets that set this build apart (CustomCodeDoc/change-sets/lmp-csNN-*.md): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
-        public const string ChangeSet = "lmp-cs16+cs18";
+        public const string ChangeSet = "lmp-cs19";
+
+        // FORK: lmp-cs19 (1) -- the fork's release, "r1", "r2" ...: shown as "0.30.0r1" (upstream's number stays the protocol version)
+        /// <summary>The fork's release (CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md). Bump it with each release, tag the commit with it.</summary>
+        public const string Release = "r1";
+
+        /// <summary>Upstream's version with the fork's release: "0.30.0r1". For people and logs only; games and servers still compare LmpVersioning.</summary>
+        public static string Version => LmpVersioning.CurrentVersion.ToString(3) + Release;
 
         /// <summary>The git commit built, short; "+changes" when the working copy had uncommitted changes; "unknown" without git.</summary>
         public static string Commit => ForkBuildStamp.Commit;
@@ -41,7 +48,7 @@ namespace LmpCommon
         }
 
         /// <summary>One line: "lmp-cs17, built 26-12-06 07:05 PT, commit 1a2b3c4".</summary>
-        public static string Text => $"{ChangeSet}, built {Built}, commit {Commit}";
+        public static string Text => $"{Version} ({ChangeSet}), built {Built}, commit {Commit}"; // FORK: lmp-cs19 (1)
 
         private static string _built;
 
@@ -68,5 +75,12 @@ namespace LmpCommon
 //   The fork build's change set, commit and build time, for the status window, the
 //   server's log and the handshake reply (Chris: "I'm unable to know what version and
 //   what's running in the LMP right now").
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
+//   the status window, the start lines, the console titles, the master server's page
+//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   Upstream's 0.30.0 stays the version games and servers compare.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

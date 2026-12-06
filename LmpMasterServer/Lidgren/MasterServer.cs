@@ -58,7 +58,7 @@ namespace LmpMasterServer.Lidgren
 
             if (!EntryPoint.Private) _ = Task.Run(() => CheckMasterServerListed()); // FORK: lmp-cs18 (4)
 
-            LunaLog.Info($"Master server {LmpVersioning.CurrentVersion} started! Поехали!");
+            LunaLog.Info($"Master server {ForkInfo.Text} started! Поехали!"); // FORK: lmp-cs19 (2)
             RemoveExpiredServers();
             if (!EntryPoint.Private) StartCountryCodeRefreshTask(); // FORK: lmp-cs18 (4): no location lookups
 
@@ -373,5 +373,12 @@ namespace LmpMasterServer.Lidgren
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
 //   (4) Private: no check of its own public address against LMP's list, no
 //   location lookups.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
+//   the status window, the start lines, the console titles, the master server's page
+//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   Upstream's 0.30.0 stays the version games and servers compare.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
