@@ -2,6 +2,7 @@
 using LmpUpdater.Github;
 using Server.Context;
 using Server.Log;
+using Server.Settings.Structures;
 using System;
 using System.Threading.Tasks;
 
@@ -13,6 +14,14 @@ namespace Server.Utilities
 
         public static async Task RefreshLatestVersionAsync()
         {
+            // FORK: lmp-cs14 (3) -- no version check when CheckForUpdates is off
+            //   (see the Fork Change Notes at the end of this file)
+            if (!MasterServerSettings.SettingsStore.CheckForUpdates)
+            {
+                LunaLog.Normal("Version check is off (CheckForUpdates)");
+                return;
+            }
+
             while (ServerContext.ServerRunning)
             {
                 LatestVersion = GithubUpdateChecker.GetLatestVersion();
@@ -24,6 +33,10 @@ namespace Server.Utilities
 
         public static async Task DisplayNewVersionMsgAsync()
         {
+            // FORK: lmp-cs14 (4) -- nothing to display when CheckForUpdates is off
+            //   (see the Fork Change Notes at the end of this file)
+            if (!MasterServerSettings.SettingsStore.CheckForUpdates) return;
+
             while (ServerContext.ServerRunning)
             {
                 // LatestVersion is invalid, skip the warning message and wait a few minutes first
@@ -57,3 +70,20 @@ namespace Server.Utilities
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-05 - lmp-cs14: no call to LMP's master servers or GitHub that the settings
+//              did not ask for. The full entry is at the end of
+//              Server/Server/LidgrenMasterServer.cs. This file's part:
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs14-no-call-home.md
+//   (3) RefreshLatestVersionAsync returns at once, with one log line, when the
+//   setting CheckForUpdates is false: no request to GitHub's API. (4)
+//   DisplayNewVersionMsgAsync returns too, rather than waiting five minutes at a
+//   time for a version that never comes.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
