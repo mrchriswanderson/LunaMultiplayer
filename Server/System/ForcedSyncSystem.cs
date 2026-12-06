@@ -1,0 +1,115 @@
+﻿using LmpCommon.Enums;
+using LmpCommon.Message.Data.Warp;
+using LmpCommon.Message.Server;
+using Server.Client;
+using Server.Context;
+using Server.Log;
+using Server.Server;
+using Server.Settings.Structures;
+using System;
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Server.System
+{
+    // FORK: lmp-cs16 (6) -- the server keeping every client at the newest subspace (a new file)
+    //   (see the Fork Change Notes at the end of this file)
+    /// <summary>
+    /// With WarpSettings MasterPlayerName set, every authenticated client that is behind the newest subspace (and not
+    /// warping) is told to move forward to it: at once when a newer subspace appears or a client lands behind, and again
+    /// every ForceSyncRepeatSeconds while it stays behind. The client moves at its next safe moment (its own rules); the
+    /// master's client, which never flies, moves at once, so the master is never behind.
+    /// </summary>
+    public static class ForcedSyncSystem
+    {
+        /// <summary>Within this many seconds of the newest subspace a client counts as in step.</summary>
+        private const double InStepSeconds = 1.0;
+
+        private static readonly ConcurrentDictionary<string, Tuple<int, DateTime>> LastSent = new ConcurrentDictionary<string, Tuple<int, DateTime>>();
+        private static readonly object SendLock = new object();
+
+        public static bool Active => !string.IsNullOrEmpty(WarpSettings.SettingsStore.MasterPlayerName) && WarpSettings.SettingsStore.WarpMode == WarpMode.Subspace;
+
+        /// <summary>Tell every client behind the newest subspace to move to it. reminder: only those not told in the last ForceSyncRepeatSeconds.</summary>
+        public static void PushLagging(string reason, bool reminder = false)
+        {
+            if (!Active || WarpContext.Subspaces.IsEmpty) return;
+            lock (SendLock)
+            {
+                var latest = WarpContext.LatestSubspace;
+                var repeat = TimeSpan.FromSeconds(Math.Max(5, WarpSettings.SettingsStore.ForceSyncRepeatSeconds));
+                foreach (var client in ClientRetriever.GetAuthenticatedClients())
+                {
+                    // Not placed yet (just connected: the client moves to the newest itself) or warping (its warp ends in a new subspace).
+                    if (client.Subspace < 0) continue;
+                    if (client.Subspace == latest.Id) { LastSent.TryRemove(client.PlayerName, out _); continue; }
+                    if (!WarpContext.Subspaces.TryGetValue(client.Subspace, out var own)) continue;
+                    var behind = latest.Time - own.Time;
+                    if (behind < InStepSeconds) { LastSent.TryRemove(client.PlayerName, out _); continue; }
+
+                    // Told already about this subspace: a reminder waits ForceSyncRepeatSeconds, an event 5 s (no bursts).
+                    if (LastSent.TryGetValue(client.PlayerName, out var sent) && sent.Item1 == latest.Id && DateTime.UtcNow - sent.Item2 < (reminder ? repeat : TimeSpan.FromSeconds(5)))
+                        continue;
+
+                    var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<WarpForceSyncMsgData>();
+                    msgData.Subspace = latest.Id;
+                    msgData.ServerTimeDifference = latest.Time;
+                    msgData.Reason = reason;
+                    MessageQueuer.SendToClient<WarpSrvMsg>(client, msgData);
+                    LastSent[client.PlayerName] = Tuple.Create(latest.Id, DateTime.UtcNow);
+
+                    LunaLog.Normal($"Forced sync: {client.PlayerName} told to move from subspace {client.Subspace} to {latest.Id} " +
+                                   $"({behind.ToString("F1", CultureInfo.InvariantCulture)} s forward; {reason})");
+                }
+            }
+        }
+
+        public static void Forget(string playerName) => LastSent.TryRemove(playerName, out _);
+
+        /// <summary>The reminders, every 15 s (each client at most every ForceSyncRepeatSeconds).</summary>
+        public static async Task RemindAsync(CancellationToken token)
+        {
+            if (Active)
+                LunaLog.Normal($"Forced sync on: the master is '{WarpSettings.SettingsStore.MasterPlayerName}'; clients behind the newest subspace are moved forward when safe");
+            while (ServerContext.ServerRunning)
+            {
+                try
+                {
+                    PushLagging("still behind the newest time", true);
+                }
+                catch (Exception e)
+                {
+                    LunaLog.Error($"Forced sync: {e.Message}");
+                }
+
+                try
+                {
+                    await Task.Delay(15000, token);
+                }
+                catch (TaskCanceledException)
+                {
+                    break;
+                }
+            }
+        }
+    }
+}
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   A new file. Upstream LMP moves a player forward only when that player presses
+//   Sync. Chris: "we want the LMP server to force all of the syncs and keep them in
+//   sync with the master server". PushLagging is called when a new subspace is made
+//   and when a client changes subspace; RemindAsync repeats it for clients still
+//   behind. Each order is logged ("Forced sync: ..."). Nothing happens while
+//   MasterPlayerName is empty.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

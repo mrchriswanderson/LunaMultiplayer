@@ -1,4 +1,5 @@
 ﻿using LmpCommon;
+using LmpCommon.RepoRetrievers;
 using LmpCommon.Time;
 using Server.Client;
 using Server.Command;
@@ -117,6 +118,7 @@ namespace Server
                 ServerContext.Day = LunaNetworkTime.Now.Day;
 
                 LunaLog.Normal($"Luna Server version: {LmpVersioning.CurrentVersion} ({AppContext.BaseDirectory})");
+                LunaLog.Normal($"Fork build: {ForkInfo.Text}"); // FORK: lmp-cs17 (2)
                 LunaLog.Normal($"Server Data Directory: {ServerContext.DataDirectory}");
 
                 // Truncate the craft create/remove audit file so each server run starts with a clean log.
@@ -124,6 +126,10 @@ namespace Server
 
                 Universe.CheckUniverse();
                 LoadSettingsAndGroups();
+                // FORK: lmp-cs18 (1) -- a master server of our own (DebugSettings CustomMasterServer): the private mode,
+                // so nothing else is asked of the internet (no GitHub list, no lookup of this machine's address)
+                MasterServerRetriever.UseOwn(DebugSettings.SettingsStore.CustomMasterServer);
+                if (MasterServerRetriever.Own) LunaLog.Normal($"Our own master server: {MasterServerRetriever.OwnList} (CustomMasterServer); LMP's public list is not used");
                 VesselStoreSystem.LoadExistingVessels();
                 var scenariosCreated = ScenarioSystem.GenerateDefaultScenarios();
                 ScenarioStoreSystem.LoadExistingScenarios(scenariosCreated);
@@ -149,6 +155,8 @@ namespace Server
                 TaskContainer.Add(LongRunTaskFactory.StartNew(ClientMainThread.ThreadMainAsync, cancellationToken));
 
                 TaskContainer.Add(LongRunTaskFactory.StartNew(() => BackupSystem.PerformBackupsAsync(cancellationToken), cancellationToken));
+                // FORK: lmp-cs16 (9) -- the forced sync's reminders (idle while WarpSettings MasterPlayerName is empty)
+                TaskContainer.Add(LongRunTaskFactory.StartNew(() => ForcedSyncSystem.RemindAsync(cancellationToken), cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenServer.StartReceivingMessagesAsync, cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenMasterServer.RegisterWithMasterServerAsync, cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenMasterServer.CheckNATTypeAsync, cancellationToken));
@@ -269,3 +277,23 @@ namespace Server
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   (9) ForcedSyncSystem.RemindAsync started with the other long-running tasks.
+// 2026-12-06 - lmp-cs17: which server, which build.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   The fork build logged at start, under the version line.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   (1) With CustomMasterServer set, the private mode on at start, before the
+//   registration and the NAT check send anything.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

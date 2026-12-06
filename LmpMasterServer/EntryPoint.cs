@@ -20,6 +20,13 @@ namespace LmpMasterServer
     {
         private static bool IsNightly { get; set; }
 
+        // FORK: lmp-cs18 (4) -- a private master server for our own servers and games: nothing asked of the internet
+        /// <summary>
+        /// Started with "private": no UPnP, no location lookups, no lists from GitHub (banned addresses, dedicated
+        /// servers), no lookup of this machine's public address. Servers and games are listed as they register.
+        /// </summary>
+        public static bool Private { get; private set; }
+
         public static void Stop()
         {
             Lidgren.MasterServer.RunServer = false;
@@ -30,6 +37,13 @@ namespace LmpMasterServer
         public static async Task MainEntryPointAsync(string[] args)
         {
             MasterServerPortMapper.UseUpnp = !args.Any(a => a.Contains("noupnp"));
+            // FORK: lmp-cs18 (4)
+            Private = args.Any(a => a.Contains("private"));
+            if (Private)
+            {
+                MasterServerPortMapper.UseUpnp = false;
+                LunaLog.Normal("Private master server: no UPnP, no location lookups, no lists from GitHub, no public address lookup");
+            }
             IsNightly = args.Any(a => a.Contains("nightly"));
             if (Common.PlatformIsWindows())
             {
@@ -69,14 +83,15 @@ namespace LmpMasterServer
 
                 // Fire background tasks with proper exception handling
                 // Use discard _ to explicitly indicate fire-and-forget pattern
-                _ = Task.Run(DedicatedServerRetriever.RefreshDedicatedServersListAsync)
+                // FORK: lmp-cs18 (4) -- the lists from GitHub only when not private
+                if (!Private) _ = Task.Run(DedicatedServerRetriever.RefreshDedicatedServersListAsync)
                     .ContinueWith(t => 
                     {
                         if (t.IsFaulted)
                             LunaLog.Error($"Failed to refresh dedicated servers: {t.Exception?.InnerException?.Message}");
                     }, TaskScheduler.Default);
 
-                BannedIpsRetriever.Prewarm();
+                if (!Private) BannedIpsRetriever.Prewarm(); // FORK: lmp-cs18 (4)
 
                 _ = Task.Run(MasterServerPortMapper.RefreshUpnpPortAsync)
                     .ContinueWith(t =>
@@ -161,3 +176,17 @@ namespace LmpMasterServer
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   (4) The "private" argument: no UPnP, no lists from GitHub (banned addresses,
+//   dedicated servers), and (MasterServer, Server, BannedIpsRetriever) no location
+//   lookups and no lookup of this machine's public address.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

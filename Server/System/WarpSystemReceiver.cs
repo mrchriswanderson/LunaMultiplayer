@@ -41,6 +41,10 @@ namespace Server.System
                 var deltaSeconds = message.ServerTimeDifference - previousLatestSubspaceTime;
                 WarpAllotmentTracker.RecordWarp(client.UniqueIdentifier, client.PlayerName, deltaSeconds);
             }
+
+            // FORK: lmp-cs16 (7) -- a newer subspace: everyone behind it is moved forward (outside the lock: the
+            // creator is placed in it by its own ChangeSubspace, which pushes again)
+            ForcedSyncSystem.PushLagging($"{client.PlayerName} moved time forward");
         }
 
         public void HandleChangeSubspace(ClientStructure client, WarpChangeSubspaceMsgData message)
@@ -69,6 +73,10 @@ namespace Server.System
 
                     //Try to remove their old subspace
                     WarpSystem.RemoveSubspace(oldSubspace);
+
+                    // FORK: lmp-cs16 (8) -- a client that lands behind the newest subspace (a join, a sync to an older one)
+                    // is told to move forward; one that made the newest moves the others
+                    ForcedSyncSystem.PushLagging($"{client.PlayerName} is in subspace {newSubspace}");
                 }
             }
         }
@@ -93,3 +101,16 @@ namespace Server.System
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   (7) After a new subspace is made, and (8) after a client changes subspace,
+//   ForcedSyncSystem.PushLagging tells every client behind the newest subspace to move.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

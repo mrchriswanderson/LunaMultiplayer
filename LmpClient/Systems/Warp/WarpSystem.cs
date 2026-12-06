@@ -87,6 +87,7 @@ namespace LmpClient.Systems.Warp
             SkipSubspaceProcess = false;
             WaitingSubspaceIdFromServer = false;
             SyncedToLastSubspace = false;
+            ForcedSync.Clear(); // FORK: lmp-cs16 (13)
         }
 
         protected override void OnEnabled()
@@ -100,6 +101,8 @@ namespace LmpClient.Systems.Warp
                 SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, WarpIfSpectatingToController));
                 SetupRoutine(new RoutineDefinition(5000, RoutineExecution.Update, CheckStuckAtWarp));
                 SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, SendWarpingTime));
+                // FORK: lmp-cs16 (12) -- the server's order to move forward, applied at a safe moment
+                SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, ApplyForcedSync));
             }
         }
 
@@ -161,6 +164,50 @@ namespace LmpClient.Systems.Warp
 
             WarpingSubspaceTime = TimeSyncSystem.UniversalTime - TimeSyncSystem.ServerClockSec;
             MessageSender.SendWarpingTimeMsg(WarpingSubspaceTime);
+        }
+
+        // FORK: lmp-cs16 (14) -- the server's order (ForcedSync) applied at the first safe moment; never in an unsafe one
+        private DateTime _forcedSyncToldAt;
+        private string _forcedSyncToldWhy = string.Empty;
+
+        private void ApplyForcedSync()
+        {
+            if (!ForcedSync.HasPending) return;
+            var target = ForcedSync.PendingSubspace;
+            if (!Subspaces.ContainsKey(target)) Subspaces.TryAdd(target, ForcedSync.PendingTimeDifference);
+            // Our own warp, or a subspace still being made for us, comes first: it ends in the newest subspace or is pushed again.
+            if (CurrentlyWarping || WaitingSubspaceIdFromServer || CurrentSubspace == int.MinValue) return;
+            var gap = Subspaces[target] - CurrentSubspaceTimeDifference;
+            if (CurrentSubspace == target || gap < 0.5)
+            {
+                ForcedSync.Clear();
+                return;
+            }
+
+            var why = ForcedSync.UnsafeReason(gap);
+            if (why != null)
+            {
+                ForcedSync.DeferredBecause = why;
+                if (why != _forcedSyncToldWhy || (LunaComputerTime.UtcNow - _forcedSyncToldAt).TotalSeconds > 60)
+                {
+                    _forcedSyncToldWhy = why;
+                    _forcedSyncToldAt = LunaComputerTime.UtcNow;
+                    DisplayMessage($"The newest time is {gap:F0} s ahead: moving forward at the next safe moment (now: {why})", 6f);
+                    LunaLog.Log($"[LMP]: Forced sync to subspace {target} ({gap:F1} s) waits: {why}");
+                }
+                return;
+            }
+
+            var reason = ForcedSync.PendingReason;
+            ForcedSync.Clear();
+            _forcedSyncToldWhy = string.Empty;
+            CurrentSubspace = target;
+            ForcedSync.LastAppliedSeconds = gap;
+            ForcedSync.LastAppliedReason = reason;
+            ForcedSync.LastAppliedAt = DateTime.UtcNow;
+            ForcedSync.AppliedCount++;
+            DisplayMessage($"Moved forward {gap:F0} s to the newest time ({reason})", 8f);
+            LunaLog.Log($"[LMP]: Forced sync applied: subspace {target}, {gap:F1} s forward ({reason})");
         }
 
         #endregion
@@ -389,3 +436,17 @@ namespace LmpClient.Systems.Warp
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   (12) to (14) ApplyForcedSync, every second: the server's order applied at the first
+//   safe moment (ForcedSync.UnsafeReason), with a screen message and a log line; while
+//   unsafe, a message when the reason changes and once a minute. Not during our own warp.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

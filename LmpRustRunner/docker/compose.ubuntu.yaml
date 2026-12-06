@@ -1,0 +1,30 @@
+#=====================================================================================\
+# Project: LunaMultiplayer (fork)
+#    Repo: LunaMultiplayer
+#    File: LmpRustRunner/docker/compose.ubuntu.yaml
+# Version: 0.1.0
+# Changed: 2026-12-04 05:44:57 PM PST
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+# Notes:
+#   Runs compose.yaml's server on Ubuntu 26.04 LTS (Dockerfile.ubuntu) instead of
+#   Alpine. It changes only the Dockerfile and the image's name; everything else
+#   (volumes, ports, variables, the 90 s stop) comes from compose.yaml. From this
+#   folder:
+#     LMP_DATA_DIR=$HOME/lmp-server docker compose -f compose.yaml \
+#       -f compose.ubuntu.yaml up -d --build
+#   or once, in the .env file beside it: COMPOSE_FILE=compose.yaml:compose.ubuntu.yaml
+#   Both images use the same container name (lmp-server) and data folder: run one
+#   of them at a time.
+#   FORK: lmp-cs07 -- CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md
+#-------------------------------------------------------------------------------------/
+services:
+  lmp-server:
+    build:
+      dockerfile: LmpRustRunner/docker/Dockerfile.ubuntu
+    image: lmp-runner:ubuntu
+#=====================================================================================\
+# Change Log (oldest first; add new entries at the end)
+#+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+# 2026-12-04 - 0.1.0: First version (Chris: "For the Rust runner can you ALSO create
+#              a docker container also with Ubuntu 26.04 LTS").
+#-------------------------------------------------------------------------------------/
