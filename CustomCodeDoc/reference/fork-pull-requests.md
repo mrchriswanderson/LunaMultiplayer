@@ -146,6 +146,44 @@ second's diff again.
 | `lmp-cs06` | One pull request | Clean branch mrchriswanderson/LunaMultiplayer#2; our form #3 (on `lmp-cs05`), 2026-12-04 | -- | Chris's review and yes |
 | `lmp-cs07` | Nothing upstream: our own tool (sec. 7) | -- (branch `lmp-cs07-runner-ubuntu`, on `lmp-cs06`; on Chris's word) | -- | Chris's review |
 | `lmp-cs08` | Nothing upstream: our own tool (sec. 7) | -- (branch `lmp-cs08-allow-part`, on `lmp-cs07`, committed, not pushed; on Chris's word) | -- | Chris's review |
+| `lmp-cs09` and `lmp-cs10` | Offered separately (server only) | -- | -- | Chris's review |
+| `lmp-cs14` | One pull request: the NAT check and the version check only when the settings ask | -- | -- | Chris's review |
+| `lmp-cs17` | One pull request: the server's name in the handshake reply (without the fork build line) | -- | -- | Chris's review |
+| `lmp-cs18` change 6 | **One pull request: the Mac (Apple silicon) start crash** (lmp-F14). Ready: branch `upstream-pr/lmp-cs18-mac-start-crash` (`f3765ddb`), on `upstream-master`, one file; the text in sec. 9 | -- | -- | Chris's yes; better after Player2's Mac starts too, so it can quote two Macs |
+| `lmp-cs18` (`AdvertisedAddress`) | Possibly one pull request: a server behind NAT or in Docker can give the address to register | -- | -- | Chris's review |
+| `lmp-cs19` | Nothing: fork-specific | -- | -- | -- |
+
+## 9. Ready to open: the Mac start crash (lmp-cs18 change 6)
+
+Branch `upstream-pr/lmp-cs18-mac-start-crash` (`f3765ddb`), from `upstream-master` (`8550d29a`); one file,
+`LmpClient/ModuleStore/Patching/PartModuleRunner.cs`. The full account: [lmp-F14](../review/lmp-F14-mac-start-crash.md).
+No upstream issue mentions it (searched 2026-12-06: "rosetta", "M1", "PartModuleRunner", "mac crash"). Title and text:
+
+**Fix intermittent startup crash on Apple silicon Macs: patch part modules on the main thread**
+
+```markdown
+### Fixes included in this PR:
+- No existing issue. On Apple silicon Macs, KSP with LMP crashes 15 to 26 seconds after starting, on the loading
+  screen. Mono prints the stack into Player.log: mono_codegen -> _platform_memmove$VARIANT$Rosetta, and another
+  thread inside Harmony.Patch -> Memory.DetourMethod, called from PartModuleRunner.Awake's Parallel.ForEach.
+
+### Changes proposed in this PR:
+- PartModuleRunner.Awake applied the Harmony patches for every PartModule from thread-pool workers (Task.Run +
+  Parallel.ForEach) while Unity's main thread kept loading and JIT-compiling. KSP 1.12.5 for macOS is x86_64, so on
+  Apple silicon it runs under Rosetta 2, which must re-translate code that is rewritten; detours written on several
+  threads while another thread generates code crash Mono intermittently.
+- The modules are now patched on the calling (main) thread, one at a time. PartModuleRunner.Ready is true as soon as
+  Awake returns, so the wait in NetworkConnection ends at once. The time taken is logged.
+- Cost: about one second of the loading screen for ~150 part modules.
+
+### How it was tested:
+- Built the client (dotnet build LmpClient/LmpClient.csproj -c Release): 0 errors.
+- One Apple silicon Mac (macOS 26, KSP 1.12.5 under Rosetta 2): without this change 4 crashes in 4 starts; the same
+  build process with this change 3 clean starts in 3 (patching took 958 to 1179 ms), then joined a server and played.
+- Linux (native): unaffected; patching took 926 ms.
+```
+
+Before opening: Chris's yes; then a pull request inside our fork first (sec. 7) if he wants it reviewed there.
 
 ## History
 
