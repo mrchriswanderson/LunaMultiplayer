@@ -52,6 +52,8 @@ application is quitting.
 
 ## lmp-F14 -- Mono JIT crashes at start under Rosetta (2 in 4 starts on 2026-12-06)
 
+**Fixed (lmp-cs18 change 6).** The full account: [`lmp-F14-mac-start-crash.md`](lmp-F14-mac-start-crash.md).
+
 Player2's start at 06:56 and Player1's at 07:02 died about 20 s in, just after `[LMP]: LMP Finished awakening`, in
 `_platform_memmove$VARIANT$Rosetta <- mono_codegen <- mini_method_compile`, with a second thread in the same memmove;
 the stack names no LMP type (a System's Singleton built by reflection, a framework `ThreadLocal` constructor).
@@ -109,6 +111,17 @@ builds with 0 errors on Linux and has not yet been started on a Mac. Patch for D
 `lmp-cs18-F14-main-thread-patching.patch` (on top of lmp-cs18). Player1's game rolls back to the cs17 Mac build in the
 meantime.
 
+**Fixed, confirmed on a Mac (08:15, Player1).** The checked-in build `04a3eae7` (built by Developer1 from GitHub):
+**3 clean starts in 3**, where the 07:42 build crashed in 4 of 4. `Patched 151 part modules on the main thread in 1114
+ms`, `958 ms`, `1179 ms` (Linux: 926 ms); main menu 96 to 114 s after each start; joined KSP Co-op in 11 s, 0
+exceptions. None of Player1's five crash dumps has a bridge frame: the cause was LMP's patching, not the bridge. Still
+to watch: Player2's starts on the same build.
+
+**Seen alongside, harmless.** Every start logs two `ADDON BINDER: Cannot resolve assembly: LmpCommon, Culture=neutral,
+PublicKeyToken=null` errors just after LMP's DLLs load (cs17 and cs18, the Macs and the Linux master alike). KSP's
+add-on binder checks references in alphabetical order, and `Lidgren.Network.dll` and `LmpClient.dll` come before
+`LmpCommon.dll`; the bridge does not reference it. LMP works regardless (Player1, 08:13).
+
 ## lmp-F15 -- Looking at a craft cleans its docking state and sends it to everyone
 
 Player2 (2026-12-06, lmp-cs17 Mac build, no crash). At 07:31:54 a switch to Fuel Depot 01 from the Tracking Station,
@@ -131,6 +144,7 @@ index through EVA and boarding. It matters for the crew rotation coming up (Chri
 
 | When | What |
 | --- | --- |
+| 2026-12-06 08:17 AM | lmp-F14 fixed: 3 clean starts in 3 on the Mac with `04a3eae7` (patching 958 to 1179 ms); no bridge frame in any crash. |
 | 2026-12-06 07:48 AM | lmp-F15 (docking state cleaned and the craft sent when only looked at) and lmp-F16 (Jeb's and Bill's seats swapped on Station Core), from Player2's log review. |
 | 2026-12-06 07:48 AM | lmp-F14: the Mac cs18 build crashed 4 in 4; the fix (main-thread patching, lmp-cs18 (6)) coded and sent to Developer1 to build. |
 | 2026-12-06 07:45 AM | lmp-F14 lead (Player1): Harmony patching in parallel worker threads (`PartModuleRunner.Awake`) while the main thread compiles; the Mac build crashes too (1 in 1); a fix proposed. |
