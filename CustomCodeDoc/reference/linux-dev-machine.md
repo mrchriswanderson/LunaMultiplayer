@@ -45,43 +45,62 @@ for the headless master (`/opt/ksp/ksp-headless/KSP/KSP_Data/Managed`), once it 
 
 ## 2. Install
 
-```bash
-brew install dotnet@10 rustup zip unzip
-rustup default stable
-```
+Installed on the Linux machine (2026-12-05), and listed in the Brewfile, so `brew bundle` puts them back:
 
-Add the same names to `/opt/ksp/brew/etc/Brewfile` (`brew "dotnet@10"` and so on), so that `brew bundle` puts them
-back on a new machine.
+```bash
+brew install dotnet dotnet@10 rustup zip unzip
+rustup default stable      # the toolchain goes to /opt/ksp/brew/var/rustup, not ~/.rustup
+```
 
 ## 3. Switching a shell to SDK 10
 
 `dotnet@10` is keg-only: brew keeps it off the PATH, so `dotnet` means SDK 11 until a shell switches:
 
 ```bash
-export DOTNET_ROOT="$(brew --prefix dotnet@10)/libexec"
-export PATH="$(brew --prefix dotnet@10)/bin:$PATH"
-dotnet --version     # 10.0.x; run from this repository, global.json accepts it
+ksp_dotnet10         # from ksp-brew.env; prints: dotnet is SDK 10.0.404 in this shell
 ```
 
-The plan is a `ksp_dotnet10` command in `ksp-brew.env` that does this.
+**The client needs the .NET Framework 4.7.2 reference assemblies.** `LmpClient.csproj` is an old-style `net472`
+project; Linux has no Developer Pack, so without them the build stops with `MSB3644`. Restore Microsoft's
+reference-assembly package once, outside the repository, then pass its folder to the build:
+
+```bash
+mkdir -p /tmp/refasm && cd /tmp/refasm && cat > refasm.csproj <<'XML'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net472</TargetFramework></PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all" /></ItemGroup>
+</Project>
+XML
+dotnet restore     # into $NUGET_PACKAGES (/opt/ksp/brew/var/nuget/packages)
+FPO=$NUGET_PACKAGES/microsoft.netframework.referenceassemblies.net472/1.0.3/build/.NETFramework/v4.7.2
+```
 
 ## 4. Building
 
+The client builds against the game's own DLLs in `External/KSPLibraries/` (`*.dll` there is ignored by git; never
+commit them). On this machine they come from the Linux game:
+
 ```bash
-# in a shell switched to SDK 10 (sec. 3), from the repository's top folder
-dotnet build Server/Server.csproj -c Release
-dotnet test  ServerTest/ServerTest.csproj
-dotnet build LmpClient/LmpClient.csproj -c Release   # needs the game's libraries (sec. 1)
+cp /opt/ksp/ksp-headless/KSP/KSP_Data/Managed/*.dll External/KSPLibraries/
+```
+
+```bash
+# in a shell switched to SDK 10, with FPO set (sec. 3), from the repository's top folder
+dotnet build LunaMultiPlayer.sln -c Release -p:FrameworkPathOverride=$FPO
+dotnet test  LunaMultiPlayer.sln -c Release --no-build
 
 # lmp-runner, on a branch that has it (lmp-cs05 or later)
 cd LmpRustRunner && cargo build --release --locked
 ```
 
-**`lmp-runner` on Linux has not been tried yet.** Its README lists Linux as a backlog item ("written for it, not
-tried"); this machine is the first place to try it.
+**Verified on 2026-12-05:** the whole solution builds with 0 errors (37 warnings), the client included; the tests
+pass (LmpCommonTest 7, LmpMasterServerTest 1, ServerTest 27). `lmp-runner` from `lmp-cs12-craft-audit` builds
+natively on Linux x86_64 (`cargo build --release --locked`, a 556 KB binary) and its 12 tests pass. It has not yet
+run a server here: its README still lists Linux as untried.
 
 ## History
 
 | When | What |
 | --- | --- |
+| 2026-12-05 | Verified by building: the solution, the tests and `lmp-runner`; the 4.7.2 reference assemblies for the client; `ksp_dotnet10` (Chris: "You should be able to compile everything here, can you verify?"). |
 | 2026-12-05 | Written: the tools this fork needs on the Linux machine, the two .NET SDKs and the build commands (Chris: "Can you document this in the /opt/ksp/ksp-ai-bridge/CustomCodeDoc and /opt/ksp/LunaMultiplayer/CustomCodeDoc"). |
