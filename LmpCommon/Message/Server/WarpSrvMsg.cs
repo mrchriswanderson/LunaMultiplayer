@@ -22,7 +22,9 @@ namespace LmpCommon.Message.Server
             [(ushort)WarpMessageType.SubspacesReply] = typeof(WarpSubspacesReplyMsgData),
             [(ushort)WarpMessageType.NewSubspace] = typeof(WarpNewSubspaceMsgData),
             [(ushort)WarpMessageType.ChangeSubspace] = typeof(WarpChangeSubspaceMsgData),
-            [(ushort)WarpMessageType.WarpingTime] = typeof(WarpingTimeMsgData)
+            [(ushort)WarpMessageType.WarpingTime] = typeof(WarpingTimeMsgData),
+            // FORK: lmp-cs16 (3) -- the server moving a lagging client forward
+            [(ushort)WarpMessageType.ForceSync] = typeof(WarpForceSyncMsgData)
         };
 
         public override ServerMessageType MessageType => ServerMessageType.Warp;
@@ -30,3 +32,15 @@ namespace LmpCommon.Message.Server
         public override NetDeliveryMethod NetDeliveryMethod => NetDeliveryMethod.ReliableOrdered;
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   ForceSync registered as a server message (server to client only).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

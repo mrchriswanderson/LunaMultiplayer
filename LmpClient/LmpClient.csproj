@@ -558,6 +558,7 @@
     <Compile Include="Systems\Mod\ModSystem.cs" />
     <Compile Include="Network\NetworkReceiver.cs" />
     <Compile Include="Network\NetworkConnection.cs" />
+    <Compile Include="Network\ConnectedServer.cs" />
     <Compile Include="Network\NetworkSender.cs" />
     <Compile Include="Systems\Network\NetworkSystem.cs" />
     <Compile Include="Systems\PlayerColorSys\PlayerColorSystem.cs" />
@@ -572,6 +573,7 @@
     <Compile Include="Windows\Systems\SystemsDrawer.cs" />
     <Compile Include="Windows\Systems\SystemsWindow.cs" />
     <Compile Include="Utilities\InstallChecker.cs" />
+    <Compile Include="Systems\Warp\ForcedSync.cs" />
     <Compile Include="Systems\Warp\WarpSystem.cs" />
     <Compile Include="Windows\Debug\DebugDrawer.cs" />
     <Compile Include="Windows\Debug\DebugWindow.cs" />

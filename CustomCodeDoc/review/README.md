@@ -20,7 +20,8 @@ the page says only that it exists.
 | Page | Review | Findings |
 | --- | --- | --- |
 | [`call-home-findings.md`](call-home-findings.md) | [Call-home review](../reference/call-home-review.md), 2026-12-04, upstream `8550d29a` | `lmp-F01` to `lmp-F03`; what was found fine; one reviewed and kept privately |
-| [`libraries-review.md`](libraries-review.md) | The libraries, and a quick security review of them, 2026-12-04, upstream `8550d29a` | `lmp-F04`, `lmp-F05`; what was found fine |
+| [`libraries-review.md`](libraries-review.md) | The libraries, and a quick security review of them, 2026-12-04, upstream `8550d29a` | `lmp-F04`, `lmp-F05`; what was found fine; `lmp-F06`, `lmp-F07`, found while making `lmp-cs05` (`lmp-F06` fixed by `lmp-cs06`) |
+| [`server-commands-findings.md`](server-commands-findings.md) | The server's vessel-clearing commands, read while making `lmp-cs09`, 2026-12-04, upstream `8550d29a` | `lmp-F08` (fixed by `lmp-cs10`), `lmp-F09` (proposed); what was found fine |
 
 Every review writes down what it found fine as well as its findings, so that "reviewed, nothing wrong" is on record
 too (Chris, 2026-12-04: "Even if the finding is a good finding, just that we reviewed and documented").
@@ -30,3 +31,4 @@ too (Chris, 2026-12-04: "Even if the finding is a good finding, just that we rev
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written with the call-home findings (Chris: "Can you put any of your findings for the call home in the CustomCodeDoc/review folder?"). |
+| 2026-12-04 | `server-commands-findings.md` (`lmp-F08`, `lmp-F09`). |

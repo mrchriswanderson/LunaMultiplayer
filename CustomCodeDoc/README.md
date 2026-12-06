@@ -32,10 +32,10 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | | |
 | --- | --- |
 | **Ours** | GitHub, `mrchriswanderson/LunaMultiplayer`, branch `master`, remote `origin`. A GitHub fork of upstream. |
-| **Upstream** | GitHub, [`LunaMultiplayer/LunaMultiplayer`](https://github.com/LunaMultiplayer/LunaMultiplayer), branch `master`. Our base is `8550d29a` (LMP 0.30.0). There is no `upstream` remote yet: add it fetch-only when it is first needed (`git remote set-url --push upstream DISABLE`). |
+| **Upstream** | GitHub, [`LunaMultiplayer/LunaMultiplayer`](https://github.com/LunaMultiplayer/LunaMultiplayer), branch `master`. Our base is `8550d29a` (LMP 0.30.0). The `upstream` remote is fetch-only (`git remote set-url --push upstream DISABLE`); our branch `upstream-master` is a copy of upstream's `master`, the base for offers ([fork-pull-requests](reference/fork-pull-requests.md)). |
 | **Licence** | MIT (upstream's [`LICENSE`](../LICENSE)). Our changes go under the same licence; keep the notice. |
 | **The game's libraries** | Upstream commits its own copies (`External/KSPLibraries/KSPLibraries.7z`, `External/DebugLMP/`). We never add ours: a build uses the player's own game's libraries, in a work copy outside the clone. |
-| **Where we are** | 2026-12-04: `master` is upstream's `8550d29a` plus the wiki copy (`lmp-cs04`, commit `b29e9997`, pushed). `lmp-cs01` to `lmp-cs03` and this folder are uncommitted, for Chris's review. The client with them is built and installed in two test games; the in-game tests are still to do. |
+| **Where we are** | 2026-12-06: a **fork** of upstream LMP 0.30.0 (`8550d29a`), not a merge: upstream's code is kept as it is and each change of ours is a change set on its own branch, marked `FORK: lmp-csNN` in the code, listed in the [register](change-sets/README.md). Against upstream, the game code differs in 33 files, about 1,900 lines (lmp-cs01 to cs03 docking, cs09 and cs10 debris and web page, cs14 no call home, cs16 the forced sync, cs17 server and build info). **In use**: our three Linux servers (KSP Co-op, KSP Linux test, KSP Career) and both players' games run builds from this fork, and each says which in LMP's status window (lmp-cs17). Upstream's newer commits are not taken in yet; when they are, it is done on a branch and tested on the Linux test server first. Earlier (2026-12-04): `master` is upstream's `8550d29a` plus the wiki copy (`lmp-cs04`, `b29e9997`). |
 
 ## 3. How a change is recorded
 
@@ -72,6 +72,11 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | [`change-sets/lmp-cs02-shielded-port-ghost.md`](change-sets/lmp-cs02-shielded-port-ghost.md) | The port fixer clears and recovers a docked Clamp-O-Tron Shielded at every unpack |
 | [`change-sets/lmp-cs03-undock-redock.md`](change-sets/lmp-cs03-undock-redock.md) | The port fixer docks an undocked craft again |
 | [`change-sets/lmp-cs04-wiki-copy.md`](change-sets/lmp-cs04-wiki-copy.md) | Why the wiki is copied into `wiki/` |
+| [`change-sets/lmp-cs05-rust-runner.md`](change-sets/lmp-cs05-rust-runner.md) | lmp-runner, which runs the server natively on macOS and in Docker: why, the decisions, the tests, the Linux and Windows backlog. Its own manual: [`../LmpRustRunner/README.md`](../LmpRustRunner/README.md) |
+| [`change-sets/lmp-cs06-docker-alpine.md`](change-sets/lmp-cs06-docker-alpine.md) | Upstream's server and master server images moved to Alpine 3.24 (3.20 is out of support) |
+| [`change-sets/lmp-cs07-runner-ubuntu.md`](change-sets/lmp-cs07-runner-ubuntu.md) | lmp-runner's Docker image on Ubuntu 26.04 LTS, beside the Alpine one; the Alpine image made smaller |
+| [`change-sets/lmp-cs09-dekessler-surface.md`](change-sets/lmp-cs09-dekessler-surface.md) | The debris sweep can keep what is still in space (`DekesslerMode`), cap it (`MaxDebris`, far from a station first with `DebrisNearKm`), list it and keep chosen pieces |
+| [`change-sets/lmp-cs10-web-autonuke.md`](change-sets/lmp-cs10-web-autonuke.md) | The web page's `AutoNuke` reads `AutoNuke` |
 | [`reference/README.md`](reference/README.md) | How we work here (marking a change, offering it upstream) and how LMP works where we needed to know (what it connects to) |
 | [`review/README.md`](review/README.md) | What our reviews of LMP's code found: the call-home findings, the libraries and their security |
 
@@ -80,3 +85,7 @@ upstream (Chris, 2026-12-03: "we want to fix any issues we see and document for 
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written with the register and `lmp-cs01` to `lmp-cs04` (Chris: "Let us add the "/change-sets/" as you state, and also let call the change request lmp-cs01 as we know it is a LMP change request"; "Let's document the change request for the wiki and why we did that"). Then `reference/` (the comment and footer rules, the pull request process, the call-home review) and `review/` (the call-home findings, the libraries' security review), same day. |
+| 2026-12-04 | `lmp-cs05` (the runner) added; "Where we are" brought up to date. |
+| 2026-12-04 | `lmp-cs06` added; the `upstream` remote and `upstream-master` in "Where the code lives". |
+| 2026-12-04 | `lmp-cs07` added. |
+| 2026-12-04 | `lmp-cs09` and `lmp-cs10` added; `review/server-commands-findings.md` (`lmp-F08`, `lmp-F09`). |

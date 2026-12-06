@@ -43,6 +43,30 @@ namespace Server.Settings.Definition
         [XmlComment(Value = "Specify in minutes how often /dekessler automatically runs. 0 = Disabled")]
         public float AutoDekessler { get; set; } = 0.5f;
 
+        // FORK: lmp-cs09 -- which debris /dekessler and AutoDekessler remove
+        //   (see the Fork Change Notes at the end of this file)
+        [XmlComment(Value = "Which debris /dekessler and AutoDekessler remove. Values: All (every debris vessel, wherever it is), " +
+                            "SurfaceOnly (only debris that is landed or splashed: debris in orbit or still coming down is kept. " +
+                            "Stock KSP has no orbital decay, so debris in a stable orbit stays until removed with /dekessler <id>; " +
+                            "/dekessler list shows the debris)")]
+        public DekesslerMode DekesslerMode { get; set; } = DekesslerMode.All;
+
+        // FORK: lmp-cs09 -- the most debris DekesslerMode SurfaceOnly keeps away from the surface
+        //   (see the Fork Change Notes at the end of this file)
+        [XmlComment(Value = "With DekesslerMode SurfaceOnly: the most debris kept away from the surface. 0 = no limit. Above it, each sweep " +
+                            "removes debris that is coming down first, then the one with the fewest parts, then the oldest; never debris " +
+                            "on the keep list (/dekessler keep <id>), loaded in a game, or with a docking port, stored charge or Vessel Naming. " +
+                            "Each game's own Max Persistent Debris (250 by default) counts all its craft: keep this well below it")]
+        public int MaxDebris { get; set; } = 0;
+
+        // FORK: lmp-cs09 -- debris near a station goes last under MaxDebris; the farthest goes first
+        //   (see the Fork Change Notes at the end of this file)
+        [XmlComment(Value = "With MaxDebris: debris whose orbit is near a station (a vessel of type Station around the same body: " +
+                            "its periapsis-to-apoapsis range within this many km of the station's, its plane within 10 degrees) " +
+                            "is removed last, and debris far from every station first, the costliest for a tug to fetch first. " +
+                            "0 = off: the fewest parts go first")]
+        public int DebrisNearKm { get; set; } = 0;
+
         [XmlComment(Value = "Specify in minutes how often /nukeksc automatically runs. 0 = Disabled")]
         public float AutoNuke { get; set; } = 0.0f;
 
@@ -82,3 +106,21 @@ namespace Server.Settings.Definition
         public int MaxVesselParts { get; set; } = 200;
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-04 - lmp-cs09: /dekessler can keep the debris that is still in space. The
+//              full entry is at the end of Server/Command/Command/DekesslerCommand.cs.
+//              This file's part:
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs09-dekessler-surface.md
+//   The settings DekesslerMode (All, the default, as before; or SurfaceOnly),
+//   MaxDebris (0, the default, no limit) and DebrisNearKm (0, the default, off), read
+//   by DekesslerCommand at each sweep. The server writes them into GeneralSettings.xml
+//   at its next start, as it does every new setting (SettingsBase.Load saves the
+//   file).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

@@ -12,7 +12,7 @@ metadata:
 | | |
 | --- | --- |
 | **Change set** | `lmp-cs02` |
-| **Status** | `AWAITING REVIEW` (2026-12-04): built, 0 errors; installed in two test games. Uncommitted. **Not reviewed yet; the in-game test is still to do** (sec. 4) |
+| **Status** | `AWAITING REVIEW` (2026-12-04): built, 0 errors; installed in two test games. Committed (`6acd346d`). **Not reviewed yet; the in-game test is still to do** (sec. 4) |
 | **Touches** | `LmpClient/VesselUtilities/DockingPortUtil.cs` (1 marker, in `FixDockingPortFsmStates`) |
 | **Upstream** | No issue or pull request found. Not offered yet; to offer with [lmp-cs03](lmp-cs03-undock-redock.md) |
 | **By** | Claude Opus 5.5 (AI agent), for the fork's owner |

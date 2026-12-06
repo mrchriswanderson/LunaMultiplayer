@@ -62,7 +62,7 @@ limit sooner.
 **How it was found.** Reading the code (call-home review, 2026-12-04). Not seen in our logs yet.
 
 **What to do.** `&&` in place of `||`, and the release fields read with `TryGetValue`, so that an unexpected body
-logs and stops. Small enough to offer as a pull request on its own. A change set (`lmp-cs05`) when Chris says.
+logs and stops. Small enough to offer as a pull request on its own. A change set of its own when Chris says.
 
 **Upstream.** Not offered. No matching issue found yet (to search before offering).
 

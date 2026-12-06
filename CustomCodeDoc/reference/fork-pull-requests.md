@@ -2,7 +2,7 @@
 name: fork-pull-requests
 description: How a change set goes from this fork to LunaMultiplayer upstream -- a mirror branch of upstream, one clean branch per change, a numbered pull request inside our fork first (reviewed there, its diff exactly what upstream will see), then the same branch offered upstream -- with the commands, the pull request text, what makes upstream more likely to take it, and what needs Chris's yes
 metadata:
-  status: current -- the plan; nothing done yet
+  status: current -- in use since 2026-12-04 (lmp-cs05, lmp-cs06)
   owner: Chris
   written: 2026-12-04
 ---
@@ -115,16 +115,41 @@ tests. No `lmp-csNN` numbers, no `FORK:`, no links into `CustomCodeDoc/` unless 
 - **Patience:** an open pull request may be taken by hand rather than merged. Answer questions on the pull request
   itself.
 
-## 7. The plan
+## 7. Our own additions: a pull request into our `master`
+
+A change set that is ours alone (a tool, a document; not for upstream) is reviewed the same way, inside our fork:
+
+1. A branch from `master`, named after the change set: `lmp-csNN-<slug>` (the first: `lmp-cs05-rust-runner`).
+2. The change, its write-up and its register row, committed on that branch (on Chris's word).
+3. Push the branch; a pull request in `mrchriswanderson/LunaMultiplayer`, base `master`. Its number goes into the
+   write-up and the register.
+4. Review on the pull request; changes pushed to the same branch; Chris merges it (or says to).
+
+`master` must already hold everything the branch is built on, or the pull request shows those commits too: push
+`master` first (with its own yes).
+
+**A change set offered upstream has two pull requests in our fork:** the clean branch against `upstream-master`
+(sec. 3), and our form, with its markers, footer and write-up, as `lmp-csNN-<slug>` into `master` (this section).
+One that needs another still open is built on that one's branch, and its pull request takes that branch as its
+base: `lmp-cs06` on `lmp-cs05-rust-runner`. When the first is merged with a merge commit and its branch deleted,
+GitHub moves the second's base to `master`. A squash or rebase merge of the first would put its commits into the
+second's diff again.
+
+## 8. The plan
 
 | Change set | Offer | Our pull request | Upstream | Before offering |
 | --- | --- | --- | --- | --- |
 | `lmp-cs01` | One pull request, plus a comment on #380 | -- | -- | Test T1 |
 | `lmp-cs02` and `lmp-cs03` | One pull request | -- | -- | Tests T4 and T5; a review |
 | `lmp-cs04` | Nothing: upstream's own wiki | -- | -- | -- |
+| `lmp-cs05` | Nothing upstream: our own tool (sec. 7) | Opened 2026-12-04 | -- | Chris's review |
+| `lmp-cs06` | One pull request | Clean branch mrchriswanderson/LunaMultiplayer#2; our form #3 (on `lmp-cs05`), 2026-12-04 | -- | Chris's review and yes |
+| `lmp-cs07` | Nothing upstream: our own tool (sec. 7) | -- (branch `lmp-cs07-runner-ubuntu`, on `lmp-cs06`; on Chris's word) | -- | Chris's review |
 
 ## History
 
 | Date | Change |
 | --- | --- |
 | 2026-12-04 | Written (Chris: "Can we write this up and store in the CustomCodeDoc/reference/ for us to keep track"), from the plan put to him that day. Nothing done yet. |
+| 2026-12-04 | Sec. 7: our own additions reviewed by a pull request into our `master` (the first, `lmp-cs05`; Chris: "Let us create a PR in our repo for this request"). |
+| 2026-12-04 | The `upstream` remote added (fetch-only) and `upstream-master` pushed for `lmp-cs06`, the first offer made ready; sec. 7: two pull requests for a change set offered upstream, and one built on another. |
