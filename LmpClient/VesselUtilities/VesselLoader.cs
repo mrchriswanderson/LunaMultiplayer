@@ -732,6 +732,12 @@ namespace LmpClient.VesselUtilities
                 if (!forceReload && existingPartCount == vesselProto.protoPartSnapshots.Count &&
                     existingCrewCount == vesselProto.GetVesselCrew().Count)
                 {
+                    // FORK: lmp-cs22 -- upstream PR #725: a flight-plan edit never changes the part or crew count, so
+                    // manoeuvre-node updates always land here; take the incoming flight plan even though the reload
+                    // is skipped (see the Fork Change Notes at the end of this file)
+                    if (existingVessel.protoVessel != null)
+                        existingVessel.protoVessel.flightPlan = vesselProto.flightPlan;
+
                     //Structure matches — no work needed. Returning the dedicated outcome
                     //lets the caller skip the misleading "Vessel reloaded" log line and
                     //the VesselReloadEvent fire that previously ran on every wire-drift
@@ -852,3 +858,18 @@ namespace LmpClient.VesselUtilities
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs22: manoeuvre nodes sync again (upstream PR #725, r2 plan U1).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs22-node-sync.md
+//   Upstream 0_29_3-PR2 (#709) dropped the line that copies an incoming FLIGHTPLAN into a
+//   vessel already loaded: nodes were sent and relayed, but the receiving game kept its old
+//   flight plan whenever the part and crew counts matched (lmp-F12). The line restored, as
+//   in upstream's open PR #725 (not yet merged there).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
