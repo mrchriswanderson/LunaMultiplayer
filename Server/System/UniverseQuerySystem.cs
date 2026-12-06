@@ -117,15 +117,15 @@ namespace Server.System
                     var landed = F("landed") == "True" || F("splashed") == "True";
                     if (landed)
                     {
-                        w.WriteString("lat", F("lat"));
-                        w.WriteString("lon", F("lon"));
-                        w.WriteString("alt", F("alt"));
+                        Num(w, "lat", F("lat"));
+                        Num(w, "lon", F("lon"));
+                        Num(w, "alt", F("alt"));
                     }
                     w.WriteStartObject("orbit");
                     foreach (var key in new[] { "SMA", "ECC", "INC", "LAN", "LPE", "MNA", "EPH", "REF" })
                     {
                         var value = v.Orbit.GetSingle(key)?.Value;
-                        if (value != null) w.WriteString(key.ToLowerInvariant(), value);
+                        if (value != null) Num(w, key.ToLowerInvariant(), value);
                     }
                     w.WriteEndObject();
 
@@ -149,8 +149,8 @@ namespace Server.System
                     w.WriteEndObject();
                     // FORK: lmp-cs24 (2) last_ut is the stored lastUT (-1, never flown: left out); launched is lct
                     var lastUt = F("lastUT");
-                    if (!string.IsNullOrEmpty(lastUt) && lastUt != "-1") w.WriteString("last_ut", lastUt);
-                    w.WriteString("launched", F("lct") ?? string.Empty);
+                    if (!string.IsNullOrEmpty(lastUt) && lastUt != "-1") Num(w, "last_ut", lastUt);
+                    Num(w, "launched", F("lct"));
                     w.WriteEndObject();
                 }
                 catch (Exception)
@@ -163,6 +163,16 @@ namespace Server.System
 
         // KSP's stock bodies by their flightGlobalsIndex (the orbit's REF), for craft whose stored orbit names no body
         private static readonly string[] StockBodies = { "Sun", "Kerbin", "Mun", "Minmus", "Moho", "Eve", "Duna", "Ike", "Jool", "Laythe", "Vall", "Bop", "Tylo", "Gilly", "Pol", "Dres", "Eeloo" };
+
+        // FORK: lmp-cs24 (3) a stored number as a JSON number; anything else stays a string
+        private static void Num(Utf8JsonWriter w, string name, string value)
+        {
+            if (string.IsNullOrEmpty(value)) return;
+            if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && !double.IsNaN(d) && !double.IsInfinity(d))
+                w.WriteNumber(name, d);
+            else
+                w.WriteString(name, value);
+        }
 
         private static string BodyName(Vessel.Classes.Vessel v)
         {
@@ -231,5 +241,10 @@ namespace Server.System
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
 //   (2) last_ut read the launch time (lct); it now reads the stored lastUT, and lct is
 //       given as "launched" (found by MLP Master KSP Co-op and Player1 in the first test).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs24: the server's universe as a query point.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
+//   (3) Orbit elements, lat/lon/alt, last_ut and launched are JSON numbers (were strings, like
+//       the game's own list; a developer); a value that does not parse stays a string.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
