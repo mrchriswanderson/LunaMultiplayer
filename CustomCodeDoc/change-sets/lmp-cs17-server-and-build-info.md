@@ -12,7 +12,7 @@ metadata:
 | | |
 | --- | --- |
 | **Change set** | `lmp-cs17` |
-| **Status** | `STEP 1 CODED, NOT TESTED` (2026-12-06): on branch `lmp-cs17-server-info` (from `lmp-cs14-no-call-home`, so it can go to the players without lmp-cs16), the solution built on Linux (0 errors), committed, not pushed (Chris, form `linuxai01-1206-b4e1` Q1). Steps 2 to 4 designed, not coded |
+| **Status** | `STEP 1 IN USE` (2026-12-06): on branch `lmp-cs17-server-info` (from `lmp-cs14-no-call-home`, so it can go to the players without lmp-cs16), the solution built on Linux (0 errors), committed, not pushed (Chris, form `linuxai01-1206-b4e1` Q1). Steps 2 to 4 designed, not coded |
 | **Touches** | `LmpCommon/ForkInfo.cs` (new), `LmpCommon/LmpCommon.csproj` (the build stamp), `LmpCommon/Message/Data/Handshake/HandshakeReplyMsgData.cs`, `Server/System/HandshakeSystemSender.cs`, `Server/MainServer.cs`, `LmpClient/Network/ConnectedServer.cs` (new), `LmpClient/Network/NetworkConnection.cs`, `LmpClient/Systems/Handshake/HandshakeMessageHandler.cs`, `LmpClient/Windows/Status/StatusWindow.cs`, `StatusDrawer.cs`, `LmpClient/LmpClient.csproj` |
 | **Upstream** | Not offered: fork-specific (the build line), though the server name in the handshake could be offered on its own |
 | **By** | Claude Opus 5.5 (AI agent), on Chris's word (2026-12-06): "I'd like to figure out a way to get the server name and have it stored on the server and have it displayed on the client" |
@@ -128,10 +128,10 @@ master is seen at once, not guessed from a missing name.
 
 | # | Where | Test | Pass |
 | --- | --- | --- | --- |
-| S1 | KSP Linux test (8801) with lmp-cs17, the master's headless game with lmp-cs17 | Connect | The master's `KSP.log` has `Server 'KSP Linux test' at ..., build lmp-cs17 ...`; the server log has `Fork build:` |
+| S1 | KSP Linux test (8801) with lmp-cs17, the master's headless game with lmp-cs17 | Connect | The master's `KSP.log` has `Server 'KSP Linux test' at ..., build lmp-cs17 ...`; the server log has `Fork build:`  **Passed 2026-12-06 06:46 AM**: both lines seen. The master's own build time shows in UTC (its Linux container has no time-zone data); the Macs show PT |
 | S2 | the same, an older game (lmp-cs14 build) | Connect | Works as today |
 | S3 | KSP Co-op still on its older server, a game with lmp-cs17 | Connect | "the server did not say", the address shown, plays normally |
-| S4 | Player1's and Player2's games with lmp-cs17 (Developer1) on KSP Linux test | Open the status window | Name, address and both builds shown, readable at the window's width |
+| S4 | Player1's and Player2's games with lmp-cs17 (Developer1) on KSP Co-op (lmp-cs17 since 06:49 AM) | Open the status window | Name, address and both builds shown, readable at the window's width. **Player1 passed 2026-12-06 06:59 AM**: "Luna Multiplayer 0.30.0 (lmp-cs17)", "Server: KSP Co-op", the address, both build lines `lmp-cs17, built 26-12-06 06:43 PT, commit a8c80e28`. **Player2 passed 06:59 AM**: the same lines; in step at subspace 83, 11 vessels, the depot's and station's orbits as its notes. Its first start (06:56) crashed in Mono's JIT under Rosetta compiling `ThreadLocal<T>..ctor` from `SystemsHandler.FillUpSystemsList` (upstream code, not touched by lmp-cs17; the same DLLs started fine in Player1's game that minute and in Player2's second start; the stack names no LMP type, only a System's Singleton built by reflection whose constructor made a framework `ThreadLocal`): watched as intermittent; Player2 now starts a minute after the other game |
 
 ## 6. The master stopping (not part of the code, found while looking)
 
@@ -147,4 +147,7 @@ In the answer form of 2026-12-06 (`linuxai01-1206-b4e1`).
 
 | When | What |
 | --- | --- |
+| 2026-12-06 07:00 AM | S4 passed for Player2 too; one native crash at its first start (Mono JIT under Rosetta, upstream startup code), the second start fine: watched. Step 1 done on KSP Co-op for all three games. |
+| 2026-12-06 06:59 AM | Rolled out (Chris, form `linuxai01-1206-b4e1` Q2 and Q3): KSP Co-op's server on `lmp-runner:cs17` (06:49, after a backup, both players off); Developer1 installed the client in both Mac games; the master on KSP Co-op. S4 passed for Player1. |
+| 2026-12-06 06:48 AM | Test S1 passed on KSP Linux test (server image `lmp-runner:cs17`, built with `LMP_UID=1001`) with the master; the client package `lmp-client-cs17-20261206.zip` handed to Developer1 for both players' games. |
 | 2026-12-06 06:36 AM | Written and step 1 coded (Chris: "get the server name and have it stored on the server and have it displayed on the client"; "what build number they're running"): the server's name and build in the handshake reply, the status window's server line, the fork build line compiled into LmpCommon; built (0 errors), not tested. Steps 2 to 4 designed. The master's stop found: the 4-hour limit, not a crash. |
