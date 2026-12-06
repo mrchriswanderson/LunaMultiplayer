@@ -7,6 +7,7 @@ using Server.Properties;
 using Server.Server;
 using System.IO;
 using System;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -32,6 +33,7 @@ namespace Server.System
             // kerbal back; a real loss (the craft removed just after) is accepted on a second look 2 s later
             // (see the Fork Change Notes at the end of this file)
             if (RefuseFalseMissing(client, data)) return;
+            RefusedMissing.TryRemove(data.Kerbal.KerbalName, out _);  // FORK: lmp-cs21 (c2) -- a newer record replaces a refused Missing
 
             LunaLog.Debug($"Saving kerbal {data.Kerbal.KerbalName} from {client.PlayerName}");
 
@@ -56,26 +58,66 @@ namespace Server.System
 
             var copy = new byte[numBytes];
             Array.Copy(data.Kerbal.KerbalData, copy, numBytes);
-            Task.Delay(2000).ContinueWith(task =>
-            {
-                try
-                {
-                    if (IsAboardStoredVessel(name, out _)) return;
 
-                    LunaLog.Normal($"Kerbal {name} from {client.PlayerName}: no stored craft lists it any more; Missing accepted (lmp-cs21)");
-                    FileHandler.WriteToFile(Path.Combine(KerbalsPath, $"{name}.txt"), copy, copy.Length);
-                    var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<KerbalProtoMsgData>();
-                    msgData.Kerbal.KerbalName = name;
-                    msgData.Kerbal.KerbalData = copy;
-                    msgData.Kerbal.NumBytes = copy.Length;
-                    MessageQueuer.SendToAllClients<KerbalSrvMsg>(msgData);
-                }
-                catch (Exception e)
-                {
-                    LunaLog.Error($"Second look at kerbal {name} failed: {e}");
-                }
-            });
+            // FORK: lmp-cs21 (c2) -- keep the refused Missing for RefusedMissingKeep: it is accepted at the first look
+            // (2 s, and each time a stored craft is removed) that finds no stored craft listing the kerbal; a removal
+            // can arrive more than 2 s after its crew's update (a recovery's removal came 11 s later, 2026-12-06)
+            RefusedMissing[name] = new RefusedKerbal { Data = copy, Player = client.PlayerName, Refused = DateTime.UtcNow };
+            _ = Task.Delay(2000).ContinueWith(task => LookAgain(name), TaskScheduler.Default);
+            _ = Task.Delay(RefusedMissingKeep + TimeSpan.FromSeconds(1)).ContinueWith(task => LookAgain(name), TaskScheduler.Default);
             return true;
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs21 (c2) -- a Missing refused by RefuseFalseMissing, kept for a later look
+        /// </summary>
+        private class RefusedKerbal
+        {
+            public byte[] Data;
+            public string Player;
+            public DateTime Refused;
+        }
+
+        private static readonly ConcurrentDictionary<string, RefusedKerbal> RefusedMissing = new ConcurrentDictionary<string, RefusedKerbal>();
+        private static readonly TimeSpan RefusedMissingKeep = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// FORK: lmp-cs21 (c2) -- look again at every refused Missing (VesselStoreSystem.RemoveVessel calls it)
+        /// </summary>
+        public static void LookAgainAtRefusedMissing()
+        {
+            foreach (var name in RefusedMissing.Keys) LookAgain(name);
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs21 (c2) -- accept a refused Missing once no stored craft lists the kerbal; drop it when too old
+        /// </summary>
+        private static void LookAgain(string name)
+        {
+            try
+            {
+                if (!RefusedMissing.TryGetValue(name, out var refused)) return;
+                if (DateTime.UtcNow - refused.Refused > RefusedMissingKeep)
+                {
+                    if (RefusedMissing.TryRemove(name, out _))
+                        LunaLog.Normal($"Kerbal {name} from {refused.Player}: still aboard a stored craft after {RefusedMissingKeep.TotalSeconds:0} s; the refused Missing dropped (lmp-cs21)");
+                    return;
+                }
+                if (IsAboardStoredVessel(name, out _)) return;
+                if (!RefusedMissing.TryRemove(name, out refused)) return;
+
+                LunaLog.Normal($"Kerbal {name} from {refused.Player}: no stored craft lists it any more; Missing accepted (lmp-cs21)");
+                FileHandler.WriteToFile(Path.Combine(KerbalsPath, $"{name}.txt"), refused.Data, refused.Data.Length);
+                var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<KerbalProtoMsgData>();
+                msgData.Kerbal.KerbalName = name;
+                msgData.Kerbal.KerbalData = refused.Data;
+                msgData.Kerbal.NumBytes = refused.Data.Length;
+                MessageQueuer.SendToAllClients<KerbalSrvMsg>(msgData);
+            }
+            catch (Exception e)
+            {
+                LunaLog.Error($"Second look at kerbal {name} failed: {e}");
+            }
         }
 
         /// <summary>
@@ -178,5 +220,13 @@ namespace Server.System
 //   lists aboard (RefuseFalseMissing), sends the sender the stored kerbal, and looks again
 //   2 s later: if no stored craft lists it any more (the craft's removal arrived after the
 //   kerbal, as at a termination or a crash), the Missing is stored and sent to every game.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   (c2) A refused Missing is kept 30 s and accepted at the first look that finds no
+//   stored craft listing the kerbal: at 2 s and at each stored craft's removal
+//   (LookAgainAtRefusedMissing, called by VesselStoreSystem.RemoveVessel); a newer record
+//   for the kerbal replaces it. Player1's review: a recovery's removal came 11 s after
+//   its crew's update (2026-12-06 11:34), past the fixed 2 s look.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
