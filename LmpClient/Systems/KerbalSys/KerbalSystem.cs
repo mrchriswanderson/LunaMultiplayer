@@ -2,10 +2,13 @@
 using KSP.UI.Screens;
 using LmpClient.Base;
 using LmpClient.Events;
+using LmpClient.Systems.VesselProtoSys;
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using UnityEngine;
 
 namespace LmpClient.Systems.KerbalSys
@@ -18,7 +21,14 @@ namespace LmpClient.Systems.KerbalSys
         #region Fields
 
         public ConcurrentQueue<string> KerbalsToRemove { get; private set; } = new ConcurrentQueue<string>();
-        public ConcurrentQueue<ConfigNode> KerbalsToProcess { get; private set; } = new ConcurrentQueue<ConfigNode>();
+        // FORK: lmp-cs21 (d) -- each received kerbal carries the time it arrived, so an older record
+        // never overwrites a status this game sent later (see the Fork Change Notes at the end of this file)
+        public ConcurrentQueue<KerbalUpdate> KerbalsToProcess { get; private set; } = new ConcurrentQueue<KerbalUpdate>();
+
+        // FORK: lmp-cs21 (b, d) -- per kerbal: when this game last sent it, and the status the server last
+        // had from or for this game (sent or received)
+        public ConcurrentDictionary<string, DateTime> LastSent { get; private set; } = new ConcurrentDictionary<string, DateTime>();
+        public ConcurrentDictionary<string, ProtoCrewMember.RosterStatus> LastKnownServerStatus { get; private set; } = new ConcurrentDictionary<string, ProtoCrewMember.RosterStatus>();
 
         private bool _pendingGameUpdate;
 
@@ -81,7 +91,9 @@ namespace LmpClient.Systems.KerbalSys
         {
             base.OnDisabled();
             KerbalsToRemove = new ConcurrentQueue<string>();
-            KerbalsToProcess = new ConcurrentQueue<ConfigNode>();
+            KerbalsToProcess = new ConcurrentQueue<KerbalUpdate>();
+            LastSent = new ConcurrentDictionary<string, DateTime>();  // FORK: lmp-cs21 (b, d)
+            LastKnownServerStatus = new ConcurrentDictionary<string, ProtoCrewMember.RosterStatus>();
             _pendingGameUpdate = false;
             VesselAssemblyEvent.onVesselValidationBeforAssembly.Remove(KerbalEvents.ValidationBeforeAssembly);
             GameEvents.onKerbalStatusChange.Remove(KerbalEvents.StatusChange);
@@ -135,6 +147,54 @@ namespace LmpClient.Systems.KerbalSys
             if (crew == null) return;
 
             KerbalTypeField?.SetValue(crew, newType);
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs21 (a) -- true when a craft this game knows (loaded, unloaded, or received from the server
+        /// and not loaded yet) lists the kerbal aboard. KSP's roster check marks a crewed kerbal "missing" when it
+        /// runs before LMP has loaded the server's craft (at every join); that must not reach the server.
+        /// </summary>
+        public bool IsAboardKnownVessel(string kerbalName, out string vesselName)
+        {
+            vesselName = null;
+            if (string.IsNullOrEmpty(kerbalName)) return false;
+
+            try
+            {
+                foreach (var vessel in FlightGlobals.Vessels)
+                {
+                    if (vessel == null) continue;
+                    foreach (var crew in vessel.GetVesselCrew())
+                    {
+                        if (crew != null && crew.name == kerbalName)
+                        {
+                            vesselName = vessel.vesselName;
+                            return true;
+                        }
+                    }
+                }
+
+                var needle = "crew = " + kerbalName;
+                foreach (var queue in VesselProtoSystem.Singleton.VesselProtos.Values)
+                {
+                    if (queue == null || !queue.TryPeek(out var proto) || proto?.RawData == null) continue;
+                    var text = Encoding.UTF8.GetString(proto.RawData, 0, Math.Min(proto.NumBytes, proto.RawData.Length));
+                    foreach (var line in text.Split('\n'))
+                    {
+                        if (line.Trim() == needle)
+                        {
+                            vesselName = proto.VesselId.ToString();
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogError($"[LMP]: Could not check the craft for kerbal {kerbalName}: {e.Message}");
+            }
+
+            return false;
         }
 
         #endregion
@@ -193,11 +253,12 @@ namespace LmpClient.Systems.KerbalSys
         private void ProcessKerbalQueue()
         {
             var refreshDialog = false;
-            while (KerbalsToProcess.TryDequeue(out var kerbalNode))
+            while (KerbalsToProcess.TryDequeue(out var kerbalUpdate))
             {
+                var kerbalNode = kerbalUpdate.Node;  // FORK: lmp-cs21 (d)
                 try
                 {
-                    LoadKerbal(kerbalNode);
+                    LoadKerbal(kerbalNode, kerbalUpdate.Received);
                 }
                 catch (Exception e)
                 {
@@ -240,7 +301,7 @@ namespace LmpClient.Systems.KerbalSys
         /// <summary>
         /// Creates or updates a kerbal
         /// </summary>
-        private void LoadKerbal(ConfigNode crewNode)
+        private void LoadKerbal(ConfigNode crewNode, DateTime received)  // FORK: lmp-cs21 (d)
         {
             var protoCrew = new ProtoCrewMember(HighLogic.CurrentGame.Mode, crewNode);
             if (string.IsNullOrEmpty(protoCrew.name))
@@ -254,17 +315,18 @@ namespace LmpClient.Systems.KerbalSys
             if (existingKerbal == null)
             {
                 HighLogic.CurrentGame.CrewRoster.AddCrewMember(protoCrew);
+                LastKnownServerStatus[protoCrew.name] = protoCrew.rosterStatus;  // FORK: lmp-cs21 (b)
             }
             else
             {
-                UpdateKerbalData(crewNode, existingKerbal);
+                UpdateKerbalData(crewNode, existingKerbal, received);
             }
         }
 
         /// <summary>
         /// Updates an existing Kerbal
         /// </summary>
-        private void UpdateKerbalData(ConfigNode crewNode, ProtoCrewMember existingProtoCrew)
+        private void UpdateKerbalData(ConfigNode crewNode, ProtoCrewMember existingProtoCrew, DateTime received)  // FORK: lmp-cs21 (d)
         {
             var newProtoCrew = new ProtoCrewMember(HighLogic.CurrentGame.Mode, crewNode);
 
@@ -307,9 +369,54 @@ namespace LmpClient.Systems.KerbalSys
             existingProtoCrew.veteran = newProtoCrew.veteran;
 
             SetKerbalTypeWithoutTriggeringEvent(existingProtoCrew, newProtoCrew.type);
+
+            // FORK: lmp-cs21 (d) -- a record that arrived before this game last sent the kerbal is older than
+            // what the server now has from us: keep our status (lmp-F10: another game's relayed "Assigned",
+            // applied mid-join after our "Missing", left the server with our "Missing" and no correction)
+            if (LastSent.TryGetValue(existingProtoCrew.name, out var lastSent) && lastSent > received)
+            {
+                if (existingProtoCrew.rosterStatus != newProtoCrew.rosterStatus)
+                    LunaLog.Log($"[LMP]: Kept kerbal {existingProtoCrew.name} {existingProtoCrew.rosterStatus}: the record from the server " +
+                                $"({newProtoCrew.rosterStatus}) is older than this game's last update (lmp-cs21)");
+                return;
+            }
+
             SetKerbalStatusWithoutTriggeringEvent(existingProtoCrew, newProtoCrew.rosterStatus);
+            LastKnownServerStatus[existingProtoCrew.name] = newProtoCrew.rosterStatus;  // FORK: lmp-cs21 (b)
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs21 (d) -- a kerbal received from the server, with the time it arrived
+        /// </summary>
+        public class KerbalUpdate
+        {
+            public ConfigNode Node;
+            public DateTime Received;
+
+            public KerbalUpdate(ConfigNode node, DateTime received)
+            {
+                Node = node;
+                Received = received;
+            }
         }
 
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   lmp-F10: KSP's roster check at a join marks every crewed kerbal Missing before LMP
+//   has loaded the server's craft, and LMP sent that to the server; another game's relayed
+//   Assigned, applied mid-join without a send, then left the server with Missing (Valentina,
+//   KSP Co-op, 2026-12-06 09:07). Here: (a) IsAboardKnownVessel, used by KerbalEvents; (b) the
+//   status the server last had per kerbal (LastKnownServerStatus); (d) each received kerbal
+//   carries its arrival time and does not overwrite a status this game sent later (LastSent).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

@@ -6,7 +6,10 @@ using Server.Log;
 using Server.Properties;
 using Server.Server;
 using System.IO;
+using System;
 using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace Server.System
 {
@@ -24,12 +27,107 @@ namespace Server.System
 
         public static void HandleKerbalProto(ClientStructure client, KerbalProtoMsgData data)
         {
+            // FORK: lmp-cs21 (c) -- refuse "Missing" for a kerbal a stored craft lists aboard: it is KSP's roster
+            // check in a joining game, run before that game loaded the craft (lmp-F10). The sender gets the stored
+            // kerbal back; a real loss (the craft removed just after) is accepted on a second look 2 s later
+            // (see the Fork Change Notes at the end of this file)
+            if (RefuseFalseMissing(client, data)) return;
+
             LunaLog.Debug($"Saving kerbal {data.Kerbal.KerbalName} from {client.PlayerName}");
 
             var path = Path.Combine(KerbalsPath, $"{data.Kerbal.KerbalName}.txt");
             FileHandler.WriteToFile(path, data.Kerbal.KerbalData, data.Kerbal.NumBytes);
 
             MessageQueuer.RelayMessage<KerbalSrvMsg>(client, data);
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs21 (c) -- true (and the message dropped) when the kerbal is sent as Missing while a stored
+        /// craft lists it aboard
+        /// </summary>
+        private static bool RefuseFalseMissing(ClientStructure client, KerbalProtoMsgData data)
+        {
+            var name = data.Kerbal.KerbalName;
+            var numBytes = Math.Min(data.Kerbal.NumBytes, data.Kerbal.KerbalData.Length);
+            if (!IsMissing(data.Kerbal.KerbalData, numBytes) || !IsAboardStoredVessel(name, out var vesselName)) return false;
+
+            LunaLog.Normal($"Refused kerbal {name} as Missing from {client.PlayerName}: aboard {vesselName}; sent the stored kerbal back (lmp-cs21)");
+            SendStoredKerbal(client, name);
+
+            var copy = new byte[numBytes];
+            Array.Copy(data.Kerbal.KerbalData, copy, numBytes);
+            Task.Delay(2000).ContinueWith(task =>
+            {
+                try
+                {
+                    if (IsAboardStoredVessel(name, out _)) return;
+
+                    LunaLog.Normal($"Kerbal {name} from {client.PlayerName}: no stored craft lists it any more; Missing accepted (lmp-cs21)");
+                    FileHandler.WriteToFile(Path.Combine(KerbalsPath, $"{name}.txt"), copy, copy.Length);
+                    var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<KerbalProtoMsgData>();
+                    msgData.Kerbal.KerbalName = name;
+                    msgData.Kerbal.KerbalData = copy;
+                    msgData.Kerbal.NumBytes = copy.Length;
+                    MessageQueuer.SendToAllClients<KerbalSrvMsg>(msgData);
+                }
+                catch (Exception e)
+                {
+                    LunaLog.Error($"Second look at kerbal {name} failed: {e}");
+                }
+            });
+            return true;
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs21 (c) -- the kerbal's text has "state = Missing"
+        /// </summary>
+        private static bool IsMissing(byte[] kerbalData, int numBytes)
+        {
+            var text = Encoding.UTF8.GetString(kerbalData, 0, numBytes);
+            return text.Split('\n').Any(l => l.Trim() == "state = Missing");
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs21 (c) -- a stored craft lists the kerbal aboard (a part's "crew = name")
+        /// </summary>
+        private static bool IsAboardStoredVessel(string kerbalName, out string vesselName)
+        {
+            vesselName = null;
+            try
+            {
+                foreach (var keyVal in VesselStoreSystem.CurrentVessels)
+                {
+                    foreach (var part in keyVal.Value.Parts.GetAllValues())
+                    {
+                        if (part.Fields.GetAll().Any(f => f.Key == "crew" && f.Value == kerbalName))
+                        {
+                            vesselName = $"{keyVal.Value.Fields.GetSingle("name")?.Value} ({keyVal.Key})";
+                            return true;
+                        }
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                LunaLog.Error($"Could not check the stored craft for kerbal {kerbalName}: {e.Message}");
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs21 (c) -- send one stored kerbal to one game (puts a refused sender right)
+        /// </summary>
+        private static void SendStoredKerbal(ClientStructure client, string kerbalName)
+        {
+            var path = Path.Combine(KerbalsPath, $"{kerbalName}.txt");
+            if (!FileHandler.FileExists(path)) return;
+
+            var kerbalData = FileHandler.ReadFile(path);
+            var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<KerbalProtoMsgData>();
+            msgData.Kerbal.KerbalName = kerbalName;
+            msgData.Kerbal.KerbalData = kerbalData;
+            msgData.Kerbal.NumBytes = kerbalData.Length;
+            MessageQueuer.SendToClient<KerbalSrvMsg>(client, msgData);
         }
 
         public static void HandleKerbalsRequest(ClientStructure client)
@@ -65,3 +163,20 @@ namespace Server.System
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   lmp-F10: a joining game's roster check sends every crewed kerbal as Missing before it
+//   has loaded the server's craft; the server stored it (Valentina Kerman, KSP Co-op,
+//   2026-12-06 09:07). (c) HandleKerbalProto refuses Missing for a kerbal a stored craft
+//   lists aboard (RefuseFalseMissing), sends the sender the stored kerbal, and looks again
+//   2 s later: if no stored craft lists it any more (the craft's removal arrived after the
+//   kerbal, as at a termination or a crash), the Missing is stored and sent to every game.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
