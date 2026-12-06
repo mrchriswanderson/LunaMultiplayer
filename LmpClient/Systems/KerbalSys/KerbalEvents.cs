@@ -3,6 +3,7 @@ using LmpClient.Base;
 using LmpClient.Localization;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
+using LmpClient.Utilities;
 using LmpClient.VesselUtilities;
 
 namespace LmpClient.Systems.KerbalSys
@@ -58,7 +59,14 @@ namespace LmpClient.Systems.KerbalSys
                 // it when the craft loads (see the Fork Change Notes at the end of this file)
                 if (newStatus == ProtoCrewMember.RosterStatus.Missing && System.IsAboardKnownVessel(kerbal.name, out var aboard))
                 {
-                    System.SetKerbalStatusWithoutTriggeringEvent(kerbal, previousStatus);
+                    // FORK: lmp-cs21 (a2) -- KSP fires this event before it stores the new status, so setting it
+                    // back here is overwritten; set it back on the next frame instead
+                    var kept = previousStatus;
+                    CoroutineUtil.StartFrameDelayedRoutine("lmp-cs21 keep kerbal", () =>
+                    {
+                        if (kerbal.rosterStatus == ProtoCrewMember.RosterStatus.Missing)
+                            System.SetKerbalStatusWithoutTriggeringEvent(kerbal, kept);
+                    }, 1);
                     LunaLog.Log($"[LMP]: Kept kerbal {kerbal.name} {previousStatus}, not missing: aboard {aboard} (lmp-cs21)");
                     return;
                 }
@@ -190,6 +198,13 @@ namespace LmpClient.Systems.KerbalSys
                     if (kerbal == null) continue;
                     if (LockSystem.LockQuery.KerbalLockExists(kerbal.name) && !LockSystem.LockQuery.KerbalLockBelongsToPlayer(kerbal.name, SettingsSystem.CurrentSettings.PlayerName))
                         continue;
+                    // FORK: lmp-cs21 (b2) -- a kerbal aboard a loaded craft is not missing: set it back to
+                    // Assigned without the event, so the Missing from KSP's roster check is never sent
+                    if (kerbal.rosterStatus == ProtoCrewMember.RosterStatus.Missing)
+                    {
+                        System.SetKerbalStatusWithoutTriggeringEvent(kerbal, ProtoCrewMember.RosterStatus.Assigned);
+                        LunaLog.Log($"[LMP]: Kerbal {kerbal.name} was Missing aboard {data.vesselName}: set back to Assigned (lmp-cs21)");
+                    }
                     if (System.LastKnownServerStatus.TryGetValue(kerbal.name, out var serverStatus) && serverStatus == kerbal.rosterStatus)
                         continue;
 
@@ -218,5 +233,12 @@ namespace LmpClient.Systems.KerbalSys
 //   and not sent (KerbalSystem.IsAboardKnownVessel). (b) OnVesselLoaded: each kerbal aboard
 //   whose status differs from what the server last had is sent (a silent restore at a craft's
 //   load sends nothing otherwise).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   (a2) KSP fires the status event before it stores the new status, so (a) now sets
+//   the kept status on the next frame (the first in-game test, 2026-12-06, showed the
+//   Missing stored and then sent by (b)). (b2) a kerbal Missing aboard a loaded craft is
+//   set back to Assigned without the event, so that Missing is never sent.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
