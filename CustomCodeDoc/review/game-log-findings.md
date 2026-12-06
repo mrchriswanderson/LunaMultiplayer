@@ -23,6 +23,18 @@ and KSP's roster check runs in between. Harmless in this run. **To look at**: wh
 Crew (0/1)" with Bob aboard Station Core (Player2), and whether the roster check can be held until the vessels have
 loaded.
 
+**Worse than thought: it reaches the server (2026-12-06, 09:09 AM, Developer1's reading of Player1's 09:06:55 join; checked on
+the server by Developer2).** LMP sends every kerbal status change to the server (`KerbalEvents.StatusChange` ->
+`SendKerbal`; the kerbal-lock check only skips kerbals another player holds). So KSP's join-time roster check, which runs
+at the Space Center before LMP has loaded the vessels, sends "Missing" for every crewed kerbal at every join, and only
+KSP's restore when the kerbal's vessel loads sends "Assigned" back. At Player1's 09:06:55 join the restore came for Jeb,
+Bill and Bob (Station Core) but **not for Valentina** (her splashed Dynawing loaded without a restore line), so **KSP
+Co-op's server now stores Valentina Kerman as `Missing`** (`Universe/Kerbals/Valentina Kerman.txt`, saved 09:07:04 from
+Player1; the other three `Assigned`, saved 09:07:06). Every game that joins now gets her as missing. A kerbal-safety
+finding under Chris's first rule. **Not corrected yet** (Chris's word first). **Fix proposed for r2 (K1)**: the client
+does not send a kerbal's change to `Missing` while the game is still loading the server's vessels at a join, or ever
+for a kerbal that a server vessel lists aboard; and her server file put back to `Assigned`.
+
 ## lmp-F11 -- Non-finite DiscoveryInfo in three of the server's vessel files
 
 At every load the client logs `[LMP]: Sanitised 2 non-finite DiscoveryInfo value(s) on vessel <guid> (wire-input)` for
@@ -144,6 +156,7 @@ index through EVA and boarding. It matters for the crew rotation coming up (Chri
 
 | When | What |
 | --- | --- |
+| 2026-12-06 09:09 AM | lmp-F10 reaches the server: the join-time "set as missing" is sent; Valentina stored as Missing on KSP Co-op since Player1's 09:06:55 join. Fix proposed for r2 (K1). |
 | 2026-12-06 08:17 AM | lmp-F14 fixed: 3 clean starts in 3 on the Mac with `04a3eae7` (patching 958 to 1179 ms); no bridge frame in any crash. |
 | 2026-12-06 07:48 AM | lmp-F15 (docking state cleaned and the craft sent when only looked at) and lmp-F16 (Jeb's and Bill's seats swapped on Station Core), from Player2's log review. |
 | 2026-12-06 07:48 AM | lmp-F14: the Mac cs18 build crashed 4 in 4; the fix (main-thread patching, lmp-cs18 (6)) coded and sent to Developer1 to build. |
