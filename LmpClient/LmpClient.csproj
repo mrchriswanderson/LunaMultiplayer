@@ -558,6 +558,7 @@
     <Compile Include="Systems\Mod\ModSystem.cs" />
     <Compile Include="Network\NetworkReceiver.cs" />
     <Compile Include="Network\NetworkConnection.cs" />
+    <Compile Include="Network\ConnectedServer.cs" />
     <Compile Include="Network\NetworkSender.cs" />
     <Compile Include="Systems\Network\NetworkSystem.cs" />
     <Compile Include="Systems\PlayerColorSys\PlayerColorSystem.cs" />
