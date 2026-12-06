@@ -2,8 +2,8 @@
 # Project: LunaMultiplayer (fork)
 #    Repo: LunaMultiplayer
 #    File: LmpRustRunner/docker/Dockerfile.ubuntu
-# Version: 0.1.0
-# Changed: 2026-12-04 05:44:44 PM PST
+# Version: 0.1.1
+# Changed: 2026-12-06 06:42:56 AM PST
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # Notes:
 #   The same image as Dockerfile beside it (the server with lmp-runner in front of
@@ -32,6 +32,9 @@ ARG UBUNTU_VERSION=26.04
 # 1. The server, self-contained, for glibc.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0-resolute AS server
 ARG TARGETARCH
+# FORK: lmp-cs17 -- the commit for the server's build line (no .git is sent to Docker):
+#   --build-arg FORK_COMMIT=$(git rev-parse --short HEAD)
+ARG FORK_COMMIT=unknown
 WORKDIR /src
 COPY .nuget ./.nuget
 COPY global.json ./
@@ -50,7 +53,7 @@ RUN case "$TARGETARCH" in \
       *) echo "unsupported TARGETARCH=$TARGETARCH" >&2; exit 1 ;; \
     esac && \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet publish Server/Server.csproj -c Release -r "$RID" \
-      --self-contained true -o /out/server
+      --self-contained true -p:ForkCommit="$FORK_COMMIT" -o /out/server
 
 # 2. lmp-runner, built with Ubuntu's Rust for the target platform.
 FROM ubuntu:${UBUNTU_VERSION} AS runner
@@ -87,4 +90,6 @@ ENTRYPOINT ["/usr/local/bin/lmp-runner", "run", "--server", "/LMPServer/Server"]
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # 2026-12-04 - 0.1.0: First version (Chris: "For the Rust runner can you ALSO create
 #              a docker container also with Ubuntu 26.04 LTS").
+# 2026-12-06 - 0.1.1: FORK_COMMIT build argument, passed to the server's publish as
+#              ForkCommit, so the server's build line names its commit (lmp-cs17).
 #-------------------------------------------------------------------------------------/

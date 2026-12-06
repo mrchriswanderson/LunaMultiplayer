@@ -78,9 +78,12 @@ namespace LmpClient.Systems.Warp
             }
 
             if (TimeWarp.CurrentRate > 1.01f) return "time warp is on";
+            // FORK: lmp-cs16 (10) -- never in the middle of a scene change (Launch pressed in the editor, a flight ending)
+            if (HighLogic.LoadedScene == GameScenes.LOADING || HighLogic.LoadedScene == GameScenes.LOADINGBUFFER) return "a scene is loading";
             if (HighLogic.LoadedScene != GameScenes.FLIGHT) return null;
+            if (!FlightGlobals.ready) return "the flight is still loading";
             var v = FlightGlobals.ActiveVessel;
-            if (v == null) return null;
+            if (v == null) return "the flight is still loading";
             if (VesselCommon.IsSpectating) return "watching another player's craft";
             if (v.isEVA && !v.LandedOrSplashed) return "a kerbal on EVA off the ground";
 
@@ -144,5 +147,8 @@ namespace LmpClient.Systems.Warp
 //   warp, watching another player's craft, and other mods' vetoes). An unsafe moment
 //   is never jumped, however long it lasts. A veto is given the jump's seconds (Player1:
 //   a manoeuvre node or a wait inside the jump is only the bridge's to see).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs16: not while a scene loads (Launch pressed in the editor, a
+//   flight ending) or before the flight is ready (cs41's table of what happens where).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
