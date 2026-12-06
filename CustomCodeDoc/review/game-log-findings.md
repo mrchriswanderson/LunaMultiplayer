@@ -35,6 +35,14 @@ finding under Chris's first rule. **Not corrected yet** (Chris's word first). **
 does not send a kerbal's change to `Missing` while the game is still loading the server's vessels at a join, or ever
 for a kerbal that a server vessel lists aboard; and her server file put back to `Assigned`.
 
+**The game and the server disagree (2026-12-06, 09:11 AM, Developer1, Player1's game read at 09:10, nothing changed).**
+Player1's game has Valentina `assigned` on the splashed Dynawing (4 active kerbals, none missing), so KSP restored
+her, but **silently**: no "Restoring assigned status" line, most likely in the Dynawing's proto load at 09:07:05, without
+going through `KerbalEvents.StatusChange`, so no `SendKerbal` ran and the server keeps `Missing`. Whether the next
+joining game puts her right depends on which restore path runs there. **K1 must cover the silent path too**: either no
+`Missing` sent during the join load, or after each proto vessel load the kerbal is sent if its roster status differs
+from what the server last had. The T8 check reads the roster after each join (`ksp_crew`) as well as the log lines.
+
 ## lmp-F11 -- Non-finite DiscoveryInfo in three of the server's vessel files
 
 At every load the client logs `[LMP]: Sanitised 2 non-finite DiscoveryInfo value(s) on vessel <guid> (wire-input)` for
@@ -156,6 +164,7 @@ index through EVA and boarding. It matters for the crew rotation coming up (Chri
 
 | When | What |
 | --- | --- |
+| 2026-12-06 09:11 AM | lmp-F10: Player1's game restored Valentina silently (no log line, no send); game and server disagree. K1 widened to the silent path. |
 | 2026-12-06 09:09 AM | lmp-F10 reaches the server: the join-time "set as missing" is sent; Valentina stored as Missing on KSP Co-op since Player1's 09:06:55 join. Fix proposed for r2 (K1). |
 | 2026-12-06 08:17 AM | lmp-F14 fixed: 3 clean starts in 3 on the Mac with `04a3eae7` (patching 958 to 1179 ms); no bridge frame in any crash. |
 | 2026-12-06 07:48 AM | lmp-F15 (docking state cleaned and the craft sent when only looked at) and lmp-F16 (Jeb's and Bill's seats swapped on Station Core), from Player2's log review. |
