@@ -463,11 +463,13 @@ namespace LmpClient.Systems.Scenario
             if (finishedByGuid.Count == 0) return 0;
 
             // Rebuild CONTRACTS, swapping stale Active entries for their authoritative counterparts.
-            var contractNodes = contractsNode.GetNodes("CONTRACT");
+            // FORK: lmp-cs15 (15) -- N30: every child kept (CONTRACT_FINISHED too); only CONTRACT children are swapped
+            var contractNodes = contractsNode.GetNodes();
             contractsNode.ClearNodes();
             var migrated = 0;
             foreach (var contractNode in contractNodes)
             {
+                if (contractNode.name != "CONTRACT") { contractsNode.AddNode(contractNode); continue; }
                 var guid = contractNode.GetValue("guid");
                 if (!string.IsNullOrEmpty(guid) && finishedByGuid.TryGetValue(guid, out var authoritative))
                 {
@@ -527,10 +529,18 @@ namespace LmpClient.Systems.Scenario
             var sectionNode = scenarioNode.GetNode(sectionName);
             if (sectionNode == null) return;
 
-            var contractNodes = sectionNode.GetNodes("CONTRACT");
+            // FORK: lmp-cs15 (15) -- N30: every child is kept in order, CONTRACT_FINISHED included (stock keeps finished
+            //   contracts inside CONTRACTS); only CONTRACT and CONTRACT_FINISHED children are checked. Before, ClearNodes()
+            //   dropped every CONTRACT_FINISHED, so a joining game loaded no finished contracts.
+            var contractNodes = sectionNode.GetNodes();
             sectionNode.ClearNodes();
             foreach (var contractNode in contractNodes)
             {
+                if (contractNode.name != "CONTRACT" && contractNode.name != "CONTRACT_FINISHED")
+                {
+                    sectionNode.AddNode(contractNode);
+                    continue;
+                }
                 var guid = contractNode.GetValue("guid");
                 var typeName = contractNode.GetValue("type") ?? "Unknown";
                 var isConfiguredContract = string.Equals(typeName, "ConfiguredContract", StringComparison.OrdinalIgnoreCase);
@@ -943,3 +953,14 @@ namespace LmpClient.Systems.Scenario
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (15): N30, a joining game loaded no finished contracts. The
+//   server keeps them as stock does (CONTRACT_FINISHED inside CONTRACTS);
+//   StripContractSectionWithMissingParts and MigrateFinishedContractsIntoMain rebuilt
+//   CONTRACTS from its CONTRACT children only (ClearNodes, then re-add), silently dropping
+//   every CONTRACT_FINISHED. Both now keep every child in order; the part and body checks
+//   cover CONTRACT_FINISHED too (r3 Test 3: Player2's rejoin loaded 0 of 3).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
