@@ -5,6 +5,10 @@ using Server.Client;
 using Server.Context;
 using Server.Log;
 using Server.Server;
+using LmpCommon.Enums;
+using Server.Settings.Structures;
+using System;
+using System.Collections.Concurrent;
 using System.Linq;
 
 namespace Server.System
@@ -41,6 +45,13 @@ namespace Server.System
 
         public static void SendLockAcquireMessage(ClientStructure client, LockDefinition lockDefinition, bool force)
         {
+            // FORK: lmp-cs15 (3) -- with a master set, only the master holds the contract lock (D3, D9)
+            //   (see the Fork Change Notes at the end of this file)
+            if (ContractLockRefused(lockDefinition))
+            {
+                SendStoredLockData(client, lockDefinition);
+                return;
+            }
             if (LockSystem.AcquireLock(lockDefinition, force, out var repeatedAcquire))
             {
                 var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<LockAcquireMsgData>();
@@ -60,6 +71,41 @@ namespace Server.System
             }
         }
 
+        // FORK: lmp-cs15 (3)
+        private static string MasterName => WarpSettings.SettingsStore.MasterPlayerName;
+        private static readonly ConcurrentDictionary<string, DateTime> ContractRefusalLogged = new ConcurrentDictionary<string, DateTime>();
+
+        /// <summary>The contract lock asked by a player other than the master, while a master is set: refused.</summary>
+        private static bool ContractLockRefused(LockDefinition lockDefinition)
+        {
+            if (lockDefinition.Type != LockType.Contract || string.IsNullOrEmpty(MasterName) || lockDefinition.PlayerName == MasterName)
+                return false;
+            var now = DateTime.UtcNow;
+            if (!ContractRefusalLogged.TryGetValue(lockDefinition.PlayerName, out var last) || now - last > TimeSpan.FromMinutes(1))
+            {
+                ContractRefusalLogged[lockDefinition.PlayerName] = now;
+                LunaLog.Normal($"Contract lock: {lockDefinition.PlayerName} asked for it; only the master ({MasterName}) holds it");
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The master has joined: a contract lock another player holds (taken while the master was away, before this
+        /// server ran lmp-cs15) is released to every game, so each asks again and only the master's ask is granted.
+        /// </summary>
+        public static void MasterJoined(ClientStructure master)
+        {
+            if (string.IsNullOrEmpty(MasterName) || master.PlayerName != MasterName) return;
+            var held = LockSystem.LockQuery.GetAllLocks().FirstOrDefault(l => l.Type == LockType.Contract);
+            if (held == null || held.PlayerName == MasterName) return;
+            if (!LockSystem.ReleaseLock(held)) return;
+            var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<LockReleaseMsgData>();
+            msgData.Lock = held;
+            msgData.LockResult = true;
+            MessageQueuer.SendToAllClients<LockSrvMsg>(msgData);
+            LunaLog.Normal($"Contract lock: taken from {held.PlayerName} for the master ({MasterName})");
+        }
+
         /// <summary>
         /// Whenever a release/acquire lock fails, call this method to relay the correct lock definition to the player
         /// </summary>
@@ -75,3 +121,21 @@ namespace Server.System
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (3): the contract lock is the master's (S10, first part).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   With WarpSettings MasterPlayerName set, a contract lock asked by any other player is
+//   refused (its game is sent the lock as stored), and when the master joins, a contract
+//   lock another player holds is released to every game; each game asks again (upstream's
+//   ShareContractsEvents.LockReleased) and only the master is granted it. Upstream gives
+//   the lock to the first game in, whose clock then makes the offers and ends them.
+//   Chris: the master holds the contract lock, its clock deciding offers and deadlines
+//   (form a44b, D3); "the master needs to be the one controlling the contract" (D9).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
