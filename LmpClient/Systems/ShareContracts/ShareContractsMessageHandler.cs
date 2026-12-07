@@ -150,6 +150,10 @@ namespace LmpClient.Systems.ShareContracts
             //   and stock PartTest saves "part = Part" when its part was not resolved, which refused a withdrawal
             var incomingState = node.GetValue("state") ?? string.Empty;
             var finishedState = incomingState != "Offered" && incomingState != "Active";
+            // FORK: lmp-cs15 (17) -- N37: a finished PartTest saved while its part or body was not resolved (part "Part",
+            //   dest -1) makes stock PartTest.OnLoad throw; repaired from this game's own copy, or skipped
+            if (finishedState && contractTypeName == "PartTest" && !RepairUnresolvedPartTest(node, contractGuid, incomingState))
+                return null;
             if (!finishedState && ContractPartReferenceChecker.TryFindUnknownPartReference(node, out var unknownPartName))
             {
                 // A contract parameter (typically ContractConfigurator's PartValidation)
@@ -173,6 +177,54 @@ namespace LmpClient.Systems.ShareContracts
             }
 
             return contract;
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs15 (17) -- N37 (r3 Test 4 C5c): the lock holder's game withdrew a PartTest offer and, at its next
+        /// scene load, sent it with "part = Part" and "dest = -1" (stock PartTest.OnSave writes those when tgtPart or the
+        /// destination body is null). Stock OnLoad then throws on FlightGlobals.Bodies[-1] ("Exception while OnLoad()"),
+        /// caught by Contract.Load with an [ERR] line. A finished state needs only the state to be right, so the node is
+        /// rebuilt from this game's own copy of the contract (its part, body and parameters) with the received values
+        /// (state, dates, ...) over it. Without a copy here there is nothing to update: skipped with a log line.
+        /// False: skip the node.
+        /// </summary>
+        private static bool RepairUnresolvedPartTest(ConfigNode node, string guid, string state)
+        {
+            var part = node.GetValue("part");
+            var dest = node.GetValue("dest");
+            var bodies = FlightGlobals.Bodies?.Count ?? 0;
+            var destOk = int.TryParse(dest, out var d) && d >= 0 && (bodies == 0 || d < bodies);
+            if (part != "Part" && destOk) return true;
+
+            Contract local = null;
+            if (ContractSystem.Instance != null)
+            {
+                local = ContractSystem.Instance.Contracts.Find(c => c != null && c.ContractGuid.ToString() == guid)
+                        ?? ContractSystem.Instance.ContractsFinished.Find(c => c != null && c.ContractGuid.ToString() == guid);
+            }
+            if (local == null)
+            {
+                LunaLog.Log($"[LMP]: Skipping PartTest {guid} ({state}): sent with part '{part}' and dest '{dest}' (not resolved in the sender's game) and this game has no copy of it.");
+                return false;
+            }
+
+            var own = new ConfigNode();
+            try { local.Save(own); }
+            catch (Exception e)
+            {
+                LunaLog.Log($"[LMP]: Skipping PartTest {guid} ({state}): sent unresolved and this game's copy did not save: {e.Message}");
+                return false;
+            }
+            own.RemoveValues("type");
+            foreach (ConfigNode.Value v in node.values)
+            {
+                if (v.name == "part" || v.name == "dest" || v.name == "sit") continue;
+                own.SetValue(v.name, v.value, true);
+            }
+            node.ClearData();
+            own.CopyTo(node);
+            LunaLog.Log($"[LMP]: PartTest {guid} ({state}) arrived with part '{part}' and dest '{dest}' (not resolved in the sender's game): loaded with this game's part '{node.GetValue("part")}' and dest '{node.GetValue("dest")}'.");
+            return true;
         }
 
         // FORK: lmp-cs15 (13) -- every "part" value in a contract node, for the skip's log line (N28)
@@ -315,5 +367,13 @@ namespace LmpClient.Systems.ShareContracts
 //   (b) A contract received in a finished state skips the part check (stock PartTest
 //   saves "part = Part" when its part was unresolved, and a withdrawal was refused);
 //   a skip's line names every part value found.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (17): N37, a finished PartTest sent unresolved.
+//   The holder's game sent a withdrawn PartTest at a scene load with "part = Part" and
+//   "dest = -1" (stock OnSave's values for a null part or body); stock OnLoad threw in the
+//   other game ([ERR] Exception while OnLoad(), r3 Test 4 C5c). RepairUnresolvedPartTest
+//   rebuilds such a node from this game's own copy (part, body, parameters) with the
+//   received values over it, or skips it when there is no copy. The sender logs a line
+//   when it sends one (ShareContractsMessageSender).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
