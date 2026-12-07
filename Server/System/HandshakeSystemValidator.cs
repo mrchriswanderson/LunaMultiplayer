@@ -86,6 +86,22 @@ namespace Server.System
             return true;
         }
 
+        // FORK: lmp-cs15 (2) -- S11: a player's join refused while the master is not connected (D10, D14)
+        //   (see the Fork Change Notes at the end of this file)
+        private bool CheckMasterIsOnline(ClientStructure client, string playerName, out string reason)
+        {
+            reason = string.Empty;
+            var master = WarpSettings.SettingsStore.MasterPlayerName;
+            if (string.IsNullOrEmpty(master) || !WarpSettings.SettingsStore.RefuseJoinWithoutMaster || playerName == master)
+                return true;
+            if (ClientRetriever.GetAuthenticatedClients().Any(c => c.PlayerName == master))
+                return true;
+            reason = "the master is not online; try again shortly";
+            // (ServerFull: a "not now" every client build knows; the client shows the reason)
+            HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.ServerFull, reason);
+            return false;
+        }
+
         private bool CheckPlayerIsAlreadyConnected(ClientStructure client, string playerName, out string reason)
         {
             reason = string.Empty;
@@ -115,3 +131,19 @@ namespace Server.System
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (2): S11, no join while the master is away.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   With WarpSettings MasterPlayerName set and RefuseJoinWithoutMaster on (default), a
+//   player other than the master is refused at the handshake while the master is not
+//   connected: "the master is not online; try again shortly" (Chris, D10 and D14). The
+//   master verifies every career change (D11), so a game joined without it would play
+//   unverified. A player already on when the master drops stays on.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

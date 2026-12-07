@@ -20,6 +20,7 @@ namespace Server.System
             valid &= valid && CheckPlayerIsAlreadyConnected(client, data.PlayerName, out reason);
             valid &= valid && CheckUsernameIsReserved(client, data.PlayerName, out reason);
             valid &= valid && CheckPlayerIsBanned(client, data.UniqueIdentifier, out reason);
+            valid &= valid && CheckMasterIsOnline(client, data.PlayerName, out reason); // FORK: lmp-cs15 (2) (notes in HandshakeSystemValidator.cs)
 
             if (!valid)
             {
