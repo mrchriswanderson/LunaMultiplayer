@@ -24,7 +24,9 @@ namespace LmpCommon.Message.Server
             [(ushort)WarpMessageType.ChangeSubspace] = typeof(WarpChangeSubspaceMsgData),
             [(ushort)WarpMessageType.WarpingTime] = typeof(WarpingTimeMsgData),
             // FORK: lmp-cs16 (3) -- the server moving a lagging client forward
-            [(ushort)WarpMessageType.ForceSync] = typeof(WarpForceSyncMsgData)
+            [(ushort)WarpMessageType.ForceSync] = typeof(WarpForceSyncMsgData),
+            // FORK: lmp-cs27 (2) -- the warp gate
+            [(ushort)WarpMessageType.Gate] = typeof(WarpGateMsgData)
         };
 
         public override ServerMessageType MessageType => ServerMessageType.Warp;
@@ -42,5 +44,8 @@ namespace LmpCommon.Message.Server
 // 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
 //   ForceSync registered as a server message (server to client only).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate registered as a server message (server to client only).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

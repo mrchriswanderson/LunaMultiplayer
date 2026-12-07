@@ -45,7 +45,11 @@ namespace LmpClient.Systems.Warp
                     MessageSender.SendChangeSubspaceMsg(_currentSubspace);
 
                     if (_currentSubspace > 0 && !SkipSubspaceProcess)
+                    {
                         ProcessNewSubspace();
+                        // FORK: lmp-cs27 (E1) -- time jumped: KSP's respawn check now, not at the next scene load
+                        KerbalSys.KerbalSystem.Singleton.CheckRespawns();
+                    }
 
                     SkipSubspaceProcess = false;
 
@@ -88,6 +92,7 @@ namespace LmpClient.Systems.Warp
             WaitingSubspaceIdFromServer = false;
             SyncedToLastSubspace = false;
             ForcedSync.Clear(); // FORK: lmp-cs16 (13)
+            WarpGate.Clear(); // FORK: lmp-cs27 (17)
         }
 
         protected override void OnEnabled()
@@ -103,6 +108,8 @@ namespace LmpClient.Systems.Warp
                 SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, SendWarpingTime));
                 // FORK: lmp-cs16 (12) -- the server's order to move forward, applied at a safe moment
                 SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, ApplyForcedSync));
+                // FORK: lmp-cs27 (17) -- a warp under way stops when the gate shuts (the hold, a window, another's warp first)
+                SetupRoutine(new RoutineDefinition(250, RoutineExecution.Update, EnforceWarpGate));
             }
         }
 
@@ -184,7 +191,8 @@ namespace LmpClient.Systems.Warp
                 return;
             }
 
-            var why = ForcedSync.UnsafeReason(gap);
+            // FORK: lmp-cs27 (17) -- no move under the incident hold, nor inside this player's own no-warp window
+            var why = WarpGate.HoldOn ? "the server's incident hold is on" : WarpGate.OwnWindow() ? "your own no-warp window is open (/stay off ends it)" : ForcedSync.UnsafeReason(gap);
             if (why != null)
             {
                 ForcedSync.DeferredBecause = why;
@@ -208,6 +216,44 @@ namespace LmpClient.Systems.Warp
             ForcedSync.AppliedCount++;
             DisplayMessage($"Moved forward {gap:F0} s to the newest time ({reason})", 8f);
             LunaLog.Log($"[LMP]: Forced sync applied: subspace {target}, {gap:F1} s forward ({reason})");
+        }
+
+        // FORK: lmp-cs27 (17) -- stop a warp under way when the gate shuts; tell the player why
+        private string _gateToldWhy = string.Empty;
+        private DateTime _gateToldAt;
+
+        private void EnforceWarpGate()
+        {
+            if (TimeWarp.fetch == null || TimeWarp.CurrentRateIndex == 0) return;
+            var why = WarpGate.Shut();
+            if (why == null)
+            {
+                var warping = WarpGate.WarpingPlayer;
+                // Two warps started at once: the server kept the first; the other stops.
+                if (!string.IsNullOrEmpty(warping) && warping != SettingsSystem.CurrentSettings.PlayerName)
+                    why = warping + " started warping first: one warp at a time";
+            }
+            if (why == null) return;
+            TimeWarp.SetRate(0, true);
+            TellGate("Warp stopped: " + why);
+        }
+
+        /// <summary>For the SetRate patch: may a warp start now? Tells the player why not.</summary>
+        public bool GateAllowsWarp()
+        {
+            var why = WarpGate.WhyNoWarp();
+            if (why == null) return true;
+            TellGate("No warp: " + why);
+            return false;
+        }
+
+        private void TellGate(string text)
+        {
+            if (text == _gateToldWhy && (LunaComputerTime.UtcNow - _gateToldAt).TotalSeconds < 5) return;
+            _gateToldWhy = text;
+            _gateToldAt = LunaComputerTime.UtcNow;
+            DisplayMessage(text, 6f);
+            LunaLog.Log("[LMP]: " + text);
         }
 
         #endregion
@@ -448,5 +494,17 @@ namespace LmpClient.Systems.Warp
 //   (12) to (14) ApplyForcedSync, every second: the server's order applied at the first
 //   safe moment (ForcedSync.UnsafeReason), with a screen message and a log line; while
 //   unsafe, a message when the reason changes and once a minute. Not during our own warp.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (17) The warp gate: EnforceWarpGate (every 250 ms) stops a warp under way when the
+//   hold or a window shuts the gate, or when another player's warp started first;
+//   GateAllowsWarp for the SetRate patch; ApplyForcedSync waits under the hold and inside
+//   the player's own window. Each refusal on screen and in the log, at most every 5 s.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: respawns follow time (time-keeping part E).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+// 2026-12-06 - lmp-cs27 (E1): KerbalSystem.CheckRespawns after a sync, when time jumps.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

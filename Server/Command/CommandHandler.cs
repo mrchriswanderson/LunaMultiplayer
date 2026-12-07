@@ -30,6 +30,7 @@ namespace Server.Command
             RegisterCommand("help", new DisplayHelpCommand().Execute, "Displays this help");
             RegisterCommand("universe", new UniverseCommand().Execute, "Prints the server's record of the universe as JSON. Usage: /universe [subspaces,players,vessels,kerbals,locks]"); // FORK: lmp-cs24
             RegisterCommand("hold", new HoldCommand().Execute, "The incident hold: every game's AI Bridge refuses changing commands while it is on. Usage: /hold [reason | off]"); // FORK: lmp-cs25
+            RegisterCommand("stay", new StayCommand().Execute, "No-warp windows: nobody warps while one is open. Usage: /stay | /stay <minutes> [reason] | /stay open [reason] | /stay <minutes> for <player> [reason] | /stay off [player|all]"); // FORK: lmp-cs27
             RegisterCommand("warp", new WarpCommand().Execute, "The time keeper's warp request: its AI Bridge (the master by default) warps the universe ahead; the others sync. Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp"); // FORK: lmp-cs26
             RegisterCommand("kick", new KickCommand().Execute, "Kicks a player from the server");
             RegisterCommand("listclients", new ListClientsCommand().Execute, "Lists connected clients");
@@ -141,5 +142,9 @@ namespace Server.Command
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
 //   (1) the "hold" command registered (console only; r2 plan A13).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   "stay" registered (StayCommand).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

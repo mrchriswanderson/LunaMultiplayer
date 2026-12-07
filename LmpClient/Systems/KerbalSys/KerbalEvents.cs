@@ -74,6 +74,18 @@ namespace LmpClient.Systems.KerbalSys
                 System.SetKerbalStatusWithoutTriggeringEvent(kerbal, newStatus);
                 System.MessageSender.SendKerbal(kerbal);
                 System.RefreshCrewDialog();
+
+                // FORK: lmp-cs27 (E2) -- KSP sets a Missing kerbal's respawn time (UTaR) after this event, so the record
+                // just sent has none (the server's ToD 0): send her again on the next frame, with it
+                if (newStatus == ProtoCrewMember.RosterStatus.Missing)
+                    CoroutineUtil.StartFrameDelayedRoutine("lmp-cs27 respawn time", () =>
+                    {
+                        if (kerbal.rosterStatus == ProtoCrewMember.RosterStatus.Missing)
+                        {
+                            System.MessageSender.SendKerbal(kerbal);
+                            LunaLog.Log($"[LMP]: Kerbal {kerbal.name} Missing sent again with her respawn time (UT {kerbal.UTaR:F0})");
+                        }
+                    }, 1);
             }
         }
 
@@ -240,5 +252,10 @@ namespace LmpClient.Systems.KerbalSys
 //   the kept status on the next frame (the first in-game test, 2026-12-06, showed the
 //   Missing stored and then sent by (b)). (b2) a kerbal Missing aboard a loaded craft is
 //   set back to Assigned without the event, so that Missing is never sent.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: respawns follow time (time-keeping part E).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (E2) A change to Missing is sent again on the next frame, once KSP has set the
+//   respawn time, so the server (and every game) has it and any game can bring her back.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

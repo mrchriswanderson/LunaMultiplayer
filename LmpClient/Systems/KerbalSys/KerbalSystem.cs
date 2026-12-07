@@ -75,6 +75,8 @@ namespace LmpClient.Systems.KerbalSys
             base.OnEnabled();
             SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, RemoveQueuedKerbals));
             SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, LoadKerbals));
+            // FORK: lmp-cs27 (E1) -- KSP's own respawn check, every 10 s (KSP runs it only at a scene load)
+            SetupRoutine(new RoutineDefinition(10000, RoutineExecution.Update, CheckRespawns));
 
             VesselAssemblyEvent.onVesselValidationBeforAssembly.Add(KerbalEvents.ValidationBeforeAssembly);
             GameEvents.onKerbalLevelUp.Add(KerbalEvents.KerbalLevelUp);
@@ -110,6 +112,25 @@ namespace LmpClient.Systems.KerbalSys
         #endregion
 
         #region Public
+
+        /// <summary>
+        /// FORK: lmp-cs27 (E1) -- KSP's own respawn check (KerbalRoster.CheckRosterRespawn): a Missing kerbal whose
+        /// respawn time has passed comes back now, not at the next scene load; her change to Available is sent as any.
+        /// Also called after a sync (WarpSystem), when time jumps.
+        /// </summary>
+        public void CheckRespawns()
+        {
+            if (!Enabled || !HighLogic.LoadedSceneIsGame || HighLogic.CurrentGame?.CrewRoster == null) return;
+            if (HighLogic.LoadedScene == GameScenes.LOADING || HighLogic.LoadedScene == GameScenes.LOADINGBUFFER) return;
+            try
+            {
+                HighLogic.CurrentGame.CrewRoster.CheckRosterRespawn();
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogError($"[LMP]: Respawn check failed: {e.Message}");
+            }
+        }
 
         /// <summary>
         /// Schedules a single <see cref="Game.Updated"/> call to be made on the next routine tick.
@@ -386,6 +407,9 @@ namespace LmpClient.Systems.KerbalSys
                 return;
             }
 
+            // FORK: lmp-cs27 (E3) -- the receiving side of a status change, in the log
+            if (existingProtoCrew.rosterStatus != newProtoCrew.rosterStatus)
+                LunaLog.Log($"[LMP]: Kerbal {existingProtoCrew.name} from the server: {existingProtoCrew.rosterStatus} -> {newProtoCrew.rosterStatus}");
             SetKerbalStatusWithoutTriggeringEvent(existingProtoCrew, newProtoCrew.rosterStatus);
             LastKnownServerStatus[existingProtoCrew.name] = newProtoCrew.rosterStatus;  // FORK: lmp-cs21 (b)
         }
@@ -429,5 +453,13 @@ namespace LmpClient.Systems.KerbalSys
 //   onVesselTerminated (LMP adds the craft to RemovedVessels), then StartRespawnPeriod for
 //   each crew member, then destroys the craft: (a) found the kerbal still aboard and kept
 //   her status, so no Missing was sent (T19 c, 8801, Testy Pod, 15:29:58.544 PT).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: respawns follow time (time-keeping part E).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (E1) CheckRespawns: KSP's KerbalRoster.CheckRosterRespawn every 10 s and after a
+//   sync, so a kerbal due back comes back then, in whichever game runs it first (T19:
+//   Testy came back 10 min late, at a scene change, and only in the game that lost her).
+//   (E3) A status change received from the server is logged ("Kerbal X from the server:
+//   Missing -> Available"); a developer found no line for Player2's return of Testy.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

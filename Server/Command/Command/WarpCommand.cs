@@ -34,6 +34,8 @@ namespace Server.Command.Command
                     return true;
                 case "ut":
                 {
+                    // FORK: lmp-cs27 (11) -- no warp request while the gate is closed
+                    if ((why = WarpGateSystem.WhyNoWarp()) != null) { why = "Warp refused: " + why; break; }
                     var p = rest.Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
                     if (p.Length == 0 || !double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var ut)) { why = "Usage: /warp ut <UT> [reason]"; break; }
                     why = TimeKeeperSystem.Request(ut, p.Length > 1 ? p[1] : string.Empty);
@@ -41,6 +43,7 @@ namespace Server.Command.Command
                 }
                 default:
                 {
+                    if ((why = WarpGateSystem.WhyNoWarp()) != null) { why = "Warp refused: " + why; break; } // FORK: lmp-cs27 (11)
                     if (!double.TryParse(first.TrimEnd('s'), NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) || seconds <= 0)
                     { why = "Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp"; break; }
                     why = TimeKeeperSystem.Request(TimeKeeperSystem.LatestUt() + seconds, rest);
@@ -65,5 +68,9 @@ namespace Server.Command.Command
 //   need for other schedule tasks like launch windows." Set from the console; kept in
 //   Universe/WarpRequest.txt as a target UT; given in every universe query reply; the time
 //   keeper's AI Bridge (the master by default) warps to it; done once the universe reaches it.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (11) /warp and /warp ut refused while the hold is on or a no-warp window is open.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

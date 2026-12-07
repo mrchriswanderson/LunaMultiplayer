@@ -36,6 +36,8 @@ namespace Server.System
         public static void PushLagging(string reason, bool reminder = false)
         {
             if (!Active || WarpContext.Subspaces.IsEmpty) return;
+            // FORK: lmp-cs27 (7) -- nobody is moved under the incident hold
+            if (HoldSystem.On) return;
             lock (SendLock)
             {
                 var latest = WarpContext.LatestSubspace;
@@ -44,6 +46,8 @@ namespace Server.System
                 {
                     // Not placed yet (just connected: the client moves to the newest itself) or warping (its warp ends in a new subspace).
                     if (client.Subspace < 0) continue;
+                    // FORK: lmp-cs27 (7) -- a player in its own no-warp window is not moved (lmp-cs16 sec. 4.1 rule 5)
+                    if (WarpGateSystem.OwnsWindow(client.PlayerName)) continue;
                     if (client.Subspace == latest.Id) { LastSent.TryRemove(client.PlayerName, out _); continue; }
                     if (!WarpContext.Subspaces.TryGetValue(client.Subspace, out var own)) continue;
                     var behind = latest.Time - own.Time;
@@ -111,5 +115,11 @@ namespace Server.System
 //   and when a client changes subspace; RemindAsync repeats it for clients still
 //   behind. Each order is logged ("Forced sync: ..."). Nothing happens while
 //   MasterPlayerName is empty.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (7) No order under the incident hold; none to a player in its own no-warp window
+//   (lmp-cs16 sec. 4.1 rule 5). Others are still moved: a window forbids warps, not a
+//   sync to the newest time.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

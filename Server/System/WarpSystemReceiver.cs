@@ -67,6 +67,9 @@ namespace Server.System
 
                 MessageQueuer.RelayMessage<WarpSrvMsg>(client, msgData);
 
+                // FORK: lmp-cs27 (8) -- a warp starting (-1) or ending: one warp at a time
+                WarpGateSystem.SubspaceChanged(client, newSubspace);
+
                 if (newSubspace != -1)
                 {
                     client.Subspace = newSubspace;
@@ -98,6 +101,8 @@ namespace Server.System
             {
                 WarpSystemSender.SendAllSubspaces(client);
             }
+            // FORK: lmp-cs27 (8) -- the warp gate's state, at the join
+            WarpGateSystem.SendTo(client);
         }
     }
 }
@@ -112,5 +117,10 @@ namespace Server.System
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
 //   (7) After a new subspace is made, and (8) after a client changes subspace,
 //   ForcedSyncSystem.PushLagging tells every client behind the newest subspace to move.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (8) A warp starting or ending goes to WarpGateSystem (one warp at a time); the gate's
+//   state is sent with the subspaces at a join.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

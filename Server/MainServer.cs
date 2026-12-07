@@ -157,6 +157,8 @@ namespace Server
                 TaskContainer.Add(LongRunTaskFactory.StartNew(() => BackupSystem.PerformBackupsAsync(cancellationToken), cancellationToken));
                 // FORK: lmp-cs16 (9) -- the forced sync's reminders (idle while WarpSettings MasterPlayerName is empty)
                 TaskContainer.Add(LongRunTaskFactory.StartNew(() => ForcedSyncSystem.RemindAsync(cancellationToken), cancellationToken));
+                // FORK: lmp-cs27 (10) -- no-warp windows end at their time
+                TaskContainer.Add(LongRunTaskFactory.StartNew(() => WarpGateSystem.ExpireAsync(cancellationToken), cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenServer.StartReceivingMessagesAsync, cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenMasterServer.RegisterWithMasterServerAsync, cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenMasterServer.CheckNATTypeAsync, cancellationToken));
@@ -302,5 +304,9 @@ namespace Server
 //   the status window, the start lines, the console titles, the master server's page
 //   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
 //   Upstream's 0.30.0 stays the version games and servers compare.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (10) WarpGateSystem.ExpireAsync with the other long-running tasks.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

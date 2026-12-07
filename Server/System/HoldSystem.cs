@@ -49,6 +49,7 @@ namespace Server.System
                 catch (Exception e) { LunaLog.Error("Could not write " + HoldFile + ": " + e.Message); }
             }
             LunaLog.Warning("Incident hold ON: " + _reason);
+            WarpGateSystem.Broadcast(); // FORK: lmp-cs27 (6) -- every game stops warping and holds forced sync
         }
 
         public static void Clear()
@@ -62,6 +63,8 @@ namespace Server.System
                 catch (Exception e) { LunaLog.Error("Could not delete " + HoldFile + ": " + e.Message); }
             }
             LunaLog.Warning("Incident hold OFF");
+            WarpGateSystem.Broadcast(); // FORK: lmp-cs27 (6)
+            ForcedSyncSystem.PushLagging("the incident hold ended"); // FORK: lmp-cs27 (6) -- the games behind catch up
         }
     }
 }
@@ -77,5 +80,11 @@ namespace Server.System
 //   Set from the server's console only (the owner's choice Q1 "a"); kept in
 //   Universe/Hold.txt; given in every universe query reply, which each game's AI Bridge
 //   reads to refuse changing commands (r2 plan A13).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (6) The hold's change is told to every game (WarpGateSystem.Broadcast): under it no
+//   game warps and no forced sync moves anyone (the 2026-12-06 incident: warps from the
+//   game's own keys went on under the hold). When it ends, the games behind catch up.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

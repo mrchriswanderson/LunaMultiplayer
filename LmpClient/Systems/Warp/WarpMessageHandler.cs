@@ -79,6 +79,17 @@ namespace LmpClient.Systems.Warp
                         ForcedSync.Order(data.Subspace, data.ServerTimeDifference, data.Reason);
                     }
                     break;
+                // FORK: lmp-cs27 (15) -- the server's warp gate (the hold, the no-warp windows, the player warping)
+                case WarpMessageType.Gate:
+                    {
+                        var data = (WarpGateMsgData)msgData;
+                        var wasShut = WarpGate.Shut();
+                        WarpGate.Told(data.HoldOn, data.HoldReason, data.WarpingPlayer, data.WindowOwners, data.WindowReasons, data.WindowSecondsLeft);
+                        var shut = WarpGate.Shut();
+                        if (shut != wasShut)
+                            LunaLog.Log(shut == null ? "[LMP]: Warp gate open" : $"[LMP]: Warp gate shut: {shut}");
+                    }
+                    break;
                 default:
                     {
                         LunaLog.LogError($"[LMP]: Unhandled WARP_MESSAGE type: {msgData.WarpMessageType}");
@@ -104,5 +115,9 @@ namespace LmpClient.Systems.Warp
 // 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
 //   (11) ForceSync received: the subspace added if new, the order kept in ForcedSync.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (15) Gate received: kept in WarpGate; a log line when it shuts or opens.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

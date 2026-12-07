@@ -65,6 +65,26 @@ namespace Server.System
                     }
                     w.WriteEndObject();
 
+                    // FORK: lmp-cs27 (13) the warp gate, in every reply: who is warping, the no-warp windows, why no warp may start
+                    w.WriteStartObject("warp_gate");
+                    var noWarp = WarpGateSystem.WhyNoWarp();
+                    w.WriteBoolean("open", noWarp == null && string.IsNullOrEmpty(WarpGateSystem.WarpingPlayer));
+                    if (noWarp != null) w.WriteString("closed_because", noWarp);
+                    w.WriteString("warping", WarpGateSystem.WarpingPlayer);
+                    w.WriteStartArray("windows");
+                    foreach (var win in WarpGateSystem.Current())
+                    {
+                        w.WriteStartObject();
+                        w.WriteString("owner", win.Owner);
+                        w.WriteString("reason", win.Reason ?? string.Empty);
+                        w.WriteString("since", win.Since.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC");
+                        if (win.Open) w.WriteString("until", "open");
+                        else w.WriteString("until", win.Until.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) + " UTC");
+                        w.WriteEndObject();
+                    }
+                    w.WriteEndArray();
+                    w.WriteEndObject();
+
                     if (wanted.Contains("subspaces")) Subspaces(w, serverClock);
                     if (wanted.Contains("players")) Players(w);
                     if (wanted.Contains("vessels")) Vessels(w);
@@ -276,5 +296,10 @@ namespace Server.System
 // 2026-12-06 - lmp-cs26: the time keeper's warp request.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs26-time-keeper.md
 //   (1) "warp_request" {keeper, on, to_ut, reason, since} in every reply, sections or not.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   (13) "warp_gate" {open, closed_because, warping, windows[{owner, reason, since, until}]}
+//   in every reply, for the AI Bridge (ksp_multiplayer status and the keeper's warp).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
