@@ -45,6 +45,7 @@ namespace Server.System
                 LunaLog.Normal($"Client {data.PlayerName} ({data.UniqueIdentifier}) handshake successful, LMP Version: {client.LmpVersion}, KSP Version: {client.KspVersion}, role: {client.Role}"); // FORK: lmp-cs20 (6)
 
                 HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.HandshookSuccessfully, "success");
+                LockSystemSender.MasterJoined(client); // FORK: lmp-cs15 (3) (notes in LockSystemSender.cs)
 
                 var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<PlayerConnectionJoinMsgData>();
                 msgData.PlayerName = client.PlayerName;
