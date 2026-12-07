@@ -41,10 +41,27 @@ namespace LmpClient.Network
                 if (!LastLogged.TryGetValue(family, out var last) || (now - last).TotalSeconds >= 60)
                 {
                     LastLogged[family] = now;
-                    LunaLog.Log($"[LMP]: Spectator: not sent: {family} (a spectator never changes the universe; logged once a minute)");
+                    LunaLog.Log($"[LMP]: Spectator: not sent: {family}{Detail(clientMessage)} (a spectator never changes the universe; logged once a minute)");
                 }
             }
             return true;
+        }
+
+        // FORK: lmp-cs20 (10) -- which scenarios a held-back scenario upload carried (the game's periodic save of its
+        //   career state, sent with no action by the player): N24
+        private static string Detail(IClientMessageBase message)
+        {
+            try
+            {
+                if (message.Data is LmpCommon.Message.Data.Scenario.ScenarioDataMsgData d && d.ScenarioCount > 0)
+                {
+                    var names = new List<string>();
+                    for (var i = 0; i < d.ScenarioCount && i < d.ScenariosData.Length; i++) names.Add(d.ScenariosData[i]?.Module);
+                    return " [" + string.Join(", ", names) + "; the game's periodic upload]";
+                }
+            }
+            catch (Exception) { }
+            return string.Empty;
         }
     }
 }
@@ -60,5 +77,9 @@ namespace LmpClient.Network
 //   SpectatorRole.Active, set by the connect window before connecting, sent in the
 //   handshake; Refuses, the game's one check of what a spectator may not send (the
 //   list in PlayerRoles, shared with the server), logged once a minute per family.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (10): the spectator's "not sent" line names the scenarios of a
+//   held-back scenario upload, the game's periodic save sent with no action by the player
+//   (N24, r3 Test 2 C10: "not sent: Scenario ScenarioDataMsgData" named none).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
