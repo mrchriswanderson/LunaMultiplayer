@@ -32,6 +32,7 @@ namespace Server.Command
             RegisterCommand("hold", new HoldCommand().Execute, "The incident hold: every game's AI Bridge refuses changing commands while it is on. Usage: /hold [reason | off]"); // FORK: lmp-cs25
             RegisterCommand("stay", new StayCommand().Execute, "No-warp windows: nobody warps while one is open. Usage: /stay | /stay <minutes> [reason] | /stay open [reason] | /stay <minutes> for <player> [reason] | /stay off [player|all]"); // FORK: lmp-cs27
             RegisterCommand("warp", new WarpCommand().Execute, "The time keeper's warp request: its AI Bridge (the master by default) warps the universe ahead; the others sync. Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp"); // FORK: lmp-cs26
+            RegisterCommand("master", new MasterCommand().Execute, "Keeps the master (WarpSettings MasterPlayerName) out for a test: its join is refused while held. Usage: /master | /master hold | /master hold off"); // FORK: lmp-cs15 (11)
             RegisterCommand("kick", new KickCommand().Execute, "Kicks a player from the server");
             RegisterCommand("listclients", new ListClientsCommand().Execute, "Lists connected clients");
             RegisterCommand("listlocks", new ListLocksCommand().Execute, "Lists current locks");

@@ -93,6 +93,13 @@ namespace Server.System
         {
             reason = string.Empty;
             var master = WarpSettings.SettingsStore.MasterPlayerName;
+            // FORK: lmp-cs15 (11) -- "/master hold": the master itself kept out for a test (notes in MasterHoldSystem.cs)
+            if (!string.IsNullOrEmpty(master) && playerName == master && MasterHoldSystem.On)
+            {
+                reason = "the master is held off by the server console (/master hold off lets it in)";
+                HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.ServerFull, reason);
+                return false;
+            }
             if (string.IsNullOrEmpty(master) || !WarpSettings.SettingsStore.RefuseJoinWithoutMaster || playerName == master)
                 return true;
             if (ClientRetriever.GetAuthenticatedClients().Any(c => c.PlayerName == master))
