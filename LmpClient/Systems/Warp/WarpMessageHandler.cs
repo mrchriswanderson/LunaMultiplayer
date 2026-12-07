@@ -86,8 +86,9 @@ namespace LmpClient.Systems.Warp
                         var wasShut = WarpGate.Shut();
                         WarpGate.Told(data.HoldOn, data.HoldReason, data.WarpingPlayer, data.WindowOwners, data.WindowReasons, data.WindowSecondsLeft);
                         var shut = WarpGate.Shut();
-                        if (shut != wasShut)
-                            LunaLog.Log(shut == null ? "[LMP]: Warp gate open" : $"[LMP]: Warp gate shut: {shut}");
+                        // (opening is logged by WarpSystem.EnforceWarpGate, which sees both the server's update and a window's end)
+                        if (shut != null && shut != wasShut)
+                            LunaLog.Log($"[LMP]: Warp gate shut: {shut}");
                     }
                     break;
                 default:

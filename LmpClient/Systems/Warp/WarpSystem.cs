@@ -222,8 +222,16 @@ namespace LmpClient.Systems.Warp
         private string _gateToldWhy = string.Empty;
         private DateTime _gateToldAt;
 
+        private bool _gateWasShut;
+
         private void EnforceWarpGate()
         {
+            // FORK: lmp-cs27 (20) -- a window that runs out by this game's clock opens the gate here, before the server's
+            // update arrives (which then changes nothing): log it, as for a gate opened by the server
+            var shutNow = WarpGate.Shut() != null;
+            if (_gateWasShut && !shutNow) LunaLog.Log("[LMP]: Warp gate open");
+            _gateWasShut = shutNow;
+
             if (TimeWarp.fetch == null || TimeWarp.CurrentRateIndex == 0) return;
             var why = WarpGate.Shut();
             if (why == null)
@@ -506,5 +514,8 @@ namespace LmpClient.Systems.Warp
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
 // 2026-12-06 - lmp-cs27 (E1): KerbalSystem.CheckRespawns after a sync, when time jumps.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27 (20): "Warp gate open" logged when a window runs out by this game's
+//   clock (8801: no line at a window's expiry, only at /stay off).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

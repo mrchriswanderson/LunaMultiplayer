@@ -23,6 +23,17 @@ namespace Server.System
                 // forward advancement of the server clock to the player who created this subspace.
                 var previousLatestSubspaceTime = WarpContext.LatestSubspace.Time;
 
+                // FORK: lmp-cs27 (19) -- the server's own guard: a warp made while the hold is on or a no-warp window is open
+                // (a client that refused nothing: an old build, a key path not caught) gains no time: its subspace is held to
+                // the newest time
+                var shut = WarpGateSystem.WhyNoWarp();
+                if (shut != null && message.ServerTimeDifference > previousLatestSubspaceTime)
+                {
+                    LunaLog.Warning($"Warp gate: {client.PlayerName} warped while {shut}: its new subspace is held to the newest time " +
+                                    $"({(message.ServerTimeDifference - previousLatestSubspaceTime):F1} s refused)");
+                    message.ServerTimeDifference = previousLatestSubspaceTime;
+                }
+
                 //Create Subspace
                 WarpContext.Subspaces.TryAdd(WarpContext.NextSubspaceId, new Subspace(WarpContext.NextSubspaceId, message.ServerTimeDifference, client.PlayerName));
 
@@ -122,5 +133,9 @@ namespace Server.System
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
 //   (8) A warp starting or ending goes to WarpGateSystem (one warp at a time); the gate's
 //   state is sent with the subspaces at a join.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27 (19): a new subspace made while the gate is shut (the hold or a window)
+//   is held to the newest time, so a warp the client did not refuse gains nothing (the
+//   server's own guard; G3 on 8801 showed a client path that skipped the refusal).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
