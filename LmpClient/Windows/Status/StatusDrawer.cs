@@ -83,8 +83,30 @@ namespace LmpClient.Windows.Status
 
         #region Subspace drawing 
 
+        // FORK: lmp-cs27 (21) -- what the list draws is decided in the Layout pass and kept for the Repaint pass
+        //   (a Sync button or a player row that came or went between them threw ArgumentException in IMGUI)
+        private static bool[] _showSync = new bool[0];
+        private static readonly System.Collections.Generic.List<PlayerStatus>[] NoRows = new System.Collections.Generic.List<PlayerStatus>[0];
+        private static System.Collections.Generic.List<PlayerStatus>[] _rows = NoRows;
+
         private static void DrawSubspaces()
         {
+            if (Event.current.type == EventType.Layout || _showSync.Length != SubspaceDisplay.Count)
+            {
+                _showSync = new bool[SubspaceDisplay.Count];
+                _rows = new System.Collections.Generic.List<PlayerStatus>[SubspaceDisplay.Count];
+                for (var i = 0; i < SubspaceDisplay.Count; i++)
+                {
+                    _showSync[i] = SubspaceDisplay[i].SubspaceId != -1 && NotWarpingAndIsFutureSubspace(SubspaceDisplay[i].SubspaceId);
+                    _rows[i] = new System.Collections.Generic.List<PlayerStatus>();
+                    for (var j = 0; j < SubspaceDisplay[i].Players.Count; j++)
+                    {
+                        var status = StatusSystem.Singleton.GetPlayerStatus(SubspaceDisplay[i].Players[j]);
+                        if (status != null) _rows[i].Add(status);
+                    }
+                }
+            }
+
             _scrollPosition =
                 GUILayout.BeginScrollView(_scrollPosition, _subspaceListStyle, GUILayout.ExpandHeight(true));
 
@@ -102,15 +124,15 @@ namespace LmpClient.Windows.Status
                 {
                     GUILayout.Label(StatusTexts.GetTimeLabel(SubspaceDisplay[i]));
                     GUILayout.FlexibleSpace();
-                    if (NotWarpingAndIsFutureSubspace(SubspaceDisplay[i].SubspaceId) && GUILayout.Button(SyncIcon))
+                    if (_showSync[i] && GUILayout.Button(SyncIcon))
                         WarpSystem.Singleton.SyncToSubspace(SubspaceDisplay[i].SubspaceId);
                 }
 
                 GUILayout.EndHorizontal();
 
-                for (var j = 0; j < SubspaceDisplay[i].Players.Count; j++)
+                for (var j = 0; j < _rows[i].Count; j++)
                 {
-                    DrawPlayerEntry(StatusSystem.Singleton.GetPlayerStatus(SubspaceDisplay[i].Players[j]));
+                    DrawPlayerEntry(_rows[i][j]);
                 }
 
                 GUILayout.EndVertical();
@@ -243,5 +265,14 @@ namespace LmpClient.Windows.Status
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
 //   A server line above the player list: the server's name in bold, then its
 //   address, its build and this game's build, small and grey.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
+// 2026-12-06 - lmp-cs27 (21): the status window's subspace list no longer throws
+//   ArgumentException while subspaces churn (8801, during warps and forced syncs).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Unity draws a window twice per event pair (Layout, then Repaint) and the two must
+//   make the same controls. The Sync button's condition reads live warp state, and a
+//   player's status can vanish, between the two; both are now decided in the Layout
+//   pass and kept for Repaint.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
