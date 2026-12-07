@@ -3,6 +3,7 @@ using KSP.UI.Screens;
 using LmpClient.Base;
 using LmpClient.Events;
 using LmpClient.Systems.VesselProtoSys;
+using LmpClient.Systems.VesselRemoveSys;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -161,9 +162,13 @@ namespace LmpClient.Systems.KerbalSys
 
             try
             {
+                // FORK: lmp-cs21 (a3) -- a craft being terminated or recovered is not a known craft: KSP's
+                // tracking station marks its crew lost before it destroys the craft, after LMP has put the craft
+                // on its removed list (T19 c, 8801, 2026-12-06 3:29 PM: Testy kept Available, not Missing)
+                var removed = VesselRemoveSystem.Singleton.RemovedVessels;
                 foreach (var vessel in FlightGlobals.Vessels)
                 {
-                    if (vessel == null) continue;
+                    if (vessel == null || removed.ContainsKey(vessel.id)) continue;
                     foreach (var crew in vessel.GetVesselCrew())
                     {
                         if (crew != null && crew.name == kerbalName)
@@ -177,7 +182,7 @@ namespace LmpClient.Systems.KerbalSys
                 var needle = "crew = " + kerbalName;
                 foreach (var queue in VesselProtoSystem.Singleton.VesselProtos.Values)
                 {
-                    if (queue == null || !queue.TryPeek(out var proto) || proto?.RawData == null) continue;
+                    if (queue == null || !queue.TryPeek(out var proto) || proto?.RawData == null || removed.ContainsKey(proto.VesselId)) continue;
                     var text = Encoding.UTF8.GetString(proto.RawData, 0, Math.Min(proto.NumBytes, proto.RawData.Length));
                     foreach (var line in text.Split('\n'))
                     {
@@ -418,5 +423,11 @@ namespace LmpClient.Systems.KerbalSys
 //   KSP Co-op, 2026-12-06 09:07). Here: (a) IsAboardKnownVessel, used by KerbalEvents; (b) the
 //   status the server last had per kerbal (LastKnownServerStatus); (d) each received kerbal
 //   carries its arrival time and does not overwrite a status this game sent later (LastSent).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs21 (a3): IsAboardKnownVessel skips craft on VesselRemoveSystem's
+//   removed list. A tracking-station terminate (SpaceTracking.OnVesselDeleteConfirm) fires
+//   onVesselTerminated (LMP adds the craft to RemovedVessels), then StartRespawnPeriod for
+//   each crew member, then destroys the craft: (a) found the kerbal still aboard and kept
+//   her status, so no Missing was sent (T19 c, 8801, Testy Pod, 15:29:58.544 PT).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
