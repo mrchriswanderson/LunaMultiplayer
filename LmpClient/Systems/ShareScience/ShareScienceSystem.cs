@@ -1,4 +1,5 @@
-﻿using LmpClient.Events;
+﻿using System;
+using LmpClient.Events;
 using LmpClient.Systems.ShareProgress;
 using LmpCommon.Enums;
 
@@ -58,6 +59,9 @@ namespace LmpClient.Systems.ShareScience
         public override void RestoreState()
         {
             base.RestoreState();
+            // FORK: lmp-cs15 (10) -- say when a received change's local effect is put back
+            if (Math.Abs(ResearchAndDevelopment.Instance.Science - _lastScience) > 1e-6)
+                LunaLog.Log($"Science put back to {_lastScience} (was {ResearchAndDevelopment.Instance.Science}) after changes LMP did not share (a received contract change, a revert)");
             ResearchAndDevelopment.Instance.SetScience(_lastScience, TransactionReasons.None);
         }
 
@@ -79,6 +83,11 @@ namespace LmpClient.Systems.ShareScience
 //   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (6): LastKnownScience, the base of the next science change (P3).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (10): a log line when the science put back after a received
+//   contract change differs from the game's (finding N17, r3's C4 on 8802: the master's
+//   game paid a received contract's advance locally and LMP set it back with no line).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

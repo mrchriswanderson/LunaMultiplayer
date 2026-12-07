@@ -1,4 +1,5 @@
-﻿using LmpClient.Events;
+﻿using System;
+using LmpClient.Events;
 using LmpClient.Systems.ShareProgress;
 using LmpCommon.Enums;
 
@@ -59,6 +60,9 @@ namespace LmpClient.Systems.ShareReputation
         public override void RestoreState()
         {
             base.RestoreState();
+            // FORK: lmp-cs15 (10) -- say when a received change's local effect is put back
+            if (Math.Abs(Reputation.Instance.reputation - _lastReputation) > 1e-6)
+                LunaLog.Log($"Reputation put back to {_lastReputation} (was {Reputation.Instance.reputation}) after changes LMP did not share (a received contract change, a revert)");
             Reputation.Instance.SetReputation(_lastReputation, TransactionReasons.None);
         }
 
@@ -80,6 +84,11 @@ namespace LmpClient.Systems.ShareReputation
 //   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (6): LastKnownReputation, the base of the next reputation change (P3).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (10): a log line when the reputation put back after a received
+//   contract change differs from the game's (finding N17, r3's C4 on 8802: the master's
+//   game paid a received contract's advance locally and LMP set it back with no line).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

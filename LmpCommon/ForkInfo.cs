@@ -17,7 +17,7 @@ namespace LmpCommon
 
         // FORK: lmp-cs19 (1) -- the fork's release, "r1", "r2" ...: shown as "0.30.0r1" (upstream's number stays the protocol version)
         /// <summary>The fork's release (CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md). Bump it with each release, tag the commit with it.</summary>
-        public const string Release = "r2-pre";
+        public const string Release = "r3-pre"; // FORK: lmp-cs15 (9)
 
         /// <summary>Upstream's version with the fork's release: "0.30.0r1". For people and logs only; games and servers still compare LmpVersioning.</summary>
         public static string Version => LmpVersioning.CurrentVersion.ToString(3) + Release;
@@ -93,5 +93,8 @@ namespace LmpCommon
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (3): ChangeSet lmp-cs26+lmp-cs27+lmp-cs15+lmp-cs20 (the spectator role, merged into r3).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (9): Release "r3-pre" (r3's builds said "r2-pre": finding N16 at the r3 install).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
