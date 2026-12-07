@@ -37,6 +37,12 @@ namespace Server.Settings.Definition
         [XmlComment(Value = "Maximum amount of players that can join the server.")]
         public int MaxPlayers { get; set; } = 20;
 
+        // FORK: lmp-cs20 (5) -- whether a game may join as a spectator ("Join as spectator" in the connect window)
+        [XmlComment(Value = "Allow players to join as spectators (the connect window's \"Join as spectator\"): a spectator watches any craft " +
+                            "and never changes the universe (no craft, locks, warps, scenarios, kerbals or career changes). " +
+                            "False: a spectator's join is refused with that reason")]
+        public bool AllowSpectators { get; set; } = true;
+
         [XmlComment(Value = "Maximum length of a username.")]
         public int MaxUsernameLength { get; set; } = 15;
 
@@ -122,5 +128,10 @@ namespace Server.Settings.Definition
 //   by DekesslerCommand at each sweep. The server writes them into GeneralSettings.xml
 //   at its next start, as it does every new setting (SettingsBase.Load saves the
 //   file).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (5): AllowSpectators (default true).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   False: a spectator's handshake is refused with a reason (HandshakeSystemValidator).
+//   Written into GeneralSettings.xml at the server's next start, as every new setting.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

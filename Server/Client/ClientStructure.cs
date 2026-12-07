@@ -24,6 +24,10 @@ namespace Server.Client
 
         public bool Authenticated { get; set; }
 
+        // FORK: lmp-cs20 (4) -- the player's role from the handshake (PlayerRoles); empty for an older game (a full player)
+        public string Role { get; set; } = string.Empty;
+        public bool IsSpectator => PlayerRoles.IsSpectator(Role);
+
         public long BytesReceived { get; set; }
         public long BytesSent { get; set; }
         public NetConnection Connection { get; }
@@ -101,3 +105,16 @@ namespace Server.Client
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (4): the player's role on the server.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Role (from the handshake request; "full" or "spectator") and IsSpectator, read by
+//   the handshake, the message receiver's spectator check and the player status.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

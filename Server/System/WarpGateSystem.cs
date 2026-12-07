@@ -130,6 +130,13 @@ namespace Server.System
         public static void FromChat(ClientStructure client, string text)
         {
             var args = text.Length > 5 ? text.Substring(5).Trim() : string.Empty;
+            // FORK: lmp-cs20 (18) -- a spectator may list the no-warp windows but not open or end one (it would stop
+            // the others' warps: a change to the shared universe)
+            if (client.IsSpectator && args.Length > 0)
+            {
+                Tell(client, "A spectator cannot open or end a no-warp window (/stay alone lists them)");
+                return;
+            }
             var reply = Command(client.PlayerName, args, false);
             if (reply != null) Tell(client, reply);
         }
@@ -337,5 +344,10 @@ namespace Server.System
 //   a window shut it (G2 on 8801: Player2's warp ended in a new subspace the second the
 //   hold went on) keeps the time it covered; clamping it would leave that game's clock
 //   ahead of its own subspace.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (18): a spectator's /stay only lists.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   A spectator's "/stay <minutes>", "/stay open" or "/stay off" in the chat is refused
+//   with a line to it: a no-warp window stops the others' warps.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

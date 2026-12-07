@@ -1,4 +1,5 @@
-﻿using LmpCommon.Enums;
+﻿using LmpCommon;
+using LmpCommon.Enums;
 using Server.Client;
 using Server.Command.Command;
 using Server.Settings.Structures;
@@ -102,6 +103,18 @@ namespace Server.System
             return false;
         }
 
+        // FORK: lmp-cs20 (6) -- GeneralSettings AllowSpectators false: a spectator's join refused, with the reason
+        private bool CheckSpectatorAllowed(ClientStructure client, string role, out string reason)
+        {
+            reason = string.Empty;
+            if (!PlayerRoles.IsSpectator(role) || GeneralSettings.SettingsStore.AllowSpectators)
+                return true;
+            reason = "this server does not allow spectators (AllowSpectators is off); join as a player";
+            // (ServerFull, as lmp-cs15's refusal: a code every client build knows; the client shows the reason)
+            HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.ServerFull, reason);
+            return false;
+        }
+
         private bool CheckPlayerIsAlreadyConnected(ClientStructure client, string playerName, out string reason)
         {
             reason = string.Empty;
@@ -145,5 +158,11 @@ namespace Server.System
 //   connected: "the master is not online; try again shortly" (Chris, D10 and D14). The
 //   master verifies every career change (D11), so a game joined without it would play
 //   unverified. A player already on when the master drops stays on.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (6): CheckSpectatorAllowed.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   With GeneralSettings AllowSpectators false, a spectator's join is refused:
+//   "this server does not allow spectators ..." (reply ServerFull, as lmp-cs15's
+//   refusal: every client build shows the reason).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
