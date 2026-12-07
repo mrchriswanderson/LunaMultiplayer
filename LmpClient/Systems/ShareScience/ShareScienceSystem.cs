@@ -6,6 +6,9 @@ namespace LmpClient.Systems.ShareScience
 {
     public class ShareScienceSystem : ShareProgressBaseSystem<ShareScienceSystem, ShareScienceMessageSender, ShareScienceMessageHandler>
     {
+        // FORK: lmp-cs15 (6) -- the last science this game knew (P3)
+        public float? LastKnownScience { get; set; }
+
         public override string SystemName { get; } = nameof(ShareScienceSystem);
 
         private ShareScienceEvents ShareScienceEvents { get; } = new ShareScienceEvents();
@@ -33,6 +36,7 @@ namespace LmpClient.Systems.ShareScience
         protected override void OnDisabled()
         {
             base.OnDisabled();
+            LastKnownScience = null; // FORK: lmp-cs15 (6)
 
             //Always try to remove the event, as when we disconnect from a server the server settings will get the default values
             GameEvents.OnScienceChanged.Remove(ShareScienceEvents.ScienceChanged);
@@ -67,3 +71,14 @@ namespace LmpClient.Systems.ShareScience
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (6): LastKnownScience, the base of the next science change (P3).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

@@ -15,13 +15,25 @@ namespace LmpClient.Systems.ShareReputation
         }
 
 
-        public void SendReputationMsg(float reputation, string reason)
+        public void SendReputationMsg(float reputation, string reason, double change = double.NaN) // FORK: lmp-cs15 (6)
         {
             var msgData = NetworkMain.CliMsgFactory.CreateNewMessageData<ShareProgressReputationMsgData>();
             msgData.Reputation = reputation;
             msgData.Reason = reason;
+            msgData.Change = change; // FORK: lmp-cs15 (6)
 
             SendMessage(msgData);
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (6): the change sent with the reputation (P3).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
