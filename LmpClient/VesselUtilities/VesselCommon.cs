@@ -36,7 +36,8 @@ namespace LmpClient.VesselUtilities
         private static bool _isSpectating;
         public static bool IsSpectating
         {
-            get => HighLogic.LoadedScene == GameScenes.FLIGHT && FlightGlobals.ActiveVessel != null && _isSpectating;
+            // FORK: lmp-cs20 (14) -- a spectator's game spectates every craft it is in, whoever controls it (or nobody)
+            get => HighLogic.LoadedScene == GameScenes.FLIGHT && FlightGlobals.ActiveVessel != null && (_isSpectating || SpectatorRole.Active);
             set => _isSpectating = value;
         }
 
@@ -149,3 +150,16 @@ namespace LmpClient.VesselUtilities
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (14): a spectator spectates every craft.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   IsSpectating holds in flight for a spectator's game, whoever controls the craft or
+//   nobody, so every upstream "not while spectating" guard applies to it.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

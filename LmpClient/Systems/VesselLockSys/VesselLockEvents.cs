@@ -1,4 +1,5 @@
 ﻿using LmpClient.Base;
+using LmpClient.Network;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.VesselUtilities;
@@ -25,6 +26,13 @@ namespace LmpClient.Systems.VesselLockSys
 
             //Release all vessel CONTROL locks as we are switching to a NEW vessel.
             LockSystem.Singleton.ReleasePlayerLocks(LockType.Control);
+
+            // FORK: lmp-cs20 (14) -- a spectator watches every craft it switches to (controls locked, no lock taken)
+            if (SpectatorRole.Active)
+            {
+                System.StartSpectating(vessel.id);
+                return;
+            }
 
             if (LockSystem.LockQuery.ControlLockExists(vessel.id) && !LockSystem.LockQuery.ControlLockBelongsToPlayer(vessel.id, SettingsSystem.CurrentSettings.PlayerName))
             {
@@ -229,3 +237,15 @@ namespace LmpClient.Systems.VesselLockSys
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (14): a spectator watches every craft it switches to.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   OnVesselChange starts spectating (controls locked, no lock asked) for a spectator.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

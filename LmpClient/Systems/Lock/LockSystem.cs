@@ -44,6 +44,12 @@ namespace LmpClient.Systems.Lock
         /// <param name="immediate">Acquire the lock immediately without waiting confirmation from the server</param>
         private void AcquireLock(LockDefinition lockDefinition, bool force = false, bool immediate = false)
         {
+            // FORK: lmp-cs20 (13) -- a spectator takes no lock but the Spectator lock: no Control, Update, UnloadedUpdate,
+            // Kerbal, Contract or AsteroidComet lock, neither asked of the server nor taken here ahead of it (force and
+            // immediate); every acquire passes here, so this is the one check for locks (NetworkSender would drop the
+            // request too, but not the local lock)
+            if (SpectatorRole.Active && lockDefinition.Type != LockType.Spectator) return;
+
             var msgData = NetworkMain.CliMsgFactory.CreateNewMessageData<LockAcquireMsgData>();
             msgData.Lock = lockDefinition;
             msgData.Force = force;
@@ -315,3 +321,16 @@ namespace LmpClient.Systems.Lock
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (13): a spectator takes no lock but the Spectator lock.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   AcquireLock, which every acquire passes, returns for any other type: nothing is
+//   asked of the server and nothing is taken locally ahead of it (force, immediate).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

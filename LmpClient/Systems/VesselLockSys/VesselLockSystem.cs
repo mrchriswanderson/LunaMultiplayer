@@ -1,6 +1,7 @@
 ﻿using LmpClient.Base;
 using LmpClient.Events;
 using LmpClient.Localization;
+using LmpClient.Network;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.VesselUtilities;
@@ -28,7 +29,11 @@ namespace LmpClient.Systems.VesselLockSys
 
         private VesselLockEvents VesselLockEvents { get; } = new VesselLockEvents();
 
-        private string SpectatingMessage => VesselCommon.IsSpectating ? LocalizationContainer.ScreenText.Spectating + $" {GetVesselOwner}." : "";
+        private string SpectatingMessage => VesselCommon.IsSpectating ? SpectatorRoleMessage ?? LocalizationContainer.ScreenText.Spectating + $" {GetVesselOwner}." : "";
+
+        // FORK: lmp-cs20 (14) -- a spectator's own line: who flies the craft, or that nobody does
+        private string SpectatorRoleMessage => !SpectatorRole.Active ? null
+            : string.IsNullOrEmpty(GetVesselOwner) ? "Spectator: watching (nobody flies this craft)" : $"Spectator: watching {GetVesselOwner}";
 
         #endregion
 
@@ -108,6 +113,10 @@ namespace LmpClient.Systems.VesselLockSys
 
         public void StopSpectating()
         {
+            // FORK: lmp-cs20 (14) -- a spectator never stops spectating in flight (a released control lock, a switch);
+            // out of flight (a scene change) the controls are unlocked as for anyone
+            if (SpectatorRole.Active && HighLogic.LoadedScene == GameScenes.FLIGHT) return;
+
             VesselCommon.IsSpectating = false;
 
             //Unlock all vessel controls
@@ -135,3 +144,16 @@ namespace LmpClient.Systems.VesselLockSys
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (14): a spectator never stops spectating in flight.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   StopSpectating returns in flight for a spectator (a released control lock, a
+//   switch); its on-screen line says who flies the craft, or that nobody does.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

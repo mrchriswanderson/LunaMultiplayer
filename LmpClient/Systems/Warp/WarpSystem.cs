@@ -2,6 +2,7 @@
 using LmpClient.Base;
 using LmpClient.Events;
 using LmpClient.Localization;
+using LmpClient.Network;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.Systems.TimeSync;
@@ -233,7 +234,7 @@ namespace LmpClient.Systems.Warp
             _gateWasShut = shutNow;
 
             if (TimeWarp.fetch == null || TimeWarp.CurrentRateIndex == 0) return;
-            var why = WarpGate.Shut();
+            var why = SpectatorRole.Active ? SpectatorNoWarp : WarpGate.Shut(); // FORK: lmp-cs20 (15) -- a warp under way stops
             if (why == null)
             {
                 var warping = WarpGate.WarpingPlayer;
@@ -249,11 +250,16 @@ namespace LmpClient.Systems.Warp
         /// <summary>For the SetRate patch: may a warp start now? Tells the player why not.</summary>
         public bool GateAllowsWarp()
         {
-            var why = WarpGate.WhyNoWarp();
+            // FORK: lmp-cs20 (15) -- a spectator never warps on its own (the SetRate patch and the game's warp keys
+            // both ask here, before the game is marked as warping); it follows the newest time by the forced sync
+            var why = SpectatorRole.Active ? SpectatorNoWarp : WarpGate.WhyNoWarp();
             if (why == null) return true;
             TellGate("No warp: " + why);
             return false;
         }
+
+        // FORK: lmp-cs20 (15)
+        private const string SpectatorNoWarp = "you joined as a spectator: you follow the newest time";
 
         private void TellGate(string text)
         {
@@ -517,5 +523,11 @@ namespace LmpClient.Systems.Warp
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27 (20): "Warp gate open" logged when a window runs out by this game's
 //   clock (8801: no line at a window's expiry, only at /stay off).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (15): a spectator never warps on its own.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   GateAllowsWarp (the SetRate patch, the game's warp keys) refuses with "No warp: you
+//   joined as a spectator: you follow the newest time"; EnforceWarpGate stops a warp
+//   under way. The forced sync (lmp-cs16) moves it to the newest time.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

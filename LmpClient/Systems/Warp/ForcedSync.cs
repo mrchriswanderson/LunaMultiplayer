@@ -1,4 +1,5 @@
-﻿using LmpClient.VesselUtilities;
+﻿using LmpClient.Network;
+using LmpClient.VesselUtilities;
 using System;
 using System.Collections.Generic;
 
@@ -84,6 +85,8 @@ namespace LmpClient.Systems.Warp
             if (!FlightGlobals.ready) return "the flight is still loading";
             var v = FlightGlobals.ActiveVessel;
             if (v == null) return "the flight is still loading";
+            // FORK: lmp-cs20 (16) -- a spectator's game flies nothing and sends nothing: moving it forward hurts no flight
+            if (SpectatorRole.Active) return null;
             if (VesselCommon.IsSpectating) return "watching another player's craft";
             if (v.isEVA && !v.LandedOrSplashed) return "a kerbal on EVA off the ground";
 
@@ -150,5 +153,10 @@ namespace LmpClient.Systems.Warp
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs16: not while a scene loads (Launch pressed in the editor, a
 //   flight ending) or before the flight is ready (cs41's table of what happens where).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (16): the forced sync moves a spectator at any moment.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   UnsafeReason returns null for a spectator once the flight is loaded (other mods'
+//   vetoes and a scene change still wait it): it flies nothing and sends nothing.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

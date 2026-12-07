@@ -58,6 +58,13 @@ namespace LmpClient.Network
         /// </summary>
         public static void QueueOutgoingMessage(IMessageBase message)
         {
+            // FORK: lmp-cs20 (10) -- the game's one check for spectators: every message to the server passes here, so a
+            // spectator's game drops what would change the universe (PlayerRoles' list) whichever system made it
+            if (SpectatorRole.Refuses(message))
+            {
+                message.Recycle();
+                return;
+            }
             OutgoingMessages.Enqueue(message);
         }
 
@@ -145,5 +152,10 @@ namespace LmpClient.Network
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
 //   With CustomMasterServer set (upstream's setting in settings.xml), the private mode
 //   is turned on before the first request to it (MasterServerRetriever.UseOwn).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (10): the game's one check for spectators.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   QueueOutgoingMessage drops (and recycles) what SpectatorRole.Refuses names (the list
+//   in PlayerRoles, shared with the server): every message to the server passes here.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

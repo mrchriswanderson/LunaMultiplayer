@@ -563,6 +563,7 @@
     <Compile Include="Network\NetworkConnection.cs" />
     <Compile Include="Network\ConnectedServer.cs" />
     <Compile Include="Network\NetworkSender.cs" />
+    <Compile Include="Network\SpectatorRole.cs" />
     <Compile Include="Systems\Network\NetworkSystem.cs" />
     <Compile Include="Systems\PlayerColorSys\PlayerColorSystem.cs" />
     <Compile Include="Systems\Status\StatusSystem.cs" />

@@ -340,8 +340,12 @@ namespace LmpClient.Windows.ServerList
 
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(LocalizationContainer.ServerListWindowText.Connect))
+            // FORK: lmp-cs20 (12) -- "Join as spectator" beside Connect here too
+            var connect = GUILayout.Button(LocalizationContainer.ServerListWindowText.Connect);
+            var spectate = GUILayout.Button("Join as spectator");
+            if (connect || spectate)
             {
+                SpectatorRole.Active = spectate;
                 NetworkServerList.IntroduceToServer(_selectedServerId);
                 _selectedServerId = 0;
                 Display = false;
@@ -355,3 +359,15 @@ namespace LmpClient.Windows.ServerList
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (12): "Join as spectator" beside Connect in the server details.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   As in the connect window: the role set before the introduction to the server.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

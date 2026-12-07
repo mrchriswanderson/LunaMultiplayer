@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using System.Text;
 using LmpClient.Base;
+using LmpClient.Network;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SafetyBubble;
 using LmpClient.Systems.SettingsSys;
@@ -87,6 +88,8 @@ namespace LmpClient.Systems.Status
             {
                 MyPlayerStatus.VesselText = GetVesselText();
                 MyPlayerStatus.StatusText = GetStatusText();
+                // FORK: lmp-cs20 (17) -- "Spectator - ..." in this game's own status (the server marks it for the others too)
+                if (SpectatorRole.Active) MyPlayerStatus.StatusText = PlayerRoles.SpectatorStatus(MyPlayerStatus.StatusText);
 
                 if (StatusIsDifferent)
                 {
@@ -180,3 +183,15 @@ namespace LmpClient.Systems.Status
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (17): "Spectator - " in this game's own status.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   The server marks it for the other games too (PlayerStatusMsgReader).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
