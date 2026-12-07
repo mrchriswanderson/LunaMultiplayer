@@ -1,4 +1,4 @@
-using LmpCommon.Message.Data.Chat;
+﻿using LmpCommon.Message.Data.Chat;
 using LmpCommon.Message.Data.Warp;
 using LmpCommon.Message.Server;
 using Server.Client;
@@ -42,6 +42,8 @@ namespace Server.System
         private static readonly List<Window> Windows = new List<Window>();
         private static bool _loaded;
         private static string _warping = string.Empty;
+        // FORK: lmp-cs27 (23) -- players whose warp began while the gate was shut (the hold or a window)
+        private static readonly HashSet<string> BeganShut = new HashSet<string>();
 
         /// <summary>The gate is told to the games only where forced sync is on: every game there runs this fork's client.</summary>
         public static bool Active => ForcedSyncSystem.Active;
@@ -65,6 +67,10 @@ namespace Server.System
         }
 
         public static bool OwnsWindow(string player) => Current().Any(w => w.Owner == player);
+
+        /// <summary>This player's warp under way began while the gate was shut (a client that refused nothing). A warp begun
+        /// while the gate was open and stopped when it shut keeps the time it covered.</summary>
+        public static bool WarpBeganWhileShut(string player) { lock (Gate) return BeganShut.Contains(player); }
 
         public static string Describe(Window w) =>
             "no-warp window by " + w.Owner + (string.IsNullOrEmpty(w.Reason) ? string.Empty : " (" + w.Reason + ")") +
@@ -168,10 +174,12 @@ namespace Server.System
         public static void SubspaceChanged(ClientStructure client, int newSubspace)
         {
             var changed = false;
+            var shut = newSubspace < 0 ? WhyNoWarp() : null;
             lock (Gate)
             {
                 if (newSubspace < 0)
                 {
+                    if (shut != null) BeganShut.Add(client.PlayerName); else BeganShut.Remove(client.PlayerName);
                     if (string.IsNullOrEmpty(_warping)) { _warping = client.PlayerName; changed = true; }
                 }
                 else if (_warping == client.PlayerName)
@@ -193,6 +201,7 @@ namespace Server.System
             lock (Gate)
             {
                 if (_warping == playerName) { _warping = string.Empty; changed = true; }
+                BeganShut.Remove(playerName);
             }
             if (changed) Broadcast();
         }
@@ -322,5 +331,11 @@ namespace Server.System
 //   /stay in LMP's chat (the asker's) or the console (any player's, or "all" to end);
 //   kept in Universe/Windows.txt; announced in every game's chat and the log. One warp at a
 //   time: the first player to warp holds the gate until its warp ends or it disconnects.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27 (23): the server's guard (19) holds back only a warp that began
+//   while the gate was shut. A warp begun with the gate open and stopped when the hold or
+//   a window shut it (G2 on 8801: Player2's warp ended in a new subspace the second the
+//   hold went on) keeps the time it covered; clamping it would leave that game's clock
+//   ahead of its own subspace.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

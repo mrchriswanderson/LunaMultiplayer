@@ -48,6 +48,9 @@ namespace Server.System
                     if (client.Subspace < 0) continue;
                     // FORK: lmp-cs27 (7) -- a player in its own no-warp window is not moved (lmp-cs16 sec. 4.1 rule 5)
                     if (WarpGateSystem.OwnsWindow(client.PlayerName)) continue;
+                    // FORK: lmp-cs27 (22) -- the player warping, or the one that made the newest subspace, is not told to move
+                    //   (client.Subspace keeps its old subspace while it warps, so the "< 0" test above never sees a warp)
+                    if (client.PlayerName == WarpGateSystem.WarpingPlayer || client.PlayerName == latest.Creator) continue;
                     if (client.Subspace == latest.Id) { LastSent.TryRemove(client.PlayerName, out _); continue; }
                     if (!WarpContext.Subspaces.TryGetValue(client.Subspace, out var own)) continue;
                     var behind = latest.Time - own.Time;
@@ -121,5 +124,12 @@ namespace Server.System
 //   (7) No order under the incident hold; none to a player in its own no-warp window
 //   (lmp-cs16 sec. 4.1 rule 5). Others are still moved: a window forbids warps, not a
 //   sync to the newest time.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27 (22): the player warping, or the creator of the newest subspace,
+//   is no longer sent a forced-sync order (8801: "Player2 told to move from subspace 116
+//   to 117" for Player2's own subspace). The server keeps a client's last subspace while
+//   it warps (it stores only subspaces >= 0), so the test for a warping client never
+//   matched; the gate's warping player and the subspace's creator are skipped instead.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

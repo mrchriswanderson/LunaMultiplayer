@@ -27,9 +27,9 @@ namespace Server.System
                 // (a client that refused nothing: an old build, a key path not caught) gains no time: its subspace is held to
                 // the newest time
                 var shut = WarpGateSystem.WhyNoWarp();
-                if (shut != null && message.ServerTimeDifference > previousLatestSubspaceTime)
+                if (shut != null && WarpGateSystem.WarpBeganWhileShut(client.PlayerName) && message.ServerTimeDifference > previousLatestSubspaceTime) // FORK: lmp-cs27 (23)
                 {
-                    LunaLog.Warning($"Warp gate: {client.PlayerName} warped while {shut}: its new subspace is held to the newest time " +
+                    LunaLog.Warning($"Warp gate: {client.PlayerName} began a warp while {shut}: its new subspace is held to the newest time " +
                                     $"({(message.ServerTimeDifference - previousLatestSubspaceTime):F1} s refused)");
                     message.ServerTimeDifference = previousLatestSubspaceTime;
                 }
