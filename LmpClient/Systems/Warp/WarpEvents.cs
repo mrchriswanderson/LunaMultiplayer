@@ -15,6 +15,15 @@ namespace LmpClient.Systems.Warp
         {
             if (TimeWarp.CurrentRateIndex > 0)
             {
+                // FORK: lmp-cs27 (18) -- the game's warp keys call TimeWarp's private setRate, not the public SetRate
+                // that the SetRate patch guards: refuse here, under a shut warp gate, before this game is marked as
+                // warping (subspace -1), so no subspace is made (G3, 8801, 2026-12-06: 17 subspaces from key presses)
+                if (!System.GateAllowsWarp())
+                {
+                    TimeWarp.SetRate(0, true);
+                    return;
+                }
+
                 if (!System.WarpValidation() || VesselCommon.IsSpectating)
                     TimeWarp.SetRate(0, true);
 
@@ -47,3 +56,17 @@ namespace LmpClient.Systems.Warp
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs27 (18): the warp gate refused in OnTimeWarpChanged, before the subspace
+//   goes to -1. KSP's warp keys reach TimeWarp.setRate (private) from TimeWarp.Update and never
+//   the public SetRate that the Harmony prefix guards (G3 on 8801: each key press made a new
+//   subspace before EnforceWarpGate stopped the warp).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
