@@ -376,4 +376,11 @@ namespace LmpClient.Systems.ShareContracts
 //   received values over it, or skips it when there is no copy. The sender logs a line
 //   when it sends one (ShareContractsMessageSender).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (18): N39, a PartTest for a hidden part.
+//   Stock PartTest.Generate can pick a TechHidden part (the retired "liquidEngine2");
+//   the game that made it keeps it Offered, every game that loads its node has it
+//   Withdrawn (r3 Test 4: 7356207e, 48c3c6b0; 11 offers in Player1, 10 in Player2).
+//   ShareContractsEvents.ContractOffered now withdraws such an offer at once in the
+//   holder's game and does not send it ("Withdrawing PartTest ... hidden (TechHidden)").
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -572,6 +572,17 @@ namespace LmpClient.Systems.ShareContracts
                 return;
             }
 
+            // FORK: lmp-cs15 (18) -- N39: stock PartTest.Generate can pick a TechHidden part (its second part loop checks
+            //   only the tech state), e.g. the retired "liquidEngine2". Such an offer stays Offered in the game that made it,
+            //   but every game that loads its node (the others at once, this one at its next scene load) has it Withdrawn,
+            //   so the lists disagree. Withdrawn here at once and never sent: every game agrees, and stock offers another.
+            if (contract is PartTest && HiddenTestPart(contract, out var hiddenPart))
+            {
+                LunaLog.Log($"[ShareContracts]: Withdrawing PartTest {guidStr} ({contract.Title}) at once: its part '{hiddenPart}' is hidden (TechHidden), and every game that loads it withdraws it.");
+                WithdrawAndRemoveContract(contract);
+                return;
+            }
+
             LunaLog.Log($"Contract offered: {contract.ContractGuid} - {contract.Title}");
 
             //This should be only called on the client with the contract lock, because it has the generationCount != 0.
@@ -617,6 +628,20 @@ namespace LmpClient.Systems.ShareContracts
         /// UI rebuilds cleanly while the entry is still alive, after which the contract is safely
         /// removed from memory.
         /// </summary>
+        /// <summary>FORK: lmp-cs15 (18) -- the PartTest's target part, when the game hides it (AvailablePart.TechHidden).</summary>
+        private static bool HiddenTestPart(Contract contract, out string partName)
+        {
+            partName = null;
+            try
+            {
+                var part = HarmonyLib.Traverse.Create(contract).Field("tgtPart").GetValue<AvailablePart>();
+                if (part == null || !part.TechHidden) return false;
+                partName = part.name;
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
         private static void WithdrawAndRemoveContract(Contract contract)
         {
             contract.Withdraw();
