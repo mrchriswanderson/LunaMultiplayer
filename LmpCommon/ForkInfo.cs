@@ -13,7 +13,7 @@ namespace LmpCommon
     public static class ForkInfo
     {
         /// <summary>The fork change sets that set this build apart (CustomCodeDoc/change-sets/lmp-csNN-*.md): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
-        public const string ChangeSet = "lmp-cs25+lmp-cs21a3";
+        public const string ChangeSet = "lmp-cs26";
 
         // FORK: lmp-cs19 (1) -- the fork's release, "r1", "r2" ...: shown as "0.30.0r1" (upstream's number stays the protocol version)
         /// <summary>The fork's release (CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md). Bump it with each release, tag the commit with it.</summary>

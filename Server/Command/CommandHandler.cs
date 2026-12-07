@@ -30,6 +30,7 @@ namespace Server.Command
             RegisterCommand("help", new DisplayHelpCommand().Execute, "Displays this help");
             RegisterCommand("universe", new UniverseCommand().Execute, "Prints the server's record of the universe as JSON. Usage: /universe [subspaces,players,vessels,kerbals,locks]"); // FORK: lmp-cs24
             RegisterCommand("hold", new HoldCommand().Execute, "The incident hold: every game's AI Bridge refuses changing commands while it is on. Usage: /hold [reason | off]"); // FORK: lmp-cs25
+            RegisterCommand("warp", new WarpCommand().Execute, "The time keeper's warp request: its AI Bridge (the master by default) warps the universe ahead; the others sync. Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp"); // FORK: lmp-cs26
             RegisterCommand("kick", new KickCommand().Execute, "Kicks a player from the server");
             RegisterCommand("listclients", new ListClientsCommand().Execute, "Lists connected clients");
             RegisterCommand("listlocks", new ListLocksCommand().Execute, "Lists current locks");

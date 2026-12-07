@@ -53,6 +53,18 @@ namespace Server.System
                     }
                     w.WriteEndObject();
 
+                    // FORK: lmp-cs26 (1) the time keeper's warp request, in every reply (the keeper's AI Bridge warps to it)
+                    w.WriteStartObject("warp_request");
+                    w.WriteString("keeper", TimeKeeperSystem.Keeper);
+                    w.WriteBoolean("on", TimeKeeperSystem.Pending);
+                    if (TimeKeeperSystem.Pending)
+                    {
+                        w.WriteNumber("to_ut", TimeKeeperSystem.ToUt);
+                        w.WriteString("reason", TimeKeeperSystem.Reason ?? string.Empty);
+                        w.WriteString("since", TimeKeeperSystem.Since);
+                    }
+                    w.WriteEndObject();
+
                     if (wanted.Contains("subspaces")) Subspaces(w, serverClock);
                     if (wanted.Contains("players")) Players(w);
                     if (wanted.Contains("vessels")) Vessels(w);
@@ -260,5 +272,9 @@ namespace Server.System
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
 //   (1) "hold" {on, reason, since} in every reply, sections or not.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs26: the time keeper's warp request.
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs26-time-keeper.md
+//   (1) "warp_request" {keeper, on, to_ut, reason, since} in every reply, sections or not.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
