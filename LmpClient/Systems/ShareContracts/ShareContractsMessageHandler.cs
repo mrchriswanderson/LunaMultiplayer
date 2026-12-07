@@ -146,13 +146,17 @@ namespace LmpClient.Systems.ShareContracts
                 return null;
             }
 
-            if (ContractPartReferenceChecker.TryFindUnknownPartReference(node, out var unknownPartName))
+            // FORK: lmp-cs15 (13) -- N28: a finished contract (withdrawn, declined, done) needs no parts: nothing will fly it,
+            //   and stock PartTest saves "part = Part" when its part was not resolved, which refused a withdrawal
+            var incomingState = node.GetValue("state") ?? string.Empty;
+            var finishedState = incomingState != "Offered" && incomingState != "Active";
+            if (!finishedState && ContractPartReferenceChecker.TryFindUnknownPartReference(node, out var unknownPartName))
             {
                 // A contract parameter (typically ContractConfigurator's PartValidation)
                 // references a part that PartLoader doesn't know about on this client.
                 // Rehydrating it would throw deep inside the parameter loader and spam
                 // the log with a stack trace; skip it cleanly instead.
-                LunaLog.Log($"[LMP]: Skipping contract '{contractTypeName}' (GUID: {contractGuid}) because it references part '{unknownPartName}' which is not installed on this client.");
+                LunaLog.Log($"[LMP]: Skipping contract '{contractTypeName}' (GUID: {contractGuid}, state {incomingState}) because it references part '{unknownPartName}' which is not installed on this client (its part values: {string.Join(", ", AllPartValues(node))}).");
                 return null;
             }
 
@@ -169,6 +173,16 @@ namespace LmpClient.Systems.ShareContracts
             }
 
             return contract;
+        }
+
+        // FORK: lmp-cs15 (13) -- every "part" value in a contract node, for the skip's log line (N28)
+        private static System.Collections.Generic.List<string> AllPartValues(ConfigNode node)
+        {
+            var found = new System.Collections.Generic.List<string>();
+            if (node == null) return found;
+            found.AddRange(node.GetValues("part"));
+            foreach (var child in node.GetNodes()) found.AddRange(AllPartValues(child));
+            return found;
         }
 
         /// <summary>
@@ -286,3 +300,20 @@ namespace LmpClient.Systems.ShareContracts
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (13): N28, offers lost on a game without the contract lock.
+//   (a) Harmony/Contract_Update.cs: on a non-holder, an Offered contract's Update is
+//   skipped, so stock's expiry and MeetRequirements() checks run only in the holder's
+//   game and reach the others as messages (r3 Test 3: three PartTest offers arrived in
+//   Player2's game before the FirstLaunch they require and were expired at once).
+//   (b) A contract received in a finished state skips the part check (stock PartTest
+//   saves "part = Part" when its part was unresolved, and a withdrawal was refused);
+//   a skip's line names every part value found.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
