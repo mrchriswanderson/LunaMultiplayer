@@ -383,4 +383,10 @@ namespace LmpClient.Systems.ShareContracts
 //   ShareContractsEvents.ContractOffered now withdraws such an offer at once in the
 //   holder's game and does not send it ("Withdrawing PartTest ... hidden (TechHidden)").
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (19): N40, "Contract config is invalid" at a join.
+//   ShareContractsEvents.CreateUnavailableContractStubs took a server offer that loaded
+//   and was then finished (48c3c6b0, loaded Withdrawn: N39) for a missing one, and its
+//   stub node had no agent, which stock Contract.Load refuses (an [ERR], no stub). Now an
+//   offer found in ContractsFinished gets no stub, and a stub node names an agency.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -395,7 +395,13 @@ namespace LmpClient.Systems.ShareContracts
                 loadedContracts.TryGetValue(guid, out var loaded);
 
                 bool needsStub;
-                if (loaded == null)
+                // FORK: lmp-cs15 (19) -- N40: an offer that loaded and was then finished (a hidden-part PartTest loads
+                //   Withdrawn: N39) is in ContractsFinished, not missing: no stub
+                if (loaded == null && ContractSystem.Instance.ContractsFinished.Exists(c => c != null && c.ContractGuid.ToString() == guid))
+                {
+                    needsStub = false;
+                }
+                else if (loaded == null)
                 {
                     // Contract was stripped pre-load or completely failed to produce an object.
                     needsStub = true;
@@ -453,6 +459,10 @@ namespace LmpClient.Systems.ShareContracts
             node.AddValue("expiryType", "None");
             node.AddValue("ignoresWeight", "True");
             node.AddValue("values", "0,0,0,0,0,0,0,0,0,0,0,0");
+            // FORK: lmp-cs15 (19) -- N40: stock Contract.Load refuses a node without an agent ("Contract config is
+            //   invalid", null): the stub was never made
+            var agent = Contracts.Agents.AgentList.Instance?.Agencies?.FirstOrDefault();
+            if (agent != null) node.AddValue("agent", agent.Name);
             node.AddValue(LmpUnavailableContract.OriginalTypeKey, typeName);
             if (missingAsset != null)
                 node.AddValue(LmpUnavailableContract.MissingAssetKey, missingAsset);
