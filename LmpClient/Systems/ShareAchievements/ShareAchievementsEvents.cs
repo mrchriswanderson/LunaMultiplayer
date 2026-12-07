@@ -26,17 +26,24 @@ namespace LmpClient.Systems.ShareAchievements
         {
             //This event is triggered to often (always if some speed or distance record changes).
             //LunaLog.Log("Achievement achieved:" + progressNode.Id);
+
+            // FORK: lmp-cs15 (16) -- a record node is sent as its record rises (throttled in the system), not only at its
+            //   Reach(): the other games and the server otherwise keep the record of that moment and pay its thresholds again (N33)
+            if (System.IgnoreEvents || progressNode == null || !ShareAchievementsSystem.IsRecordNode(progressNode.Id)) return;
+            System.RecordChanged(progressNode.Id);
         }
 
         public void RevertingDetected()
         {
             System.Reverting = true;
+            System.ClearPendingRecords(); // FORK: lmp-cs15 (16)
             System.StartIgnoringEvents();
         }
 
         public void RevertingToEditorDetected(EditorFacility data)
         {
             System.Reverting = true;
+            System.ClearPendingRecords(); // FORK: lmp-cs15 (16)
             System.StartIgnoringEvents();
         }
 

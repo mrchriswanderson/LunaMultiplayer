@@ -8,6 +8,7 @@ using LmpCommon.Message.Data.ShareProgress;
 using LmpCommon.Message.Interface;
 using LmpCommon.Message.Types;
 using System;
+using System.Globalization;
 using System.Collections.Concurrent;
 
 namespace LmpClient.Systems.ShareAchievements
@@ -64,6 +65,8 @@ namespace LmpClient.Systems.ShareAchievements
                 // FORK: lmp-cs15 (12) -- the node's children too (a body's SurfaceEVA, Science, Landing ...): only the
                 //   top node was marked, so a game that had not seen them reached them again and was paid again (N22)
                 MergeChildren(ProgressTracking.Instance.achievementTree[achievementIndex], incomingNode, incomingAchievement.Id);
+                // FORK: lmp-cs15 (16) -- a record node takes a higher received record (N33)
+                RaiseRecord(ProgressTracking.Instance.achievementTree[achievementIndex], incomingNode, incomingAchievement.Id);
 
                 LunaLog.Log($"Achievement was updated: {incomingAchievement.Id}");
             }
@@ -116,6 +119,33 @@ namespace LmpClient.Systems.ShareAchievements
                 }
                 MergeChildren(child, childNode, path + "/" + child.Id);
             }
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs15 (16) -- a record node (RecordsAltitude, Speed, Distance, Depth) takes the received record when it
+        /// is higher than this game's. The node is saved and loaded again with the higher record, so stock works out the
+        /// next reward threshold from it (OnLoad: FindNextRecord); a lower or equal one is left alone. Without it this game
+        /// paid the thresholds another game had already crossed, against its own lower record (N33).
+        /// </summary>
+        private static void RaiseRecord(ProgressNode local, ConfigNode incoming, string id)
+        {
+            if (local == null || incoming == null || !ShareAchievementsSystem.IsRecordNode(id) || !incoming.HasValue("record")) return;
+            var incomingText = incoming.GetValue("record");
+            if (!double.TryParse(incomingText, NumberStyles.Float, CultureInfo.InvariantCulture, out var incomingRecord)) return;
+            try
+            {
+                var localNode = new ConfigNode(id);
+                local.Save(localNode);
+                var localRecord = 0d;
+                if (localNode.HasValue("record"))
+                    double.TryParse(localNode.GetValue("record"), NumberStyles.Float, CultureInfo.InvariantCulture, out localRecord);
+                if (incomingRecord <= localRecord) return;
+
+                localNode.SetValue("record", incomingText, true);
+                local.Load(localNode);
+                LunaLog.Log($"Achievement {id}: record raised from {localRecord:0.##} to {incomingRecord:0.##} from another game");
+            }
+            catch (Exception e) { LunaLog.LogError($"[LMP]: Error while raising record {id}: {e.Message}"); }
         }
 
         /// <summary>
@@ -176,5 +206,16 @@ namespace LmpClient.Systems.ShareAchievements
 //   paid again (r3 Test 2 on 8802: Player2 was paid SurfaceEVA and Science, 3200 funds
 //   and 1 rep each, after Player1). Now each child the received node has reached or
 //   completed is loaded into the local tree (no events, no reward).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (16): record nodes shared as the record rises (N33).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md (S13)
+//   Stock record nodes (RecordsAltitude, Speed, Distance, Depth) pay at each reward
+//   threshold a new record crosses, and work out the next threshold from the saved record
+//   when loaded. Upstream sent a record node only at its Reach(), so the other games and
+//   the server kept that moment's record and paid the same thresholds again. Now a record
+//   node is sent on OnProgressAchieved (ShareAchievementsSystem: at most once per node per
+//   5 s, the last change sent when the 5 s are up); a game loads a received record only
+//   when it is higher (RaiseRecord: "record raised from X to Y from another game"); the
+//   server keeps the higher record (ScenarioAchievementsDataUpdater.KeepHigherRecord).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

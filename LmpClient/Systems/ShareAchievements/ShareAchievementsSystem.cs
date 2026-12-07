@@ -1,8 +1,12 @@
 ﻿using HarmonyLib;
+using LmpClient.Base;
 using LmpClient.Events;
 using LmpClient.Systems.ShareProgress;
 using LmpCommon.Enums;
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace LmpClient.Systems.ShareAchievements
 {
@@ -34,6 +38,8 @@ namespace LmpClient.Systems.ShareAchievements
             RevertEvent.onRevertingToLaunch.Add(ShareAchievementsEvents.RevertingDetected);
             RevertEvent.onReturningToEditor.Add(ShareAchievementsEvents.RevertingToEditorDetected);
             GameEvents.onLevelWasLoadedGUIReady.Add(ShareAchievementsEvents.LevelLoaded);
+
+            SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, FlushRecords)); // FORK: lmp-cs15 (16)
         }
 
         protected override void OnDisabled()
@@ -51,7 +57,50 @@ namespace LmpClient.Systems.ShareAchievements
 
             _lastAchievements = null;
             Reverting = false;
+            ClearPendingRecords(); // FORK: lmp-cs15 (16)
+            _recordSentAt.Clear();
         }
+
+        #region FORK: lmp-cs15 (16) -- record nodes sent as the record rises (N33)
+
+        /// <summary>Seconds between two sends of the same record node; the last change is sent when they are up.</summary>
+        private const float RecordSendInterval = 5f;
+
+        private readonly Dictionary<string, float> _recordSentAt = new Dictionary<string, float>();
+        private readonly HashSet<string> _recordPending = new HashSet<string>();
+
+        /// <summary>RecordsAltitude, RecordsSpeed, RecordsDistance, RecordsDepth.</summary>
+        public static bool IsRecordNode(string id) => id != null && id.StartsWith("Records", StringComparison.Ordinal);
+
+        /// <summary>A record changed in this game: send it now, or when the interval since its last send is up.</summary>
+        public void RecordChanged(string id)
+        {
+            _recordPending.Add(id);
+            if (!_recordSentAt.TryGetValue(id, out var at) || Time.realtimeSinceStartup - at >= RecordSendInterval)
+                SendRecord(id);
+        }
+
+        public void ClearPendingRecords() => _recordPending.Clear();
+
+        private void FlushRecords()
+        {
+            if (_recordPending.Count == 0 || IgnoreEvents || ProgressTracking.Instance == null) return;
+            foreach (var id in _recordPending.ToList())
+            {
+                if (!_recordSentAt.TryGetValue(id, out var at) || Time.realtimeSinceStartup - at >= RecordSendInterval)
+                    SendRecord(id);
+            }
+        }
+
+        private void SendRecord(string id)
+        {
+            _recordPending.Remove(id);
+            _recordSentAt[id] = Time.realtimeSinceStartup;
+            var node = ProgressTracking.Instance ? ProgressTracking.Instance.FindNode(id) : null;
+            if (node != null) MessageSender.SendAchievementsMessage(node);
+        }
+
+        #endregion
 
         public override void SaveState()
         {
