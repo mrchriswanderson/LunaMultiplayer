@@ -25,16 +25,17 @@ namespace LmpClient.Systems.ShareAchievements
             {
                 var incomingAchievement = ConvertByteArrayToAchievement(data.Data, data.NumBytes, data.Id);
 
+                var incomingNode = SafeConfigNode(data.Data, data.NumBytes); // FORK: lmp-cs15 (12)
                 LunaLog.Log("Queue AchievementsUpdate");
                 System.QueueAction(() =>
                 {
-                    AchievementUpdate(incomingAchievement);
+                    AchievementUpdate(incomingAchievement, incomingNode);
                 });
             }
         }
 
 
-        private static void AchievementUpdate(ProgressNode incomingAchievement)
+        private static void AchievementUpdate(ProgressNode incomingAchievement, ConfigNode incomingNode)
         {
             if (incomingAchievement == null) return;
 
@@ -60,6 +61,10 @@ namespace LmpClient.Systems.ShareAchievements
                 if (!ProgressTracking.Instance.achievementTree[achievementIndex].IsComplete && incomingAchievement.IsComplete)
                     ProgressTracking.Instance.achievementTree[achievementIndex].Complete();
 
+                // FORK: lmp-cs15 (12) -- the node's children too (a body's SurfaceEVA, Science, Landing ...): only the
+                //   top node was marked, so a game that had not seen them reached them again and was paid again (N22)
+                MergeChildren(ProgressTracking.Instance.achievementTree[achievementIndex], incomingNode, incomingAchievement.Id);
+
                 LunaLog.Log($"Achievement was updated: {incomingAchievement.Id}");
             }
             else
@@ -76,6 +81,41 @@ namespace LmpClient.Systems.ShareAchievements
             ShareScienceSystem.Singleton.StopIgnoringEvents(true);
             ShareReputationSystem.Singleton.StopIgnoringEvents(true);
             System.StopIgnoringEvents();
+        }
+
+        // FORK: lmp-cs15 (12) -- the received ConfigNode, kept to merge the node's children
+        private static ConfigNode SafeConfigNode(byte[] data, int numBytes)
+        {
+            try { return data.DeserializeToConfigNode(numBytes); }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>
+        /// FORK: lmp-cs15 (12) -- each child of the local node that the received one has reached or completed, and the
+        /// local one has not, takes the received state (ProgressNode.Load: no events, no rewards; the reward was paid
+        /// once, in the game that reached it, and shared as funds). A child the local game has further is left alone.
+        /// </summary>
+        private static void MergeChildren(ProgressNode local, ConfigNode incoming, string path)
+        {
+            if (local?.Subtree == null || incoming == null) return;
+            for (var i = 0; i < local.Subtree.Count; i++)
+            {
+                var child = local.Subtree[i];
+                if (child == null || !incoming.HasNode(child.Id)) continue;
+                var childNode = incoming.GetNode(child.Id);
+                var inReached = childNode.HasValue("reached");
+                var inComplete = childNode.HasValue("completed") || childNode.HasValue("completedManned") || childNode.HasValue("completedUnmanned");
+                if ((inComplete && !child.IsComplete) || (inReached && !child.IsReached && !child.IsComplete))
+                {
+                    try
+                    {
+                        child.Load(childNode);
+                        LunaLog.Log($"Achievement was updated: {path}/{child.Id} ({(inComplete ? "complete" : "reached")}, from another game)");
+                    }
+                    catch (Exception e) { LunaLog.LogError($"[LMP]: Error while merging achievement {path}/{child.Id}: {e.Message}"); }
+                }
+                MergeChildren(child, childNode, path + "/" + child.Id);
+            }
         }
 
         /// <summary>
@@ -121,3 +161,20 @@ namespace LmpClient.Systems.ShareAchievements
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (12): a received achievement's children are applied (N22).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   A world first is shared as its body's node ("Kerbin"); AchievementUpdate only called
+//   Reach()/Complete() on that top node, so its children (SurfaceEVA, Science, Landing
+//   ...) stayed unreached in the other games, and each game that reached one again was
+//   paid again (r3 Test 2 on 8802: Player2 was paid SurfaceEVA and Science, 3200 funds
+//   and 1 rep each, after Player1). Now each child the received node has reached or
+//   completed is loaded into the local tree (no events, no reward).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
