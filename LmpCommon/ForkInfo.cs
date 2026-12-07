@@ -13,7 +13,7 @@ namespace LmpCommon
     public static class ForkInfo
     {
         /// <summary>The fork change sets that set this build apart (CustomCodeDoc/change-sets/lmp-csNN-*.md): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
-        public const string ChangeSet = "lmp-cs26+lmp-cs27";
+        public const string ChangeSet = "lmp-cs26+lmp-cs27+lmp-cs20"; // FORK: lmp-cs20 (3)
 
         // FORK: lmp-cs19 (1) -- the fork's release, "r1", "r2" ...: shown as "0.30.0r1" (upstream's number stays the protocol version)
         /// <summary>The fork's release (CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md). Bump it with each release, tag the commit with it.</summary>
@@ -86,5 +86,8 @@ namespace LmpCommon
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
 //   (1) ChangeSet lmp-cs25.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (3): ChangeSet lmp-cs26+lmp-cs27+lmp-cs20 (the spectator role).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
