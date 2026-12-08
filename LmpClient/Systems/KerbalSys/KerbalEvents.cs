@@ -53,6 +53,14 @@ namespace LmpClient.Systems.KerbalSys
                     return;
                 }
 
+                // FORK: lmp-cs21 (e) -- R4-16: during an EVA swap (going out, boarding) stock sets the kerbal Available
+                // and then Assigned; neither is sent: the swap's end sends the kerbal once (KerbalSwapWindow)
+                if (KerbalSwapWindow.IsHeld(kerbal.name, out var swapKind))
+                {
+                    LunaLog.Log($"[LMP]: Kerbal {kerbal.name} {previousStatus} -> {newStatus} during its {swapKind}: kept here, not sent (lmp-cs21 e)");
+                    return;
+                }
+
                 // FORK: lmp-cs21 (a) -- KSP's roster check marks a crewed kerbal "missing" when no loaded craft
                 // holds it, which at a join is every crewed kerbal (the server's craft are not loaded yet). Keep
                 // the kerbal's status and send nothing while a craft this game knows lists it aboard; KSP restores
@@ -257,5 +265,11 @@ namespace LmpClient.Systems.KerbalSys
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
 //   (E2) A change to Missing is sent again on the next frame, once KSP has set the
 //   respawn time, so the server (and every game) has it and any game can bring her back.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   StatusChange sends nothing for a kerbal in an EVA swap (KerbalSwapWindow): stock's
+//   interim Available at EVA start and at boarding reached the server, sometimes after
+//   the Assigned (each send is its own task), and left a crewed kerbal Available.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

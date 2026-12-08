@@ -1,6 +1,7 @@
 ﻿using LmpClient.Base;
 using LmpClient.Events;
 using LmpClient.Localization;
+using LmpClient.Systems.KerbalSys;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.VesselUtilities;
@@ -20,6 +21,14 @@ namespace LmpClient.Systems.VesselRemoveSys
         /// </summary>
         public void OnVesselWillDestroy(Vessel dyingVessel)
         {
+            // FORK: lmp-cs21 (e) -- R4-16: an EVA craft dies inside stock's boarding; the crew system removes it
+            // once, as "Boarded" (VesselCrewEvents.OnCrewBoard), so it is not also removed here as "Destroyed"
+            if (dyingVessel != null && dyingVessel.isEVA && KerbalSwapWindow.IsBoardingEvaVessel(dyingVessel.id))
+            {
+                LunaLog.Log($"[LMP]: Vessel {dyingVessel.id} ({dyingVessel.vesselName}) ends as its kerbal boards: removed as Boarded by the crew system (lmp-cs21 e)");
+                return;
+            }
+
             //Only send the vessel remove msg if we own the unloaded update lock
             if (!LockSystem.LockQuery.UnloadedUpdateLockExists(dyingVessel.id) ||
                 LockSystem.LockQuery.UnloadedUpdateLockBelongsToPlayer(dyingVessel.id, SettingsSystem.CurrentSettings.PlayerName) || dyingVessel.id == _recoveringTerminatingVesselId)
@@ -183,3 +192,16 @@ namespace LmpClient.Systems.VesselRemoveSys
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   OnVesselWillDestroy leaves a boarding EVA craft to the crew system (one removal,
+//   "Boarded", instead of "Destroyed" and then "Kerbal boarded vessel").
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

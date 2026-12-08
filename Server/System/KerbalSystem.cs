@@ -35,7 +35,8 @@ namespace Server.System
             if (RefuseFalseMissing(client, data)) return;
             RefusedMissing.TryRemove(data.Kerbal.KerbalName, out _);  // FORK: lmp-cs21 (c2) -- a newer record replaces a refused Missing
 
-            LunaLog.Debug($"Saving kerbal {data.Kerbal.KerbalName} from {client.PlayerName}");
+            // FORK: lmp-cs21 (e) -- the status in the log, to follow a kerbal through EVA swaps (R4-16)
+            LunaLog.Debug($"Saving kerbal {data.Kerbal.KerbalName} ({ReadState(data.Kerbal.KerbalData, Math.Min(data.Kerbal.NumBytes, data.Kerbal.KerbalData.Length))}) from {client.PlayerName}");
 
             var path = Path.Combine(KerbalsPath, $"{data.Kerbal.KerbalName}.txt");
             FileHandler.WriteToFile(path, data.Kerbal.KerbalData, data.Kerbal.NumBytes);
@@ -123,6 +124,23 @@ namespace Server.System
         /// <summary>
         /// FORK: lmp-cs21 (c) -- the kerbal's text has "state = Missing"
         /// </summary>
+        /// <summary>
+        /// FORK: lmp-cs21 (e) -- the kerbal record's status ("state = ..."), for the log
+        /// </summary>
+        private static string ReadState(byte[] kerbalData, int numBytes)
+        {
+            try
+            {
+                var text = Encoding.UTF8.GetString(kerbalData, 0, numBytes);
+                var line = text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("state = "));
+                return line != null ? line.Substring("state = ".Length) : "state unknown";
+            }
+            catch (Exception)
+            {
+                return "state unknown";
+            }
+        }
+
         private static bool IsMissing(byte[] kerbalData, int numBytes)
         {
             var text = Encoding.UTF8.GetString(kerbalData, 0, numBytes);
@@ -228,5 +246,9 @@ namespace Server.System
 //   (LookAgainAtRefusedMissing, called by VesselStoreSystem.RemoveVessel); a newer record
 //   for the kerbal replaces it. Player1's review: a recovery's removal came 11 s after
 //   its crew's update (2026-12-06 11:34), past the fixed 2 s look.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   The kerbal's status in the "Saving kerbal" log line (ReadState).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

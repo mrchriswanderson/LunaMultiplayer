@@ -1,4 +1,4 @@
-using ByteSizeLib;
+﻿using ByteSizeLib;
 using LmpCommon.Message.Data.Vessel;
 using LmpCommon.Message.Interface;
 using LmpCommon.Message.Server;
@@ -101,7 +101,8 @@ namespace Server.Message
                 // Resolve the vessel name BEFORE RemoveVessel purges the store entry so the audit log line has something useful.
                 var vesselName = TryGetVesselName(data.VesselId);
 
-                LunaLog.Debug($"Removing vessel {data.VesselId} from {client.PlayerName}");
+                // FORK: lmp-cs21 (e) -- the reason in the log too ("Boarded", "Destroyed", "Recovered" ...), R4-16
+                LunaLog.Debug($"Removing vessel {data.VesselId} from {client.PlayerName}{(string.IsNullOrEmpty(data.Reason) ? string.Empty : ": " + data.Reason)}");
                 CraftCreationAndRemovalLog.LogRemoved(data.VesselId, vesselName, client.PlayerName, data.Reason);
 
                 VesselStoreSystem.RemoveVessel(data.VesselId);
@@ -217,3 +218,15 @@ namespace Server.Message
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here. Each change set's
+//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   The removal's reason ("Boarded", "Destroyed" ...) in the debug log line too.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

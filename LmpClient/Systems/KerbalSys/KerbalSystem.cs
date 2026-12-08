@@ -97,6 +97,7 @@ namespace LmpClient.Systems.KerbalSys
             KerbalsToProcess = new ConcurrentQueue<KerbalUpdate>();
             LastSent = new ConcurrentDictionary<string, DateTime>();  // FORK: lmp-cs21 (b, d)
             LastKnownServerStatus = new ConcurrentDictionary<string, ProtoCrewMember.RosterStatus>();
+            KerbalSwapWindow.Clear();  // FORK: lmp-cs21 (e)
             _pendingGameUpdate = false;
             VesselAssemblyEvent.onVesselValidationBeforAssembly.Remove(KerbalEvents.ValidationBeforeAssembly);
             GameEvents.onKerbalStatusChange.Remove(KerbalEvents.StatusChange);
@@ -461,5 +462,9 @@ namespace LmpClient.Systems.KerbalSys
 //   Testy came back 10 min late, at a scene change, and only in the game that lost her).
 //   (E3) A status change received from the server is logged ("Kerbal X from the server:
 //   Missing -> Available"); a developer found no line for Player2's return of Testy.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
+//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   OnDisabled forgets the EVA swaps (KerbalSwapWindow.Clear).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
