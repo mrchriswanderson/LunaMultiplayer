@@ -11,7 +11,7 @@ metadata:
 # LmpRustRunner -- lmp-runner
 
 **What this is.** `lmp-runner` runs the LunaMultiplayer (LMP) server and stays in front of it. It was written for
-this fork (change set [`lmp-cs05`](../CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md)) to run the server natively
+this fork (change set lmp-cs05) to run the server natively
 on a Mac, without Docker, and it runs in Docker too. This folder holds its code (`src/`), its builder (`build.sh`), a
 launchd agent for macOS (`launchd/`) and its Docker files (`docker/`).
 
@@ -265,13 +265,11 @@ three before its first start (or start it once with no network, then change them
 | `ConnectionSettings.xml` | `<Upnp>false</Upnp>` |
 | `WebsiteSettings.xml` | `<EnableWebsite>false</EnableWebsite>` |
 
-Set a password in `GeneralSettings.xml` too. More: [`CustomCodeDoc/review/call-home-findings.md`](../CustomCodeDoc/review/call-home-findings.md)
-(`lmp-F02`).
+Set a password in `GeneralSettings.xml` too. (Finding lmp-F02.)
 
 ## 10. Moving a server from upstream's container
 
-Done for our own server on 2026-12-04, to the Ubuntu image: the steps and what was seen are in
-[`lmp-cs07`](../CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md) sec. 6.
+Done for our own server on 2026-12-04, to the Ubuntu image (change set lmp-cs07).
 
 The same data folder works: upstream's image and this one both keep it in `/LMPServer`.
 
@@ -352,7 +350,7 @@ The same data folder works: upstream's image and this one both keep it in `/LMPS
 
 | Date | Change |
 | --- | --- |
-| 2026-12-04 | Written with lmp-runner 0.1.0 (Chris: "Can you make a cs for a rust runner and we will work on the OSX version for now and document the requirements. Let us put the code and builder and README.md in .../LmpRustRunner. Document what is needed for a OSX brew install and everything else in the README.md file, and we will test it also in Linux and Window as a Backlog item in the cs"; then "The Rust can also be deployed for Docker container and we can also put in the LmpRustRunner the docker files and compose file"; "we use brew for the Linux and OSX install of needed files, if we can"). |
-| 2026-12-04 | Sec. 8: the image on Alpine 3.24 (`docker/Dockerfile` 0.1.1), with `lmp-cs06` (Chris: "Can you create a PR for the docker issue/concern and fix it"). |
-| 2026-12-04 | Sec. 8 and 13: the image on Ubuntu 26.04 LTS too, with `lmp-cs07` (Chris: "For the Rust runner can you ALSO create a docker container also with Ubuntu 26.04 LTS"). The Alpine image no longer stores the server twice (`docker/Dockerfile` 0.1.2). |
-| 2026-12-04 | Sec. 2, 6.1, 8, 11 to 14: `allow-part`, with `lmp-cs08`, lmp-runner 0.2.0 (Chris: "'lmp-runner allow-part <name>...' backs up LMPModControl.xml, adds the parts, and restarts the server only when nobody is online (otherwise it says who is). Operator-only (docker exec / the runner's local socket)"). The runner acts only on the server's own lines. |
+| 2026-12-04 | Written with lmp-runner 0.1.0. |
+| 2026-12-04 | Sec. 8: the image on Alpine 3.24 (`docker/Dockerfile` 0.1.1), with `lmp-cs06`. |
+| 2026-12-04 | Sec. 8 and 13: the image on Ubuntu 26.04 LTS too, with `lmp-cs07`. The Alpine image no longer stores the server twice (`docker/Dockerfile` 0.1.2). |
+| 2026-12-04 | Sec. 2, 6.1, 8, 11 to 14: `allow-part`, with `lmp-cs08`, lmp-runner 0.2.0. The runner acts only on the server's own lines. |
