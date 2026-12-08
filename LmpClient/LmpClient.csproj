@@ -534,6 +534,7 @@
     <Compile Include="Systems\Warp\WarpMessageHandler.cs" />
     <Compile Include="Systems\Warp\WarpMessageSender.cs" />
     <Compile Include="Systems\Warp\WarpStructures.cs" />
+    <Compile Include="Diagnostics\PhysicsJumpTrace.cs" />
     <Compile Include="Diagnostics\ScenarioSyncDiagnostics.cs" />
     <Compile Include="Diagnostics\VesselSyncDiagnostics.cs" />
     <Compile Include="Utilities\CommonUtil.cs" />

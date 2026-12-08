@@ -1,4 +1,5 @@
-﻿using LmpClient.Base;
+﻿// FORK: R4-41 (r4) -- every call names its reason, for the immortal-change log line
+using LmpClient.Base;
 using LmpCommon.Locks;
 
 namespace LmpClient.Systems.VesselImmortalSys
@@ -10,7 +11,7 @@ namespace LmpClient.Systems.VesselImmortalSys
         /// </summary>
         public void OnVesselChange(Vessel vessel)
         {
-            System.SetImmortalStateBasedOnLock(vessel);
+            System.SetImmortalStateBasedOnLock(vessel, "vessel change");
         }
 
         /// <summary>
@@ -18,7 +19,7 @@ namespace LmpClient.Systems.VesselImmortalSys
         /// </summary>
         public void PartCountChanged(Vessel vessel)
         {
-            System.SetImmortalStateBasedOnLock(vessel);
+            System.SetImmortalStateBasedOnLock(vessel, "part count changed");
         }
 
         /// <summary>
@@ -26,7 +27,7 @@ namespace LmpClient.Systems.VesselImmortalSys
         /// </summary>
         public void VesselGoOnRails(Vessel vessel)
         {
-            System.SetImmortalStateBasedOnLock(vessel);
+            System.SetImmortalStateBasedOnLock(vessel, "on rails");
         }
 
         /// <summary>
@@ -34,7 +35,7 @@ namespace LmpClient.Systems.VesselImmortalSys
         /// </summary>
         public void VesselGoOffRails(Vessel vessel)
         {
-            System.SetImmortalStateBasedOnLock(vessel);
+            System.SetImmortalStateBasedOnLock(vessel, "off rails");
         }
 
         /// <summary>
@@ -45,7 +46,7 @@ namespace LmpClient.Systems.VesselImmortalSys
             if (lockDefinition.Type != LockType.Control && lockDefinition.Type != LockType.Update && lockDefinition.Type != LockType.UnloadedUpdate) return;
 
             var vessel = FlightGlobals.FindVessel(lockDefinition.VesselId);
-            System.SetImmortalStateBasedOnLock(vessel);
+            System.SetImmortalStateBasedOnLock(vessel, $"lock acquired: {lockDefinition.Type} by {lockDefinition.PlayerName}");
         }
 
         /// <summary>
@@ -56,7 +57,7 @@ namespace LmpClient.Systems.VesselImmortalSys
             if (lockDefinition.Type != LockType.Control && lockDefinition.Type != LockType.Update && lockDefinition.Type != LockType.UnloadedUpdate) return;
 
             var vessel = FlightGlobals.FindVessel(lockDefinition.VesselId);
-            System.SetImmortalStateBasedOnLock(vessel);
+            System.SetImmortalStateBasedOnLock(vessel, $"lock released: {lockDefinition.Type} by {lockDefinition.PlayerName}");
         }
 
         /// <summary>
@@ -64,7 +65,7 @@ namespace LmpClient.Systems.VesselImmortalSys
         /// </summary>
         public void FinishSpectating()
         {
-            System.SetImmortalStateBasedOnLock(FlightGlobals.ActiveVessel);
+            System.SetImmortalStateBasedOnLock(FlightGlobals.ActiveVessel, "spectating finished");
         }
 
         /// <summary>
@@ -72,17 +73,17 @@ namespace LmpClient.Systems.VesselImmortalSys
         /// </summary>
         public void StartSpectating()
         {
-            System.SetImmortalStateBasedOnLock(FlightGlobals.ActiveVessel);
+            System.SetImmortalStateBasedOnLock(FlightGlobals.ActiveVessel, "spectating started");
         }
 
         public void VesselInitialized(Vessel vessel, bool fromShipAssembly)
         {
-            System.SetImmortalStateBasedOnLock(vessel);
+            System.SetImmortalStateBasedOnLock(vessel, "vessel initialized");
         }
 
         public void OnVesselCreated(Vessel vessel)
         {
-            System.SetImmortalStateBasedOnLock(vessel);
+            System.SetImmortalStateBasedOnLock(vessel, "vessel created");
         }
     }
 }
