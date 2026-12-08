@@ -14,5 +14,5 @@ The pages' pictures are not copied: they link to the repository's `Documentation
 
 To refresh: clone the wiki again and copy its `.md` files over these, then update the commit above.
 
-Why the copy is here, and what does not work in it (the wiki's links): our change set
-[`lmp-cs04`](../CustomCodeDoc/change-sets/lmp-cs04-wiki-copy.md).
+The copy is kept beside the code for reading; the wiki's links between pages are written for GitHub's wiki
+and may not work here (the fork's change set lmp-cs04).

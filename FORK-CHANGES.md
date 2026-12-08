@@ -1,0 +1,33 @@
+# Fork changes
+
+What this fork adds to [LunaMultiplayer](https://github.com/LunaMultiplayer/LunaMultiplayer) 0.30.0, by release.
+The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; LMP's window shows the build.
+
+## r3 (pre-release, 2026-12-08)
+
+- Co-op career: contracts, science, funds and reputation shared by every game on the server, with a master game
+  that holds the career's locks.
+- The spectator role: a player who watches and changes nothing.
+
+## r2 (2026-12-06)
+
+- Kerbal status kept right across joins.
+- Manoeuvre nodes sync again.
+- One player id per game, not per machine, so two games on one computer are told apart.
+- The server's universe as a query point.
+- The incident hold.
+- The time keeper's warp request, and the warp gate (no-warp windows, one warp at a time).
+
+## r1 (2026-12-06)
+
+- Docking to a vessel another player flies; a docked shielded docking port kept at every unpack; an undocked craft
+  docked again.
+- lmp-runner, a runner for the server, with images on a supported Alpine and on Ubuntu, and `allow-part` for a part
+  the server should accept.
+- The debris sweep can keep what is still in space, and cap it.
+- The web page's AutoNuke setting shown correctly.
+- No call home from the server unless its settings ask for it.
+- A master game keeps the time: forced sync, one warp at a time, and craft around a warp.
+- Which server and which build, shown in LMP's window.
+- Our own master server for the server list, configurable with `CustomMasterServer`.
+- The fork's releases (r1, r2 ...) in the version.
