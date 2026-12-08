@@ -178,12 +178,21 @@ namespace LmpClient.Systems.Lock
         {
             if (delayInSec > 0)
             {
-                CoroutineUtil.StartDelayedRoutine("ReleaseKerbalLock", () => ReleaseLock(new LockDefinition(LockType.Kerbal, SettingsSystem.CurrentSettings.PlayerName, kerbalName)), delayInSec);
+                CoroutineUtil.StartDelayedRoutine("ReleaseKerbalLock", () => ReleaseKerbalLockIfHeld(kerbalName), delayInSec);
             }
             else
             {
-                ReleaseLock(new LockDefinition(LockType.Kerbal, SettingsSystem.CurrentSettings.PlayerName, kerbalName));
+                ReleaseKerbalLockIfHeld(kerbalName);
             }
+        }
+
+        // FORK: R4-21 (r4) -- a kerbal's lock is released only while this game holds it: a recovery released it up to three
+        // times (vessel recovered, vessel destroyed, the craft's locks), each a moment later, and the server logged each
+        // late one as a failed release. ReleaseLock takes the lock out of the store at once, so the first call wins.
+        private void ReleaseKerbalLockIfHeld(string kerbalName)
+        {
+            if (LockQuery.KerbalLockBelongsToPlayer(kerbalName, SettingsSystem.CurrentSettings.PlayerName))
+                ReleaseLock(new LockDefinition(LockType.Kerbal, SettingsSystem.CurrentSettings.PlayerName, kerbalName));
         }
 
         /// <summary>

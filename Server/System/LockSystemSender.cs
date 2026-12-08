@@ -36,11 +36,27 @@ namespace Server.System
                 MessageQueuer.RelayMessage<LockSrvMsg>(client, msgData);
                 LunaLog.Debug($"{lockDefinition.PlayerName} released lock {lockDefinition}");
             }
+            else if (!HeldByAnyone(lockDefinition))
+            {
+                // FORK: R4-21 (r4) -- a release of a lock nobody holds (already released, or released by the server when
+                // the same player took another Control lock) is not a failure: said as such, so "failed to release" is
+                // left for a lock another player holds
+                LunaLog.Debug($"{lockDefinition.PlayerName} released lock {lockDefinition} (already free)");
+            }
             else
             {
                 SendStoredLockData(client, lockDefinition);
                 LunaLog.Debug($"{lockDefinition.PlayerName} failed to release lock {lockDefinition}");
             }
+        }
+
+        // FORK: R4-21 (r4) -- whether anyone holds this lock. (Not LockQuery.LockExists(LockDefinition): it looks Kerbal locks
+        // up among the Spectator locks, so a kerbal's lock never counts as held there.)
+        private static bool HeldByAnyone(LockDefinition lockDefinition)
+        {
+            return lockDefinition.Type == LockType.Spectator
+                ? LockSystem.LockQuery.LockExists(lockDefinition)
+                : LockSystem.LockQuery.LockExists(lockDefinition.Type, lockDefinition.VesselId, lockDefinition.KerbalName);
         }
 
         public static void SendLockAcquireMessage(ClientStructure client, LockDefinition lockDefinition, bool force)

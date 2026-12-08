@@ -9,6 +9,10 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
 - Chat: the sender's name in their colour, made light enough to read, and the message in the window's own colour.
 - A physics trace in the game's log around EVA, boarding, craft switches and sudden jumps (setting
   `PhysicsTraceEnabled`), and every change of a craft's immortal state logged with its reason.
+- Leaving a server: the server logs the reason the game gave, not "Disconnected".
+- A kerbal's lock is released once at a recovery, and the server says "already free" (not "failed to release") for a
+  lock nobody holds.
+- No "Skipping ProtoPart resource write" warnings in the other games just after a craft rolls out.
 
 ## r3 (pre-release, 2026-12-08)
 

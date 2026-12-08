@@ -105,7 +105,10 @@ namespace LmpClient.Network
 
             if (ClientConnection.Status > NetPeerStatus.NotRunning)
             {
-                ClientConnection.Shutdown("Disconnected");
+                // FORK: R4-21 (r4) -- a shutdown already asked for (NetworkConnection.Disconnect) keeps its reason: a second
+                // Shutdown before the network thread sends the goodbye overwrote it, and the server logged "Disconnected"
+                if (ClientConnection.Status != NetPeerStatus.ShutdownRequested)
+                    ClientConnection.Shutdown("Disconnected");
                 Thread.Sleep(1000);
             }
 
