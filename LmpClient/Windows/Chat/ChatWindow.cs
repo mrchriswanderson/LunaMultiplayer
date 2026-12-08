@@ -37,11 +37,13 @@ namespace LmpClient.Windows.Chat
             MoveRect = new Rect(0, 0, int.MaxValue, TitleHeight);
 
             _chatScrollPos = new Vector2(0, 0);
+            // FORK: R4-40 (r4) -- rich text: each line colours only the name (ChatDrawer.ChatLine)
             _playerNameStyle = new GUIStyle(GUI.skin.label)
             {
                 fontStyle = FontStyle.Normal,
                 stretchWidth = false,
-                wordWrap = true
+                wordWrap = true,
+                richText = true
             };
         }
 

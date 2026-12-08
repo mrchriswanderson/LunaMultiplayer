@@ -3,6 +3,13 @@
 What this fork adds to [LunaMultiplayer](https://github.com/LunaMultiplayer/LunaMultiplayer) 0.30.0, by release.
 The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; LMP's window shows the build.
 
+## r4 (in work)
+
+- A kerbal going out on EVA or boarding a craft is sent once, as aboard, after the craft.
+- Chat: the sender's name in their colour, made light enough to read, and the message in the window's own colour.
+- A physics trace in the game's log around EVA, boarding, craft switches and sudden jumps (setting
+  `PhysicsTraceEnabled`), and every change of a craft's immortal state logged with its reason.
+
 ## r3 (pre-release, 2026-12-08)
 
 - Co-op career: contracts, science, funds and reputation shared by every game on the server, with a master game
