@@ -60,8 +60,10 @@ namespace LmpClient.Systems.ShareScience
         {
             base.RestoreState();
             // FORK: lmp-cs15 (10) -- say when a received change's local effect is put back
-            if (Math.Abs(ResearchAndDevelopment.Instance.Science - _lastScience) > 1e-6)
-                LunaLog.Log($"Science put back to {_lastScience} (was {ResearchAndDevelopment.Instance.Science}) after changes LMP did not share (a received contract change, a revert)");
+            // FORK: R4-36 (r4) -- put back only when it changed: an unchanged value was set again at every received
+            // achievement, and the game logged a "reason: None" change each time
+            if (Math.Abs(ResearchAndDevelopment.Instance.Science - _lastScience) <= 1e-6) return;
+            LunaLog.Log($"Science put back to {_lastScience} (was {ResearchAndDevelopment.Instance.Science}) after changes LMP did not share (a received contract change, a revert)");
             ResearchAndDevelopment.Instance.SetScience(_lastScience, TransactionReasons.None);
         }
 

@@ -75,8 +75,10 @@ namespace LmpClient.Systems.ShareFunds
         {
             base.RestoreState();
             // FORK: lmp-cs15 (10) -- say when a received change's local effect is put back
-            if (Math.Abs(Funding.Instance.Funds - _lastFunds) > 1e-6)
-                LunaLog.Log($"Funds put back to {_lastFunds} (was {Funding.Instance.Funds}) after changes LMP did not share (a received contract change, a revert)");
+            // FORK: R4-36 (r4) -- put back only when it changed: an unchanged value was set again at every received
+            // achievement, and the game logged a "reason: None" change each time
+            if (Math.Abs(Funding.Instance.Funds - _lastFunds) <= 1e-6) return;
+            LunaLog.Log($"Funds put back to {_lastFunds} (was {Funding.Instance.Funds}) after changes LMP did not share (a received contract change, a revert)");
             Funding.Instance.SetFunds(_lastFunds, TransactionReasons.None);
         }
 

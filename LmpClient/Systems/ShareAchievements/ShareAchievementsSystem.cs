@@ -59,12 +59,15 @@ namespace LmpClient.Systems.ShareAchievements
             Reverting = false;
             ClearPendingRecords(); // FORK: lmp-cs15 (16)
             _recordSentAt.Clear();
+            MessageSender.ClearSent(); // FORK: R4-36 (r4)
         }
 
         #region FORK: lmp-cs15 (16) -- record nodes sent as the record rises (N33)
 
         /// <summary>Seconds between two sends of the same record node; the last change is sent when they are up.</summary>
-        private const float RecordSendInterval = 5f;
+        // FORK: R4-36 (r4) -- 30 s, was 5: a flight sent RecordsDistance every 5 s (about 35 times in 2.7 minutes) and every
+        // other game re-applied each one
+        private const float RecordSendInterval = 30f;
 
         private readonly Dictionary<string, float> _recordSentAt = new Dictionary<string, float>();
         private readonly HashSet<string> _recordPending = new HashSet<string>();

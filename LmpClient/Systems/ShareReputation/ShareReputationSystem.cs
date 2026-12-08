@@ -61,8 +61,10 @@ namespace LmpClient.Systems.ShareReputation
         {
             base.RestoreState();
             // FORK: lmp-cs15 (10) -- say when a received change's local effect is put back
-            if (Math.Abs(Reputation.Instance.reputation - _lastReputation) > 1e-6)
-                LunaLog.Log($"Reputation put back to {_lastReputation} (was {Reputation.Instance.reputation}) after changes LMP did not share (a received contract change, a revert)");
+            // FORK: R4-36 (r4) -- put back only when it changed: an unchanged value was set again at every received
+            // achievement, and the game logged a "reason: None" change each time
+            if (Math.Abs(Reputation.Instance.reputation - _lastReputation) <= 1e-6) return;
+            LunaLog.Log($"Reputation put back to {_lastReputation} (was {Reputation.Instance.reputation}) after changes LMP did not share (a received contract change, a revert)");
             Reputation.Instance.SetReputation(_lastReputation, TransactionReasons.None);
         }
 

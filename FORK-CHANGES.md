@@ -13,6 +13,8 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
 - A kerbal's lock is released once at a recovery, and the server says "already free" (not "failed to release") for a
   lock nobody holds.
 - No "Skipping ProtoPart resource write" warnings in the other games just after a craft rolls out.
+- Records (distance, altitude, speed, depth) are shared at most every 30 s while they rise, a milestone sent again
+  unchanged is not sent, and a game no longer sets its funds, science or reputation to the same value at each one.
 
 ## r3 (pre-release, 2026-12-08)
 
