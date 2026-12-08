@@ -14,6 +14,20 @@ namespace LmpClient.Systems.ShareContracts
     {
         public override string SystemName { get; } = nameof(ShareContractsSystem);
 
+        // FORK: R4-34, R4-35 (r4) -- true while ShareContractsMessageHandler applies contract changes received from another
+        // game; the Harmony prefixes on Funding.AddFunds, Reputation.AddReputation and ResearchAndDevelopment.AddScience
+        // then skip KSP's own contract advance, reward and penalty (the game that made the change shares the totals)
+        public static bool ApplyingReceivedChange { get; set; }
+
+        public static bool SkipsReward(TransactionReasons reason, string what, double amount)
+        {
+            if (!ApplyingReceivedChange) return false;
+            if (reason != TransactionReasons.ContractAdvance && reason != TransactionReasons.ContractReward &&
+                reason != TransactionReasons.ContractPenalty && reason != TransactionReasons.ContractDecline) return false;
+            LunaLog.Log($"[ShareContracts]: {what} {amount:+0.##;-0.##} ({reason}) of a received contract change not applied here: the game that made the change shares the totals");
+            return true;
+        }
+
         private ShareContractsEvents ShareContractsEvents { get; } = new ShareContractsEvents();
 
         public int DefaultContractGenerateIterations;

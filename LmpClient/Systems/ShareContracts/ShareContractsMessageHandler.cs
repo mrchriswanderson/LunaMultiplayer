@@ -60,29 +60,37 @@ namespace LmpClient.Systems.ShareContracts
             ShareExperimentalPartsSystem.Singleton.StartIgnoringEvents();
 
             var failedCount = 0;
-            foreach (var cInfo in contractInfos)
+            ShareContractsSystem.ApplyingReceivedChange = true;   // FORK: R4-34, R4-35 (r4) -- no local advance/reward/penalty
+            try
             {
-                var incomingContract = ConvertByteArrayToContract(cInfo.Data, cInfo.NumBytes);
-                if (incomingContract == null)
+                foreach (var cInfo in contractInfos)
                 {
-                    failedCount++;
-                    continue;
-                }
+                    var incomingContract = ConvertByteArrayToContract(cInfo.Data, cInfo.NumBytes);
+                    if (incomingContract == null)
+                    {
+                        failedCount++;
+                        continue;
+                    }
 
-                LunaLog.Log($"[ShareContracts]: Contract - GUID: {incomingContract.ContractGuid} | Title: {incomingContract.Title} | Type: {incomingContract.GetType().Name} | State: {incomingContract.ContractState}");
+                    LunaLog.Log($"[ShareContracts]: Contract - GUID: {incomingContract.ContractGuid} | Title: {incomingContract.Title} | Type: {incomingContract.GetType().Name} | State: {incomingContract.ContractState}");
 
-                var contractIndex = ContractSystem.Instance.Contracts.FindIndex(c => c.ContractGuid == cInfo.ContractGuid);
+                    var contractIndex = ContractSystem.Instance.Contracts.FindIndex(c => c.ContractGuid == cInfo.ContractGuid);
 
-                if (contractIndex != -1)
-                {
-                    //found the contract in the local ContractSystem
-                    UpdateContract(contractIndex, incomingContract);
+                    if (contractIndex != -1)
+                    {
+                        //found the contract in the local ContractSystem
+                        UpdateContract(contractIndex, incomingContract);
+                    }
+                    else
+                    {
+                        //There is no matching contract in the local ContractSystem
+                        AddContract(incomingContract);
+                    }
                 }
-                else
-                {
-                    //There is no matching contract in the local ContractSystem
-                    AddContract(incomingContract);
-                }
+            }
+            finally
+            {
+                ShareContractsSystem.ApplyingReceivedChange = false;   // FORK: R4-34, R4-35 (r4)
             }
 
             //Listen to the events again.

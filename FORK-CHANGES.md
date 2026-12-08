@@ -15,6 +15,8 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
 - No "Skipping ProtoPart resource write" warnings in the other games just after a craft rolls out.
 - Records (distance, altitude, speed, depth) are shared at most every 30 s while they rise, a milestone sent again
   unchanged is not sent, and a game no longer sets its funds, science or reputation to the same value at each one.
+- A contract change received from another game (accepted, completed ...) no longer pays its advance, reward or
+  penalty in this game only to take it back: the game that made the change pays it and shares the totals.
 
 ## r3 (pre-release, 2026-12-08)
 
