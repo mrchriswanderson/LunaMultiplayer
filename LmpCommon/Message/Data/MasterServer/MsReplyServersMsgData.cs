@@ -33,6 +33,9 @@ namespace LmpCommon.Message.Data.MasterServer
         public int WarpMode;
         public int TerrainQuality;
         public int VesselUpdatesSendMsInterval;
+        // FORK: R4-27 (r4) -- the server's fork version, at the end of the message: an older game stops reading before
+        // it; from an older master server it comes back empty
+        public string ForkVersion = string.Empty;
 
         public override string ClassName { get; } = nameof(MsReplyServersMsgData);
 
@@ -63,6 +66,7 @@ namespace LmpCommon.Message.Data.MasterServer
             lidgrenMsg.Write(WarpMode);
             lidgrenMsg.Write(TerrainQuality);
             lidgrenMsg.Write(VesselUpdatesSendMsInterval);
+            lidgrenMsg.Write(ForkVersion ?? string.Empty); // FORK: R4-27 (r4)
         }
 
         internal override void InternalDeserialize(NetIncomingMessage lidgrenMsg)
@@ -93,6 +97,7 @@ namespace LmpCommon.Message.Data.MasterServer
             WarpMode = lidgrenMsg.ReadInt32();
             TerrainQuality = lidgrenMsg.ReadInt32();
             VesselUpdatesSendMsInterval = lidgrenMsg.ReadInt32();
+            ForkVersion = lidgrenMsg.Position < lidgrenMsg.LengthBits ? lidgrenMsg.ReadString() : string.Empty; // FORK: R4-27 (r4)
         }
 
         internal override int InternalGetMessageSize()
@@ -101,7 +106,8 @@ namespace LmpCommon.Message.Data.MasterServer
                    InternalEndpoint.GetByteCount() + InternalEndpoint6.GetByteCount() +
                    ExternalEndpoint.GetByteCount() + ServerName.GetByteCount() + Description.GetByteCount() +
                    Country.GetByteCount() + Website.GetByteCount() + WebsiteText.GetByteCount() +
-                   sizeof(bool) * 5 + sizeof(int) * 6 + sizeof(byte) * 3;
+                   sizeof(bool) * 5 + sizeof(int) * 6 + sizeof(byte) * 3
+                   + (ForkVersion ?? string.Empty).GetByteCount(); // FORK: R4-27 (r4)
         }
     }
 }

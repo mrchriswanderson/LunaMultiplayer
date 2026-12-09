@@ -226,6 +226,7 @@ namespace LmpMasterServer.Lidgren
 
                 msgData.Id = server.Id;
                 msgData.ServerVersion = server.ServerVersion;
+                msgData.ForkVersion = server.ForkVersion ?? string.Empty; // FORK: R4-27 (r4)
                 msgData.Password = server.Password;
                 msgData.Cheats = server.Cheats;
                 msgData.Description = server.Description;

@@ -30,6 +30,9 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
 - At the join the server checks the game's fork release: `MinimumGameRelease` (GeneralSettings, empty: any) refuses
   an older game with both versions in the reason; a game on another release or build joins with a warning in LMP's
   window, on screen and in the server's log, and the server logs each game's build.
+- The version where people look for it: LMP's main window shows the fork's version (`0.30.0r4-pre`) in its title and
+  this game's build under the status; servers send their fork version when they register, and the server lists (in
+  the game, after each name, and the master server's web page) show it.
 
 ## r3 (pre-release, 2026-12-08)
 

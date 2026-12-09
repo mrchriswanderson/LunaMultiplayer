@@ -62,6 +62,7 @@ namespace LmpMasterServer.Structure
             Cheats = msg.Cheats;
             Password = msg.Password;
             ServerVersion = msg.ServerVersion;
+            ForkVersion = msg.ForkVersion ?? string.Empty; // FORK: R4-27 (r4)
             ServerName = msg.ServerName.Length > 30 ? msg.ServerName.Substring(0, 30) : msg.ServerName;
             Description = msg.Description.Length > 200 ? msg.Description.Substring(0, 200) : msg.Description;
 

@@ -87,6 +87,7 @@ namespace Server.Server
                 msgData.PlayerCount = ServerContext.Clients.Count;
                 msgData.ServerName = GeneralSettings.SettingsStore.ServerName;
                 msgData.ServerVersion = LmpVersioning.CurrentVersion.ToString(3);
+                msgData.ForkVersion = ForkInfo.Version; // FORK: R4-27 (r4) -- the fork's version in the server lists
                 msgData.VesselPositionUpdatesMsInterval = IntervalSettings.SettingsStore.VesselUpdatesMsInterval;
                 msgData.SecondaryVesselPositionUpdatesMsInterval = IntervalSettings.SettingsStore.SecondaryVesselUpdatesMsInterval;
                 msgData.WarpMode = (int)WarpSettings.SettingsStore.WarpMode;

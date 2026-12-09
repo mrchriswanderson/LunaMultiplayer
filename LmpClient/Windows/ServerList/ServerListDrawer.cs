@@ -282,7 +282,10 @@ namespace LmpClient.Windows.ServerList
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal(GUILayout.MinWidth(HeaderGridSize[13]));
-            GUILayout.Label(new GUIContent($"{currentEntry.ServerName}"), GetCorrectLabelStyle(currentEntry), GUILayout.MinWidth(HeaderGridSize[13]));
+            // FORK: R4-27 (r4) -- the server's fork version after its name (upstream's number when it sends none), and in the tooltip
+            var version = string.IsNullOrEmpty(currentEntry.ForkVersion) ? currentEntry.ServerVersion : currentEntry.ForkVersion;
+            GUILayout.Label(new GUIContent($"{currentEntry.ServerName}  [{version}]", version == ForkInfo.Version ? $"LMP {version}, as this game" : $"LMP {version}; this game is {ForkInfo.Version}"),
+                GetCorrectLabelStyle(currentEntry), GUILayout.MinWidth(HeaderGridSize[13]));
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal(GUILayout.MinWidth(HeaderGridSize[14]));

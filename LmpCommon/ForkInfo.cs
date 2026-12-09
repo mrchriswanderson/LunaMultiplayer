@@ -17,7 +17,7 @@ namespace LmpCommon
 
         // FORK: lmp-cs19 (1) -- the fork's release, "r1", "r2" ...: shown as "0.30.0r1" (upstream's number stays the protocol version)
         /// <summary>The fork's release (CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md). Bump it with each release, tag the commit with it.</summary>
-        public const string Release = "r3-pre"; // FORK: lmp-cs15 (9)
+        public const string Release = "r4-pre"; // FORK: lmp-cs15 (9), R4-27 (r4): r4 in work
 
         /// <summary>Upstream's version with the fork's release: "0.30.0r1". For people and logs only; games and servers still compare LmpVersioning.</summary>
         public static string Version => LmpVersioning.CurrentVersion.ToString(3) + Release;

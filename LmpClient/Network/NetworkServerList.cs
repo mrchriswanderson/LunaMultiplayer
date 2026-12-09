@@ -87,7 +87,8 @@ namespace LmpClient.Network
                         DedicatedServer = data.DedicatedServer,
                         RainbowEffect = data.RainbowEffect,
                         VesselUpdatesSendMsInterval = data.VesselUpdatesSendMsInterval,
-                        ServerVersion = data.ServerVersion
+                        ServerVersion = data.ServerVersion,
+                        ForkVersion = data.ForkVersion ?? string.Empty // FORK: R4-27 (r4)
                     };
 
                     Array.Copy(data.Color, server.Color, 3);

@@ -113,6 +113,7 @@ namespace LmpMasterServer.Http.Handlers
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Country"); writer.RenderEndTag();
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Password"); writer.RenderEndTag();
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Name"); writer.RenderEndTag();
+            writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Version"); writer.RenderEndTag(); // FORK: R4-27 (r4)
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Description"); writer.RenderEndTag();
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("URL"); writer.RenderEndTag();
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Game mode"); writer.RenderEndTag();
@@ -136,6 +137,8 @@ namespace LmpMasterServer.Http.Handlers
                     writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(server.Country)); writer.RenderEndTag();
                     writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(server.Password)); writer.RenderEndTag();
                     writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(server.ServerName)); writer.RenderEndTag();
+                    // FORK: R4-27 (r4) -- each server's fork version, or upstream's number from a server that does not send one
+                    writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(string.IsNullOrEmpty(server.ForkVersion) ? server.ServerVersion : server.ForkVersion)); writer.RenderEndTag();
                     writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(server.Description)); writer.RenderEndTag();
                     writer.RenderBeginTag(HtmlTextWriterTag.Td);
                     if (!string.IsNullOrEmpty(server.Website))

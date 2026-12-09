@@ -3,6 +3,7 @@ using LmpClient.Network;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.Windows.Options;
 using LmpClient.Windows.ServerList;
+using LmpCommon; // FORK: R4-27 (r4)
 using LmpCommon.Enums;
 using UnityEngine;
 
@@ -20,8 +21,14 @@ namespace LmpClient.Windows.Connection
             DrawCustomServers();
 
             GUILayout.Label(MainSystem.Singleton.Status, StatusStyle);
+            // FORK: R4-27 (r4) -- this game's fork build (release, change sets, build time, commit), small, under the status
+            if (_buildStyle == null)
+                _buildStyle = new GUIStyle(GUI.skin.label) { fontSize = 10, wordWrap = true, normal = { textColor = XKCDColors.KSPNeutralUIGrey } };
+            GUILayout.Label($"This game: {ForkInfo.Text}", _buildStyle);
             GUILayout.EndVertical();
         }
+
+        private static GUIStyle _buildStyle; // FORK: R4-27 (r4)
 
         private void DrawCustomServers()
         {
