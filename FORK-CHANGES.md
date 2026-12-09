@@ -45,6 +45,12 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   sent: a contract about one craft ("Be in command of ...", as in a satellite contract) failed, with its penalty for
   everyone, because that craft arrived a moment after the contracts. The game's log says when the hold starts and
   ends and what it held. A craft goal about to fail while its craft is there is linked to the craft again instead.
+- A contract goal met in one game now counts in every game and on the server: before, only the whole contract's end
+  was shared, so a goal met by a player without the contract lock (a survey point, for example) stayed open
+  everywhere else and opened again in that player's game at the next join or reload, and meeting it again paid its
+  reward again. Only goals the game itself treats as done for good are shared; goals it checks again and again (a
+  satellite contract's orbit, parts and "maintain stability") must still hold together in one game. A game never
+  reopens a shared goal, and the server never stores one as open again.
 
 ## r3 (pre-release, 2026-12-08)
 

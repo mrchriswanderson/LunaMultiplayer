@@ -212,6 +212,7 @@ namespace LmpClient.Systems.ShareContracts
             base.OnDisabled();
 
             ContractJoinHold.Reset();   // FORK: R4-86 (r4)
+            ContractGoalShare.Reset();  // FORK: R4-89 (r4)
             PendingUnavailableContracts.Clear();
             ServerOfferedContractNodes.Clear();
             _contractSystemScenariaSendPending = false;

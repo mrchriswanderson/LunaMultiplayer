@@ -67,6 +67,8 @@ namespace Server.System.Scenario
                 var scenario = new ConfigNode(trimmed) { Name = scenarioModule };
                 lock (Semaphore.GetOrAdd(scenarioModule, new object()))
                 {
+                    // FORK: R4-89 (r4) -- goals the server holds as met or failed for good stay so (ScenarioContractGoals.cs)
+                    if (scenarioModule == "ContractSystem") KeepFinalGoalsInScenario(scenario);
                     ScenarioStoreSystem.CurrentScenarios.AddOrUpdate(scenarioModule, scenario, (key, existingVal) => scenario);
                 }
             });
@@ -83,5 +85,7 @@ namespace Server.System.Scenario
 //   Change set lmp-cs15
 //   Under the same per-scenario lock as upstream's writers, so two games' changes both
 //   count (upstream wrote each game's total, the last one winning).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-09 - R4-89 (r4): a game's whole ContractSystem keeps the goals the server holds as met or failed for good.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

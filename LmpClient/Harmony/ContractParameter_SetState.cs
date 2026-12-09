@@ -17,8 +17,9 @@ namespace LmpClient.Harmony
     public class ContractParameter_SetFailed
     {
         [HarmonyPrefix]
-        private static bool PrefixSetFailed(ContractParameter __instance)
+        private static bool PrefixSetFailed(ContractParameter __instance, out ParameterState __state)
         {
+            __state = __instance != null ? __instance.State : ParameterState.Incomplete;   // FORK: R4-89 (r4)
             if (MainSystem.NetworkState < ClientState.Connected || __instance == null) return true;
             if (ShareContractsSystem.ApplyingReceivedChange) return true;
             if (__instance.State == ParameterState.Failed) return true;
@@ -31,6 +32,13 @@ namespace LmpClient.Harmony
             // FORK: R4-86 (r4) -- at any time: a vessel goal whose vessel is here is pointed at it again, not failed
             return !ContractJoinHold.KeepsLostVesselGoal(__instance);
         }
+
+        /// <summary>FORK: R4-89 (r4) -- a goal that failed here for good is shared (ContractGoalShare).</summary>
+        [HarmonyPostfix]
+        private static void PostfixSetFailed(ContractParameter __instance, ParameterState __state)
+        {
+            if (__instance != null && __instance.State != __state) ContractGoalShare.GoalChanged(__instance);
+        }
     }
 
     /// <summary>FORK: R4-86 (r4) -- see ContractParameter_SetFailed.</summary>
@@ -39,8 +47,9 @@ namespace LmpClient.Harmony
     public class ContractParameter_SetComplete
     {
         [HarmonyPrefix]
-        private static bool PrefixSetComplete(ContractParameter __instance)
+        private static bool PrefixSetComplete(ContractParameter __instance, out ParameterState __state)
         {
+            __state = __instance != null ? __instance.State : ParameterState.Incomplete;   // FORK: R4-89 (r4)
             if (MainSystem.NetworkState < ClientState.Connected || __instance == null) return true;
             if (ShareContractsSystem.ApplyingReceivedChange) return true;
             if (__instance.State == ParameterState.Complete) return true;
@@ -48,6 +57,13 @@ namespace LmpClient.Harmony
 
             ContractJoinHold.LogHeld("goal completion", __instance.Root, __instance.Title);
             return false;
+        }
+
+        /// <summary>FORK: R4-89 (r4) -- a goal met here for good is shared (ContractGoalShare).</summary>
+        [HarmonyPostfix]
+        private static void PostfixSetComplete(ContractParameter __instance, ParameterState __state)
+        {
+            if (__instance != null && __instance.State != __state) ContractGoalShare.GoalChanged(__instance);
         }
     }
 
@@ -99,4 +115,6 @@ namespace LmpClient.Harmony
 //-------------------------------------------------------------------------------------/
 // 2026-12-09 - R4-86 (r4): new file. Goals and contracts are not failed or completed while a joining game still loads
 //   the server's vessels (ContractJoinHold); a vessel goal about to fail while its vessel is here is re-linked instead.
+// 2026-12-09 - R4-89 (r4): postfixes on SetComplete and SetFailed hand a goal whose state changed here to
+//   ContractGoalShare, which shares it when the change is final.
 //-------------------------------------------------------------------------------------/

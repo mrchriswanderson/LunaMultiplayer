@@ -290,6 +290,17 @@ namespace LmpClient.Systems.ShareContracts
                 // FORK: R4-45 (r4) -- a contract finished in another game: its parameters as that game sent them
                 if (incomingContract.IsFinished())
                     CopyParameterStates(local, incomingContract);
+                // FORK: R4-89 (r4) -- accepted here on another game's word: the goals that game already met for good
+                else if (incomingContract.ContractState == Contract.State.Active && local.ContractState == Contract.State.Active)
+                    ContractGoalShare.MergeFinalGoals(local, incomingContract);
+            }
+            else if (incomingContract.ContractState == Contract.State.Active)
+            {
+                // FORK: R4-89 (r4) -- an active contract another game sent because one of its goals is met there for good:
+                //   only such goals are set here (never opened again). Replacing the whole contract, as upstream did, would
+                //   bring that game's other goals too: goals stock checks again and again (met there by another craft), and
+                //   open ones that this game had met.
+                ContractGoalShare.MergeFinalGoals(local, incomingContract);
             }
             else
             {
@@ -453,5 +464,8 @@ namespace LmpClient.Systems.ShareContracts
 //   whole, so the server stored the completed contract with its goals Incomplete (N45:
 //   10 of 11 finished contracts on a test server). CopyParameterStates sets the received
 //   states on this game's copy, by field: no reward, no event.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-09 - R4-89 (r4): an active contract received while it is active here is no longer replaced whole:
+//   ContractGoalShare.MergeFinalGoals sets only the goals the other game met (or failed) for good.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
