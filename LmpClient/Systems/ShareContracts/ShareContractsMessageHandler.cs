@@ -12,6 +12,8 @@ using LmpCommon.Message.Interface;
 using LmpCommon.Message.Types;
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 namespace LmpClient.Systems.ShareContracts
@@ -251,6 +253,7 @@ namespace LmpClient.Systems.ShareContracts
         /// </summary>
         private static void UpdateContract(int contractIndex, Contract incomingContract)
         {
+            var local = ContractSystem.Instance.Contracts[contractIndex];  // FORK: R4-45 (r4) -- kept: finishing it may take it off the list
             if (ContractSystem.Instance.Contracts[contractIndex].ContractState != incomingContract.ContractState)
             {
                 //Do the same action on the contract that the incoming contract has already done.
@@ -284,6 +287,9 @@ namespace LmpClient.Systems.ShareContracts
                             ContractSystem.Instance.Contracts[contractIndex].Withdraw();
                         break;
                 }
+                // FORK: R4-45 (r4) -- a contract finished in another game: its parameters as that game sent them
+                if (incomingContract.IsFinished())
+                    CopyParameterStates(local, incomingContract);
             }
             else
             {
@@ -306,6 +312,44 @@ namespace LmpClient.Systems.ShareContracts
         /// <summary>
         /// Adds a contract to the local ContractSystem.
         /// </summary>
+        private static readonly FieldInfo ParameterStateField = typeof(ContractParameter).GetField("state", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        /// <summary>
+        /// FORK: R4-45 (r4) -- this game finished its own copy of a contract (Complete(), Fail() ...) on another game's word,
+        /// and its parameters stayed as they were here: a completed contract kept its goals Incomplete, and the contract-lock
+        /// holder's ContractSystem, sent whole, then stored them so on the server (N45). The received parameters' states are
+        /// set on this game's copy, field by field: no reward, no event (the contract is finished, nothing listens).
+        /// The two trees come from one contract, so they are matched in order; a different shape is left alone.
+        /// </summary>
+        private static void CopyParameterStates(Contract local, Contract incoming)
+        {
+            if (ParameterStateField == null) return;
+            try
+            {
+                var mine = local.AllParameters.ToList();
+                var theirs = incoming.AllParameters.ToList();
+                if (mine.Count != theirs.Count)
+                {
+                    LunaLog.Log($"[LMP]: Contract {incoming.ContractGuid}: {mine.Count} parameters here, {theirs.Count} received; their states not copied");
+                    return;
+                }
+                var changed = 0;
+                for (var i = 0; i < mine.Count; i++)
+                {
+                    if (mine[i] == null || theirs[i] == null || mine[i].GetType() != theirs[i].GetType()) return;
+                    if (mine[i].State == theirs[i].State) continue;
+                    ParameterStateField.SetValue(mine[i], theirs[i].State);
+                    changed++;
+                }
+                if (changed > 0)
+                    LunaLog.Log($"[LMP]: Contract {incoming.ContractGuid} ({incoming.ContractState}): {changed} parameter state(s) set as received");
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogError($"[LMP]: Contract {incoming.ContractGuid}: copying parameter states failed: {e.Message}");
+            }
+        }
+
         private static void AddContract(Contract incomingContract)
         {
             if (!incomingContract.IsFinished())
@@ -402,5 +446,12 @@ namespace LmpClient.Systems.ShareContracts
 //   and was then finished (48c3c6b0, loaded Withdrawn: N39) for a missing one, and its
 //   stub node had no agent, which stock Contract.Load refuses (an [ERR], no stub). Now an
 //   offer found in ContractsFinished gets no stub, and a stub node names an agency.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - R4-45 (r4): a contract finished in another game keeps its parameters' states.
+//   UpdateContract finished this game's copy with Complete() (Fail() ...), and its
+//   parameters stayed Incomplete here; the contract-lock holder sends its ContractSystem
+//   whole, so the server stored the completed contract with its goals Incomplete (N45:
+//   10 of 11 finished contracts on a test server). CopyParameterStates sets the received
+//   states on this game's copy, by field: no reward, no event.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
