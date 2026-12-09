@@ -36,5 +36,5 @@ namespace Server.Settings.Definition
 // 2026-12-07 - lmp-cs15 (1): RefuseJoinWithoutMaster (default true), S11.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
 //   Chris (D10): "The master should never be offline when client conenct."; form
-//   a review Q10 "A" (D14): refuse the join, saying why.
+//   the owner's choice (D14): refuse the join, saying why.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
