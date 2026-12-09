@@ -24,6 +24,10 @@ namespace LmpClient.Systems.Handshake
             msgData.UniqueIdentifier = MainSystem.UniqueIdentifier;
             msgData.KspVersion = $"{CompatibilityChecker.KspVersion}";
             msgData.Role = SpectatorRole.Role; // FORK: lmp-cs20 (11) -- the role chosen in the connect window
+            // FORK: R4-30 (r4) -- this game's fork release, commit and build, for the server's version check
+            msgData.ForkRelease = ForkInfo.Release;
+            msgData.ForkCommit = ForkInfo.Commit;
+            msgData.ForkBuild = ForkInfo.Text;
 
             SendMessage(msgData);
         }

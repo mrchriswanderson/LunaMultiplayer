@@ -43,6 +43,13 @@ namespace Server.Settings.Definition
                             "False: a spectator's join is refused with that reason")]
         public bool AllowSpectators { get; set; } = true;
 
+        // FORK: R4-30 (r4) -- the oldest fork release a game may join with
+        [XmlComment(Value = "The oldest LMP fork release a game may join with, such as r4 (r4-pre comes before r4). Empty: any. " +
+                            "An older game is refused with the reason; a game that does not say its release (older than r4, or " +
+                            "upstream LMP) counts as older than r4-pre. A game on another release or build than the server's " +
+                            "joins with a warning in its LMP window and the server's log")]
+        public string MinimumGameRelease { get; set; } = "";
+
         [XmlComment(Value = "Maximum length of a username.")]
         public int MaxUsernameLength { get; set; } = 15;
 

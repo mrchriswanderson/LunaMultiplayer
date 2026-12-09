@@ -16,6 +16,7 @@ namespace Server.System
         public void HandleHandshakeRequest(ClientStructure client, HandshakeRequestMsgData data)
         {
             var valid = CheckServerFull(client, out var reason);
+            valid &= valid && CheckGameRelease(client, data, out reason); // FORK: R4-30 (r4) (HandshakeSystemValidator.cs)
             valid &= valid && CheckUsernameLength(client, data.PlayerName, out reason);
             valid &= valid && CheckUsernameCharacters(client, data.PlayerName, out reason);
             valid &= valid && CheckPlayerIsAlreadyConnected(client, data.PlayerName, out reason);
@@ -44,7 +45,14 @@ namespace Server.System
 
                 LunaLog.Normal($"Client {data.PlayerName} ({data.UniqueIdentifier}) handshake successful, LMP Version: {client.LmpVersion}, KSP Version: {client.KspVersion}, role: {client.Role}"); // FORK: lmp-cs20 (6)
 
-                HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.HandshookSuccessfully, "success");
+                // FORK: R4-30 (r4) -- the game's build in the log at each join, and a warning to both sides when its
+                // release or build is not the server's
+                LunaLog.Normal($"Client {data.PlayerName} game build: {(string.IsNullOrEmpty(data.ForkBuild) ? "not reported (older than r4, or upstream LMP)" : data.ForkBuild)}");
+                var versionNote = GameVersionNote(data);
+                if (!string.IsNullOrEmpty(versionNote))
+                    LunaLog.Warning($"Client {data.PlayerName}: {versionNote}");
+
+                HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.HandshookSuccessfully, "success", versionNote); // FORK: R4-30 (r4)
                 LockSystemSender.MasterJoined(client); // FORK: lmp-cs15 (3) (notes in LockSystemSender.cs)
 
                 var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<PlayerConnectionJoinMsgData>();

@@ -42,6 +42,7 @@ namespace LmpClient.Windows.Status
         // FORK: lmp-cs17 (4) -- which server, where, and which builds, above the player list
         private static GUIStyle _serverNameStyle;
         private static GUIStyle _serverInfoStyle;
+        private static GUIStyle _versionNoteStyle; // FORK: R4-30 (r4)
 
         private static void DrawServerInfo()
         {
@@ -53,6 +54,13 @@ namespace LmpClient.Windows.Status
             GUILayout.Label($"Server: {ConnectedServer.NameShown}", _serverNameStyle);
             GUILayout.Label($"{ConnectedServer.Address}\nServer build: {ConnectedServer.BuildShown}\nThis game: {ConnectedServer.ClientBuild}" +
                             $"\n{CrewText()}", _serverInfoStyle); // FORK: R4-43 (r4) -- the crew respawn rule and each lost kerbal
+            // FORK: R4-30 (r4) -- the version warning, in the warning colour, when this game's release or build is not the server's
+            if (!string.IsNullOrEmpty(ConnectedServer.VersionNote))
+            {
+                if (_versionNoteStyle == null)
+                    _versionNoteStyle = new GUIStyle(_serverInfoStyle) { normal = { textColor = XKCDColors.KSPNotSoGoodOrange } };
+                GUILayout.Label($"Version: {ConnectedServer.VersionNote}", _versionNoteStyle);
+            }
         }
 
         // FORK: R4-43 (r4) -- the crew lines, made in the Layout pass at most once a second and kept for Repaint

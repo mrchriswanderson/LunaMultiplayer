@@ -50,6 +50,39 @@ namespace LmpCommon
         /// <summary>One line: "lmp-cs17, built 26-12-06 07:05 PT, commit 1a2b3c4".</summary>
         public static string Text => $"{Version} ({ChangeSet}), built {Built}, commit {Commit}"; // FORK: lmp-cs19 (1)
 
+        // FORK: R4-30 (r4) -- releases put in order, for the server's version check at each join
+        /// <summary>
+        /// Orders two fork releases: "r3-pre" before "r3", "r3" before "r4-pre". Negative when a is older, 0 the same,
+        /// positive newer; null when either is not a release (empty: a game older than r4 or upstream LMP).
+        /// </summary>
+        public static int? CompareReleases(string a, string b)
+        {
+            var ra = ReleaseRank(a);
+            var rb = ReleaseRank(b);
+            if (ra < 0 || rb < 0) return null;
+            return ra.CompareTo(rb);
+        }
+
+        /// <summary>"r4" 9, "r4-pre" 8 (any "-" suffix is a pre-release), -1 when it is not a release.</summary>
+        private static int ReleaseRank(string release)
+        {
+            if (string.IsNullOrEmpty(release)) return -1;
+            var text = release.Trim().ToLowerInvariant();
+            if (text.Length < 2 || text[0] != 'r') return -1;
+            var dash = text.IndexOf('-');
+            var digits = dash < 0 ? text.Substring(1) : text.Substring(1, dash - 1);
+            if (!int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number > 100000) return -1;
+            return number * 2 + (dash < 0 ? 1 : 0);
+        }
+
+        /// <summary>The commit without the "+changes" mark, for telling two builds apart; empty when not known.</summary>
+        public static string CommitBase(string commit)
+        {
+            if (string.IsNullOrEmpty(commit) || commit == "unknown") return string.Empty;
+            var plus = commit.IndexOf('+');
+            return plus < 0 ? commit : commit.Substring(0, plus);
+        }
+
         private static string _built;
 
         private static TimeZoneInfo Pacific()

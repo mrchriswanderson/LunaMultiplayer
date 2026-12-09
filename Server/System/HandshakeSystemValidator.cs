@@ -1,7 +1,9 @@
 ﻿using LmpCommon;
 using LmpCommon.Enums;
+using LmpCommon.Message.Data.Handshake; // FORK: R4-30 (r4)
 using Server.Client;
 using Server.Command.Command;
+using Server.Log; // FORK: R4-30 (r4)
 using Server.Settings.Structures;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -121,6 +123,55 @@ namespace Server.System
             HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.ServerFull, reason);
             return false;
         }
+
+        // FORK: R4-30 (r4) -- GeneralSettings MinimumGameRelease: a game older than it is refused, with both versions
+        private bool CheckGameRelease(ClientStructure client, HandshakeRequestMsgData data, out string reason)
+        {
+            reason = string.Empty;
+            var minimum = GeneralSettings.SettingsStore.MinimumGameRelease?.Trim();
+            if (string.IsNullOrEmpty(minimum)) return true;
+            if (ForkInfo.CompareReleases(minimum, minimum) == null)
+            {
+                LunaLog.Warning($"MinimumGameRelease '{minimum}' is not a release (such as r4 or r4-pre): no minimum applied");
+                return true;
+            }
+            // a game that does not say its release is older than r4-pre, the first release that says it
+            var older = ForkInfo.CompareReleases(data.ForkRelease, data.ForkRelease) != null
+                ? ForkInfo.CompareReleases(data.ForkRelease, minimum) < 0
+                : ForkInfo.CompareReleases(minimum, "r4-pre") >= 0;
+            if (!older) return true;
+            reason = $"this server needs LMP {LmpVersioning.CurrentVersion.ToString(3)}{minimum} or newer and this game is {GameVersion(data)}: " +
+                     $"install the server's release, {ForkInfo.Version}";
+            // (ServerFull, as lmp-cs15's refusal: a code every client build knows; the client shows the reason)
+            HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.ServerFull, reason);
+            return false;
+        }
+
+        // FORK: R4-30 (r4) -- the warning for a game on another release or build than the server's; empty when they match
+        private static string GameVersionNote(HandshakeRequestMsgData data)
+        {
+            if (string.IsNullOrEmpty(data.ForkRelease))
+                return $"this game does not say its LMP release (older than r4, or upstream LMP) and the server is {ForkInfo.Version}: " +
+                       "fork features may not work alike; install the server's release";
+            if (!string.Equals(data.ForkRelease, ForkInfo.Release, global::System.StringComparison.OrdinalIgnoreCase))
+            {
+                var order = ForkInfo.CompareReleases(data.ForkRelease, ForkInfo.Release);
+                var which = order == null ? "another release than" : order < 0 ? "older than" : "newer than";
+                return $"this game ({GameVersion(data)}) is {which} the server ({ForkInfo.Version}): " +
+                       "fork features may not work alike; install the server's release";
+            }
+            // the same release: another build when both commits are known and neither is a prefix of the other
+            // (a short hash can be 7 or more characters)
+            var gameCommit = ForkInfo.CommitBase(data.ForkCommit);
+            var serverCommit = ForkInfo.CommitBase(ForkInfo.Commit);
+            if (gameCommit.Length > 0 && serverCommit.Length > 0 && !gameCommit.StartsWith(serverCommit, global::System.StringComparison.Ordinal) && !serverCommit.StartsWith(gameCommit, global::System.StringComparison.Ordinal))
+                return $"the same release ({ForkInfo.Version}) but another build: this game's commit {data.ForkCommit}, the server's {ForkInfo.Commit}";
+            return string.Empty;
+        }
+
+        private static string GameVersion(HandshakeRequestMsgData data) =>
+            $"{data.MajorVersion}.{data.MinorVersion}.{data.BuildVersion}" +
+            (string.IsNullOrEmpty(data.ForkRelease) ? " without a fork release (older than r4, or upstream LMP)" : data.ForkRelease);
 
         private bool CheckPlayerIsAlreadyConnected(ClientStructure client, string playerName, out string reason)
         {

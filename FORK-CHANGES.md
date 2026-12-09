@@ -27,6 +27,9 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
 - The server holds a kerbal's lock: another game's ordinary request for it is refused (a forced one still takes it).
 - A contract finished in another game keeps its goals' states in every game and on the server (a completed contract
   no longer shows its goals Incomplete).
+- At the join the server checks the game's fork release: `MinimumGameRelease` (GeneralSettings, empty: any) refuses
+  an older game with both versions in the reason; a game on another release or build joins with a warning in LMP's
+  window, on screen and in the server's log, and the server logs each game's build.
 
 ## r3 (pre-release, 2026-12-08)
 

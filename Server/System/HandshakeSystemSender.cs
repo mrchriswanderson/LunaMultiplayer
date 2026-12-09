@@ -11,7 +11,7 @@ namespace Server.System
 {
     public class HandshakeSystemSender
     {
-        public static void SendHandshakeReply(ClientStructure client, HandshakeReply enumResponse, string reason)
+        public static void SendHandshakeReply(ClientStructure client, HandshakeReply enumResponse, string reason, string versionNote = "") // FORK: R4-30 (r4) -- versionNote
         {
             var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<HandshakeReplyMsgData>();
             msgData.Response = enumResponse;
@@ -19,6 +19,7 @@ namespace Server.System
             // FORK: lmp-cs17 (3) -- which server this is and which build, for the client's status window (also on a refusal)
             msgData.ServerName = GeneralSettings.SettingsStore.ServerName ?? string.Empty;
             msgData.ServerBuild = ForkInfo.Text;
+            msgData.VersionNote = versionNote ?? string.Empty; // FORK: R4-30 (r4)
 
             if (enumResponse == HandshakeReply.HandshookSuccessfully)
             {

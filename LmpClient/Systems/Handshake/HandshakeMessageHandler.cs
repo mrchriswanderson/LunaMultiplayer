@@ -40,6 +40,13 @@ namespace LmpClient.Systems.Handshake
             ConnectedServer.Name = data.ServerName ?? string.Empty;
             ConnectedServer.Build = data.ServerBuild ?? string.Empty;
             LunaLog.Log($"[LMP]: Server '{ConnectedServer.NameShown}' at {ConnectedServer.Address}, build {ConnectedServer.BuildShown}; this game {ConnectedServer.ClientBuild}");
+            // FORK: R4-30 (r4) -- a release or build that is not the server's: in the log, on screen and in the status window
+            ConnectedServer.VersionNote = !string.IsNullOrEmpty(data.VersionNote) ? data.VersionNote : ConnectedServer.NoteFromBuild(data.ServerBuild);
+            if (data.Response == HandshakeReply.HandshookSuccessfully && !string.IsNullOrEmpty(ConnectedServer.VersionNote))
+            {
+                LunaLog.LogWarning($"[LMP]: Version: {ConnectedServer.VersionNote}");
+                LunaScreenMsg.PostScreenMessage($"LMP: {ConnectedServer.VersionNote}", 15f, ScreenMessageStyle.UPPER_CENTER);
+            }
 
             switch (data.Response)
             {

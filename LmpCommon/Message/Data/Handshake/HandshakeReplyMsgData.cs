@@ -20,6 +20,9 @@ namespace LmpCommon.Message.Data.Handshake
         // message: an older client stops reading before them; from an older server they come back empty
         public string ServerName = string.Empty;
         public string ServerBuild = string.Empty;
+        // FORK: R4-30 (r4) -- the server's word on the game's release or build when they differ from its own, after
+        // the build: empty when they match; an older client stops reading before it, an older server never sends it
+        public string VersionNote = string.Empty;
 
         public override string ClassName { get; } = nameof(HandshakeReplyMsgData);
 
@@ -38,6 +41,7 @@ namespace LmpCommon.Message.Data.Handshake
             // FORK: lmp-cs17 (3)
             lidgrenMsg.Write(ServerName ?? string.Empty);
             lidgrenMsg.Write(ServerBuild ?? string.Empty);
+            lidgrenMsg.Write(VersionNote ?? string.Empty); // FORK: R4-30 (r4)
         }
 
         internal override void InternalDeserialize(NetIncomingMessage lidgrenMsg)
@@ -56,13 +60,15 @@ namespace LmpCommon.Message.Data.Handshake
             // FORK: lmp-cs17 (3) -- only when the server sent them (an older server's reply ends here)
             ServerName = lidgrenMsg.Position < lidgrenMsg.LengthBits ? lidgrenMsg.ReadString() : string.Empty;
             ServerBuild = lidgrenMsg.Position < lidgrenMsg.LengthBits ? lidgrenMsg.ReadString() : string.Empty;
+            VersionNote = lidgrenMsg.Position < lidgrenMsg.LengthBits ? lidgrenMsg.ReadString() : string.Empty; // FORK: R4-30 (r4)
         }
 
         internal override int InternalGetMessageSize()
         {
             return base.InternalGetMessageSize() + sizeof(HandshakeReply) + Reason.GetByteCount() + sizeof(byte) //We write pad bits so it's size of byte
                 + sizeof(long) + ModFileData.GetByteCount()
-                + (ServerName ?? string.Empty).GetByteCount() + (ServerBuild ?? string.Empty).GetByteCount(); // FORK: lmp-cs17 (3)
+                + (ServerName ?? string.Empty).GetByteCount() + (ServerBuild ?? string.Empty).GetByteCount() // FORK: lmp-cs17 (3)
+                + (VersionNote ?? string.Empty).GetByteCount(); // FORK: R4-30 (r4)
         }
     }
 }

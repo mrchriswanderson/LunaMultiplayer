@@ -1,4 +1,4 @@
-using LmpCommon;
+﻿using LmpCommon;
 
 namespace LmpClient.Network
 {
@@ -19,6 +19,21 @@ namespace LmpClient.Network
         /// <summary>The server's fork build ("lmp-cs17, built 26-12-06 07:05 PT, commit 1a2b3c4"), or empty.</summary>
         public static string Build { get; set; } = string.Empty;
 
+        // FORK: R4-30 (r4) -- the version warning: the server's (VersionNote in the handshake reply), or, from a server
+        // older than r4 that sends none, this game's own when the server's release is not this game's
+        /// <summary>Empty when the server and this game run the same release and build (or it cannot be told).</summary>
+        public static string VersionNote { get; set; } = string.Empty;
+
+        /// <summary>This game's own note from the server's build line ("0.30.0r3-pre (...), built ..."): its first word is the server's version.</summary>
+        public static string NoteFromBuild(string serverBuild)
+        {
+            if (string.IsNullOrEmpty(serverBuild)) return string.Empty;
+            var space = serverBuild.IndexOf(' ');
+            var serverVersion = space < 0 ? serverBuild : serverBuild.Substring(0, space);
+            return serverVersion == ForkInfo.Version ? string.Empty
+                : $"the server is {serverVersion} and this game {ForkInfo.Version}: fork features may not work alike; install the server's release";
+        }
+
         /// <summary>The name to show: the server's own, or "(the server did not say)" from an older server.</summary>
         public static string NameShown => string.IsNullOrEmpty(Name) ? "(the server did not say: older LMP)" : Name;
 
@@ -33,6 +48,7 @@ namespace LmpClient.Network
             Address = string.Empty;
             Name = string.Empty;
             Build = string.Empty;
+            VersionNote = string.Empty; // FORK: R4-30 (r4)
         }
     }
 }
