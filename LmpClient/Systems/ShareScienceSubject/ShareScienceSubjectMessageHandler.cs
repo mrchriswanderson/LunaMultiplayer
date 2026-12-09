@@ -35,6 +35,13 @@ namespace LmpClient.Systems.ShareScienceSubject
 
             var currentSubjects = System.ScienceSubjects;
             var receivedSubject = ConvertByteArrayToScienceSubject(subject.Data, subject.NumBytes);
+            // FORK: R4-20 (r4) -- a subject that could not be read, or no R&D, is skipped and said; upstream: an exception
+            if (receivedSubject == null || currentSubjects == null)
+            {
+                System.StopIgnoringEvents();
+                LunaLog.LogError($"[LMP]: Science subject {subject.Id} not applied: " + (receivedSubject == null ? "it could not be read" : "no Research and Development in this scene"));
+                return;
+            }
 
             if (!currentSubjects.TryGetValue(subject.Id, out var existingSubject))
             {

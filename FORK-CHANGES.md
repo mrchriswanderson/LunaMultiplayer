@@ -37,6 +37,10 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   when the list empties (every joining career game failed to load its R&D data and lost the parts lent after it), a
   joining game leaves out entries it cannot load (a part it lacks), and a part message that fails in a game is logged
   instead of disconnecting that game.
+- Science shared by another game reaches this game's archive after a scene change too: received results went into the
+  science list of the first scene loaded on the server, which the game no longer used, and showed up only after a
+  rejoin (a revert could also bring that old list back). Leaving a server no longer clears the science list in the
+  game's memory.
 
 ## r3 (pre-release, 2026-12-08)
 
