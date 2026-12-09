@@ -29,7 +29,7 @@ namespace Server.Command.Command
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs25: the incident hold (a new file).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
-//   Set from the server's console only (the owner's choice Q1 "a"); kept in
+//   Set from the server's console only (the owner's choice); kept in
 //   Universe/Hold.txt; given in every universe query reply, which each game's AI Bridge
 //   reads to refuse changing commands (r2 plan A13).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
