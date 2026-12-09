@@ -19,6 +19,8 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   penalty in this game only to take it back: the game that made the change pays it and shares the totals.
 - An offer that ends unaccepted (its time is up, or it no longer applies, such as an exploration offer once its world
   first is done) leaves every game's list and the server's, not only the list of the game holding the contracts.
+- With a master set, the asteroid and comet lock is the master's while it is connected, like the contract lock: a
+  game that took it while the master was away gives it back when the master joins.
 
 ## r3 (pre-release, 2026-12-08)
 

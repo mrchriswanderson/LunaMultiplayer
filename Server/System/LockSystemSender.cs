@@ -63,7 +63,7 @@ namespace Server.System
         {
             // FORK: lmp-cs15 (3) -- with a master set, only the master holds the contract lock (D3, D9)
             //   (see the Fork Change Notes at the end of this file)
-            if (ContractLockRefused(lockDefinition))
+            if (ContractLockRefused(lockDefinition) || AsteroidCometLockRefused(lockDefinition)) // FORK: R4-32 (r4) -- and the AsteroidComet lock
             {
                 SendStoredLockData(client, lockDefinition);
                 return;
@@ -105,21 +105,35 @@ namespace Server.System
             return true;
         }
 
+        // FORK: R4-32 (r4) -- the AsteroidComet lock (the game holding it spawns asteroids and comets) is the master's
+        //   while the master is connected; while it is away any game may take it, and it comes back when the master joins.
+        /// <summary>The AsteroidComet lock asked by a player other than the master while the master is connected: refused.</summary>
+        private static bool AsteroidCometLockRefused(LockDefinition lockDefinition)
+        {
+            if (lockDefinition.Type != LockType.AsteroidComet || string.IsNullOrEmpty(MasterName) || lockDefinition.PlayerName == MasterName)
+                return false;
+            return ClientRetriever.GetAuthenticatedClients().Any(c => c.PlayerName == MasterName);
+        }
+
         /// <summary>
         /// The master has joined: a contract lock another player holds (taken while the master was away, before this
         /// server ran lmp-cs15) is released to every game, so each asks again and only the master's ask is granted.
+        /// The AsteroidComet lock likewise (R4-32): another game may hold it while the master is away.
         /// </summary>
         public static void MasterJoined(ClientStructure master)
         {
             if (string.IsNullOrEmpty(MasterName) || master.PlayerName != MasterName) return;
-            var held = LockSystem.LockQuery.GetAllLocks().FirstOrDefault(l => l.Type == LockType.Contract);
-            if (held == null || held.PlayerName == MasterName) return;
-            if (!LockSystem.ReleaseLock(held)) return;
-            var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<LockReleaseMsgData>();
-            msgData.Lock = held;
-            msgData.LockResult = true;
-            MessageQueuer.SendToAllClients<LockSrvMsg>(msgData);
-            LunaLog.Normal($"Contract lock: taken from {held.PlayerName} for the master ({MasterName})");
+            foreach (var type in new[] { LockType.Contract, LockType.AsteroidComet })
+            {
+                var held = LockSystem.LockQuery.GetAllLocks().FirstOrDefault(l => l.Type == type);
+                if (held == null || held.PlayerName == MasterName) continue;
+                if (!LockSystem.ReleaseLock(held)) continue;
+                var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<LockReleaseMsgData>();
+                msgData.Lock = held;
+                msgData.LockResult = true;
+                MessageQueuer.SendToAllClients<LockSrvMsg>(msgData);
+                LunaLog.Normal($"{type} lock: taken from {held.PlayerName} for the master ({MasterName})");
+            }
         }
 
         /// <summary>
@@ -153,5 +167,13 @@ namespace Server.System
 //   the lock to the first game in, whose clock then makes the offers and ends them.
 //   Chris: the master holds the contract lock, its clock deciding offers and deadlines
 //   (form a44b, D3); "the master needs to be the one controlling the contract" (D9).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - R4-32 (r4): the AsteroidComet lock comes back to the master too.
+//   When the master returned, the server gave the contract lock back but the AsteroidComet
+//   lock stayed with the game that took it while the master was away. Now, while the master
+//   is connected, another player's ask for it is refused (its game is sent the lock as
+//   stored), and when the master joins, the lock another player holds is released to every
+//   game; each asks again (AsteroidCometEvents.LockReleased) and only the master is granted
+//   it. While the master is away any game may take it, so asteroids and comets still come.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
