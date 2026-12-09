@@ -11,7 +11,7 @@ namespace LmpClient.Systems.KerbalSys
     // FORK: lmp-cs21 (e) -- R4-16: a kerbal going out on EVA or boarding a craft is moved by stock KSP with
     // Part.RemoveCrewmember (status Available, with the event) and then Part.AddCrewmember (Assigned, with the
     // event). LMP sent both, each on its own task, so the two could reach the server in either order: a crewed
-    // kerbal was left Available in every other game until the next send (3 s at Master in r3 test-10). During
+    // kerbal was left Available in every other game until the next send (3 s in the master game in a test). During
     // such a swap the kerbal's status changes are kept in this game and not sent; when the swap ends (the EVA
     // craft or the boarded craft sent) the kerbal is sent once, a few frames after the craft, as Assigned.
     /// <summary>
@@ -154,11 +154,10 @@ namespace LmpClient.Systems.KerbalSys
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   Change set lmp-cs21
 //   A new file. From the Harmony prefixes of FlightEVA.spawnEVA and
 //   KerbalEVA.proceedAndBoard until the EVA craft or the boarded craft is sent,
 //   KerbalEvents.StatusChange sends nothing for the kerbal; then the kerbal is sent

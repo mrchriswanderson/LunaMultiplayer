@@ -37,11 +37,10 @@ namespace LmpClient.Systems.Handshake
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs20 (11): the role in the handshake request.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   Role = SpectatorRole.Role ("full" or "spectator", chosen in the connect window).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -42,11 +42,10 @@ namespace LmpClient.Systems.ShareScience
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (6): the science sent with its change (P3).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   The change is the new value less LastKnownScience (kept even while events are ignored;
 //   set again at each scene load, as upstream does for funds).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

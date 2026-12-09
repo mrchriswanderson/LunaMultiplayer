@@ -862,11 +862,10 @@ namespace LmpClient.VesselUtilities
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs22: manoeuvre nodes sync again (upstream PR #725, r2 plan U1).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs22-node-sync.md
+//   Change set lmp-cs22
 //   Upstream 0_29_3-PR2 (#709) dropped the line that copies an incoming FLIGHTPLAN into a
 //   vessel already loaded: nodes were sent and relayed, but the receiving game kept its old
 //   flight plan whenever the part and crew counts matched (lmp-F12). The line restored, as

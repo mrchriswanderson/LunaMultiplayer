@@ -961,6 +961,6 @@ namespace LmpClient.Systems.Scenario
 //   StripContractSectionWithMissingParts and MigrateFinishedContractsIntoMain rebuilt
 //   CONTRACTS from its CONTRACT children only (ClearNodes, then re-add), silently dropping
 //   every CONTRACT_FINISHED. Both now keep every child in order; the part and body checks
-//   cover CONTRACT_FINISHED too (r3 Test 3: Player2's rejoin loaded 0 of 3).
+//   cover CONTRACT_FINISHED too (seen in a test: a player's rejoin loaded 0 of 3).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

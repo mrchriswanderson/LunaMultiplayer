@@ -92,7 +92,7 @@ namespace LmpClient.Systems.Warp
             return null;
         }
 
-        /// <summary>This game's player has a no-warp window open: forced sync does not move it (lmp-cs16 sec. 4.1 rule 5).</summary>
+        /// <summary>This game's player has a no-warp window open: forced sync does not move it (a forced-sync rule of lmp-cs16).</summary>
         public static bool OwnWindow() => Windows.Any(w => w.Owner == SettingsSystem.CurrentSettings.PlayerName);
 
         public static string Describe(Window w)
@@ -108,12 +108,11 @@ namespace LmpClient.Systems.Warp
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs27: the warp gate in the client (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   The hold or a window shuts the gate for everyone, this game's own player included
-//   (Chris: "Nobody warps"); another player warping shuts it for the others only.
+//   (nobody warps); another player warping shuts it for the others only.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

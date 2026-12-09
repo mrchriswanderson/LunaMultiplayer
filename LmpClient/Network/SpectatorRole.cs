@@ -69,17 +69,16 @@ namespace LmpClient.Network
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs20 (9): this game's role (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   SpectatorRole.Active, set by the connect window before connecting, sent in the
 //   handshake; Refuses, the game's one check of what a spectator may not send (the
 //   list in PlayerRoles, shared with the server), logged once a minute per family.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (10): the spectator's "not sent" line names the scenarios of a
 //   held-back scenario upload, the game's periodic save sent with no action by the player
-//   (N24, r3 Test 2 C10: "not sent: Scenario ScenarioDataMsgData" named none).
+//   (N24, seen in a test: "not sent: Scenario ScenarioDataMsgData" named none).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

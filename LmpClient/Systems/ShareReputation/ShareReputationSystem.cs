@@ -82,15 +82,14 @@ namespace LmpClient.Systems.ShareReputation
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (6): LastKnownReputation, the base of the next reputation change (P3).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs15 (10): a log line when the reputation put back after a received
-//   contract change differs from the game's (finding N17, r3's C4 on 8802: the master's
+//   contract change differs from the game's (finding N17, seen in a test: the master's
 //   game paid a received contract's advance locally and LMP set it back with no line).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -138,24 +138,23 @@ namespace LmpClient.Systems.Warp
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
-//   A new file: the server's order, held until safe, and the safe test (sec. 5,
-//   with Player1's review: any suborbital path at any height, a periapsis in the
+//   Change set lmp-cs16
+//   A new file: the server's order, held until safe, and the safe test (after a
+//   review: any suborbital path at any height, a periapsis in the
 //   atmosphere, an engine or RCS firing, another craft within 200 m and moving or
 //   within 2.3 km closing faster than 0.2 m/s, a kerbal on EVA off the ground, time
 //   warp, watching another player's craft, and other mods' vetoes). An unsafe moment
-//   is never jumped, however long it lasts. A veto is given the jump's seconds (Player1:
-//   a manoeuvre node or a wait inside the jump is only the bridge's to see).
+//   is never jumped, however long it lasts. A veto is given the jump's seconds (a
+//   manoeuvre node or a wait inside the jump is only the bridge's to see).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs16: not while a scene loads (Launch pressed in the editor, a
 //   flight ending) or before the flight is ready (cs41's table of what happens where).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (16): the forced sync moves a spectator at any moment.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   UnsafeReason returns null for a spectator once the flight is loaded (other mods'
 //   vetoes and a scene change still wait it): it flies nothing and sends nothing.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

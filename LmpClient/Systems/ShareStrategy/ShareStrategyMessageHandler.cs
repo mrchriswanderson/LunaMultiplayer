@@ -150,12 +150,11 @@ namespace LmpClient.Systems.ShareStrategy
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (20): a received strategy takes effect (N43).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
-//   r3 Test 6 ST1 on 8802: Player2 activated Fundraising Campaign (5%); Player1's and the
+//   Change set lmp-cs15
+//   Seen in a test: one player activated Fundraising Campaign (5%); another's and the
 //   master's games logged "strategy activated" but stock Strategy.Activate() had returned
 //   false at CanBeActivated (no local StrategySetup charge), so its effect never ran: the
 //   contract's +8 reputation and a world first's +2 came in whole, not 5% converted to

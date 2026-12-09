@@ -195,20 +195,19 @@ namespace LmpClient.Systems.ShareAchievements
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (12): a received achievement's children are applied (N22).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   A world first is shared as its body's node ("Kerbin"); AchievementUpdate only called
 //   Reach()/Complete() on that top node, so its children (SurfaceEVA, Science, Landing
 //   ...) stayed unreached in the other games, and each game that reached one again was
-//   paid again (r3 Test 2 on 8802: Player2 was paid SurfaceEVA and Science, 3200 funds
-//   and 1 rep each, after Player1). Now each child the received node has reached or
-//   completed is loaded into the local tree (no events, no reward).
+//   paid again (seen in a test: the second player was paid SurfaceEVA and Science,
+//   3200 funds and 1 rep each, after the first). Now each child the received node has
+//   reached or completed is loaded into the local tree (no events, no reward).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs15 (16): record nodes shared as the record rises (N33).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md (S13)
+//   Change set lmp-cs15
 //   Stock record nodes (RecordsAltitude, Speed, Distance, Depth) pay at each reward
 //   threshold a new record crosses, and work out the next threshold from the saved record
 //   when loaded. Upstream sent a record node only at its Reach(), so the other games and

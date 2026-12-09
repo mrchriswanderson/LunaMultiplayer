@@ -282,18 +282,17 @@ namespace LmpClient.Windows.Status
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs17: which server, which build.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   Change set lmp-cs17
 //   A server line above the player list: the server's name in bold, then its
 //   address, its build and this game's build, small and grey.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
 // 2026-12-06 - lmp-cs27 (21): the status window's subspace list no longer throws
-//   ArgumentException while subspaces churn (8801, during warps and forced syncs).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   ArgumentException while subspaces churn (in a test, in warps and forced syncs).
+//   Change set lmp-cs27
 //   Unity draws a window twice per event pair (Layout, then Repaint) and the two must
 //   make the same controls. The Sync button's condition reads live warp state, and a
 //   player's status can vanish, between the two; both are now decided in the Layout

@@ -64,11 +64,10 @@ namespace LmpClient.Systems.VesselCrewSys
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   Change set lmp-cs21
 //   OnCrewBoard: one removal of the EVA craft, reason "Boarded", on the kill list; the
 //   kerbal's lock kept (upstream passed the Unity object's name, which never matched);
 //   the kerbal sent once after the craft. CrewEvaReady: the kerbal sent once after the

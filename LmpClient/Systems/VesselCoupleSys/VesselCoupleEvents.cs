@@ -83,13 +83,12 @@ namespace LmpClient.Systems.VesselCoupleSys
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - lmp-cs01: LunaMultiplayer/LunaMultiplayer#380. The full entry (what
 //              was seen, why, tests) is at the end of VesselCouple.cs. This file's
 //              part:
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs01-coupling-disconnect.md
+//   Change set lmp-cs01
 //   (5) CoupleComplete asks for the joined vessel's proto (DelayedSendVesselMessage,
 //       0.5 s), with a using for LmpClient.Systems.VesselProtoSys.
 //   Why: the player flying the dominant vessel can't do the coupling in their game

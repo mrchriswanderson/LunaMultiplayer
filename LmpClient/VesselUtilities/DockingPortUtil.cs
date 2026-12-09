@@ -525,12 +525,11 @@ namespace LmpClient.VesselUtilities
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - lmp-cs02: FixDockingPortFsmStates clears and recovers a docked
 //              Clamp-O-Tron Shielded at every unpack.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs02-shielded-port-ghost.md
+//   Change set lmp-cs02
 //   Seen:    a craft docked by its Clamp-O-Tron Shielded to a station's port. The log
 //            had "Clearing ghost docked state" for it, and the pair recovered, six
 //            times each in two minutes, every 10 to 15 s: this runs as a postfix on
@@ -553,7 +552,7 @@ namespace LmpClient.VesselUtilities
 //   Upstream: not offered yet (no issue or pull request).
 //   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-04 - lmp-cs03: FixDockingPortFsmStates docks an undocked craft again.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs03-undock-redock.md
+//   Change set lmp-cs03
 //   Seen:    two seconds after an undock a clock step packed and unpacked both
 //            vessels. The "stale cross-vessel" branch below emptied the two ports'
 //            links and set both to Ready while they still touched, and they docked

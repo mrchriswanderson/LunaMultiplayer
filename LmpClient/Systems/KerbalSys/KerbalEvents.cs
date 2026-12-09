@@ -244,30 +244,29 @@ namespace LmpClient.Systems.KerbalSys
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   Change set lmp-cs21
 //   (a) StatusChange: a change to Missing for a kerbal a known craft lists aboard is undone
 //   and not sent (KerbalSystem.IsAboardKnownVessel). (b) OnVesselLoaded: each kerbal aboard
 //   whose status differs from what the server last had is sent (a silent restore at a craft's
 //   load sends nothing otherwise).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   Change set lmp-cs21
 //   (a2) KSP fires the status event before it stores the new status, so (a) now sets
 //   the kept status on the next frame (the first in-game test, 2026-12-06, showed the
 //   Missing stored and then sent by (b)). (b2) a kerbal Missing aboard a loaded craft is
 //   set back to Assigned without the event, so that Missing is never sent.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27: respawns follow time (time-keeping part E).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   (E2) A change to Missing is sent again on the next frame, once KSP has set the
 //   respawn time, so the server (and every game) has it and any game can bring her back.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   Change set lmp-cs21
 //   StatusChange sends nothing for a kerbal in an EVA swap (KerbalSwapWindow): stock's
 //   interim Available at EVA start and at boarding reached the server, sometimes after
 //   the Assigned (each send is its own task), and left a crewed kerbal Available.

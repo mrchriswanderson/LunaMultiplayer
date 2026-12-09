@@ -238,7 +238,7 @@ namespace LmpClient.Systems.KerbalSys
             {
                 // FORK: lmp-cs21 (a3) -- a craft being terminated or recovered is not a known craft: KSP's
                 // tracking station marks its crew lost before it destroys the craft, after LMP has put the craft
-                // on its removed list (T19 c, 8801, 2026-12-06 3:29 PM: Testy kept Available, not Missing)
+                // on its removed list (seen in a test, 2026-12-06: Testy kept Available, not Missing)
                 var removed = VesselRemoveSystem.Singleton.RemovedVessels;
                 foreach (var vessel in FlightGlobals.Vessels)
                 {
@@ -490,11 +490,10 @@ namespace LmpClient.Systems.KerbalSys
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   Change set lmp-cs21
 //   lmp-F10: KSP's roster check at a join marks every crewed kerbal Missing before LMP
 //   has loaded the server's craft, and LMP sent that to the server; another game's relayed
 //   Assigned, applied mid-join without a send, then left the server with Missing (Valentina,
@@ -506,18 +505,19 @@ namespace LmpClient.Systems.KerbalSys
 //   removed list. A tracking-station terminate (SpaceTracking.OnVesselDeleteConfirm) fires
 //   onVesselTerminated (LMP adds the craft to RemovedVessels), then StartRespawnPeriod for
 //   each crew member, then destroys the craft: (a) found the kerbal still aboard and kept
-//   her status, so no Missing was sent (T19 c, 8801, Testy Pod, 15:29:58.544 PT).
+//   her status, so no Missing was sent (seen in a test with Testy Pod).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27: respawns follow time (time-keeping part E).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   (E1) CheckRespawns: KSP's KerbalRoster.CheckRosterRespawn every 10 s and after a
-//   sync, so a kerbal due back comes back then, in whichever game runs it first (T19:
-//   Testy came back 10 min late, at a scene change, and only in the game that lost her).
-//   (E3) A status change received from the server is logged ("Kerbal X from the server:
-//   Missing -> Available"); a developer found no line for Player2's return of Testy.
+//   sync, so a kerbal due back comes back then, in whichever game runs it first (in a
+//   test Testy came back 10 min late, at a scene change, and only in the game that lost
+//   her). (E3) A status change received from the server is logged ("Kerbal X from the
+//   server: Missing -> Available"); a test's log had no line for another game's return
+//   of Testy.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   Change set lmp-cs21
 //   OnDisabled forgets the EVA swaps (KerbalSwapWindow.Clear).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-08 - R4-43 (r4): crew respawn decided by the server.

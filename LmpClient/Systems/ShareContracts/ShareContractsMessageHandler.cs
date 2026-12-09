@@ -190,7 +190,7 @@ namespace LmpClient.Systems.ShareContracts
         }
 
         /// <summary>
-        /// FORK: lmp-cs15 (17) -- N37 (r3 Test 4 C5c): the lock holder's game withdrew a PartTest offer and, at its next
+        /// FORK: lmp-cs15 (17) -- N37 (seen in a test): the lock holder's game withdrew a PartTest offer and, at its next
         /// scene load, sent it with "part = Part" and "dest = -1" (stock PartTest.OnSave writes those when tgtPart or the
         /// destination body is null). Stock OnLoad then throws on FlightGlobals.Bodies[-1] ("Exception while OnLoad()"),
         /// caught by Contract.Load with an [ERR] line. A finished state needs only the state to be right, so the node is
@@ -414,14 +414,14 @@ namespace LmpClient.Systems.ShareContracts
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (13): N28, offers lost on a game without the contract lock.
 //   (a) Harmony/Contract_Update.cs: on a non-holder, an Offered contract's Update is
 //   skipped, so stock's expiry and MeetRequirements() checks run only in the holder's
-//   game and reach the others as messages (r3 Test 3: three PartTest offers arrived in
-//   Player2's game before the FirstLaunch they require and were expired at once).
+//   game and reach the others as messages (seen in a test: three PartTest offers
+//   arrived in another game before the FirstLaunch they require and were expired at
+//   once).
 //   (b) A contract received in a finished state skips the part check (stock PartTest
 //   saves "part = Part" when its part was unresolved, and a withdrawal was refused);
 //   a skip's line names every part value found.
@@ -429,7 +429,7 @@ namespace LmpClient.Systems.ShareContracts
 // 2026-12-07 - lmp-cs15 (17): N37, a finished PartTest sent unresolved.
 //   The holder's game sent a withdrawn PartTest at a scene load with "part = Part" and
 //   "dest = -1" (stock OnSave's values for a null part or body); stock OnLoad threw in the
-//   other game ([ERR] Exception while OnLoad(), r3 Test 4 C5c). RepairUnresolvedPartTest
+//   other game ([ERR] Exception while OnLoad(), in a test). RepairUnresolvedPartTest
 //   rebuilds such a node from this game's own copy (part, body, parameters) with the
 //   received values over it, or skips it when there is no copy. The sender logs a line
 //   when it sends one (ShareContractsMessageSender).
@@ -437,7 +437,7 @@ namespace LmpClient.Systems.ShareContracts
 // 2026-12-07 - lmp-cs15 (18): N39, a PartTest for a hidden part.
 //   Stock PartTest.Generate can pick a TechHidden part (the retired "liquidEngine2");
 //   the game that made it keeps it Offered, every game that loads its node has it
-//   Withdrawn (r3 Test 4: 7356207e, 48c3c6b0; 11 offers in Player1, 10 in Player2).
+//   Withdrawn (in a test: 7356207e, 48c3c6b0; 11 offers in one game, 10 in another).
 //   ShareContractsEvents.ContractOffered now withdraws such an offer at once in the
 //   holder's game and does not send it ("Withdrawing PartTest ... hidden (TechHidden)").
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

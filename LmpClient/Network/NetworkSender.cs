@@ -145,16 +145,15 @@ namespace LmpClient.Network
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   Change set lmp-cs18
 //   With CustomMasterServer set (upstream's setting in settings.xml), the private mode
 //   is turned on before the first request to it (MasterServerRetriever.UseOwn).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (10): the game's one check for spectators.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   QueueOutgoingMessage drops (and recycles) what SpectatorRole.Refuses names (the list
 //   in PlayerRoles, shared with the server): every message to the server passes here.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
