@@ -1,4 +1,4 @@
-﻿﻿using LmpCommon.Message.Data.Kerbal;
+﻿using LmpCommon.Message.Data.Kerbal;
 using LmpCommon.Message.Server;
 using Server.Client;
 using Server.Context;

@@ -25,6 +25,9 @@ namespace Server.System
     {
         private static readonly object Gate = new object();
 
+        /// <summary>Seconds a game's own return of a kerbal may come before the server's clock reaches its time.</summary>
+        private const double ClockGraceSeconds = 5;
+
         /// <summary>
         /// The server's rule: null when CrewRespawnSeconds is empty (or not a number of seconds of -1 or more), so the
         /// difficulty decides; -1 no respawn; 0 or more the seconds of game time a lost kerbal stays missing.
@@ -94,8 +97,10 @@ namespace Server.System
 
                 if (incoming != "Available" && incoming != "Assigned") return false;
 
+                // A game's clock can run a moment ahead of the server's (time sync): within ClockGraceSeconds of the return
+                // time its own respawn is accepted, not refused and put right 10 s later by ReturnDue
                 string why;
-                if (stored == "Missing" && s.Value != -1 && storedTod > now)
+                if (stored == "Missing" && s.Value != -1 && storedTod > now + ClockGraceSeconds)
                     why = $"missing until UT {Fmt(storedTod)} ({Math.Ceiling(storedTod - now):0} s from now)";
                 else if ((stored == "Missing" || stored == "Dead") && s.Value == -1)
                     why = "dead (no respawn on this server)";
