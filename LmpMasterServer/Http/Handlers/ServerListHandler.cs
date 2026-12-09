@@ -172,14 +172,13 @@ namespace LmpMasterServer.Http.Handlers
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   Change set lmp-cs19
 //   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
 //   the status window, the start lines, the console titles, the master server's page
-//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   (so that each release of this fork is seen clearly).
 //   Upstream's 0.30.0 stays the version games and servers compare.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
