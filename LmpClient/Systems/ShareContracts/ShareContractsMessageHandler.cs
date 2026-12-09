@@ -342,6 +342,16 @@ namespace LmpClient.Systems.ShareContracts
             try
             {
                 contract.Register();
+                // FORK: R4-88 (r4) -- in a test the listener came back but the point's waypoint stayed unset (submittedWaypoint
+                //   False) and a reading there still brought nothing; a flight's start sets it up. Stock's own ProcessWaypoint()
+                //   does that for each point whose waypoint is not set up yet.
+                foreach (var goal in contract.AllParameters)
+                {
+                    if (!(goal is FinePrint.Contracts.Parameters.SurveyWaypointParameter survey) || SurveySubmitted == null) continue;
+                    if (SurveySubmitted.GetValue(survey) is bool submitted && submitted) continue;
+                    try { survey.ProcessWaypoint(); }
+                    catch (Exception e) { LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: setting up a survey point for this flight failed: {e.Message}"); }
+                }
                 LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid} ({contract.Title}) accepted in another game during this flight: its goals now watch this flight (survey points before: {before}; after: {SurveyGoalFlags(contract)})");
             }
             catch (Exception e)
