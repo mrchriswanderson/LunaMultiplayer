@@ -25,7 +25,7 @@
 //   finds half a file. When every name is listed already, nothing is written.
 //   Part names: letters, digits, '.', '_' and '-' (KSP's part names), at most 128;
 //   not '-' first, so that a name is never taken for an option.
-//   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md
+//   FORK: lmp-cs08 -- allow-part
 //-------------------------------------------------------------------------------------/
 #[cfg(unix)]
 use std::fs;
@@ -573,7 +573,7 @@ mod tests {
 //=====================================================================================\
 // Change Log (oldest first; add new entries at the end)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-// 2026-12-04 - 0.1.0: First version, lmp-cs08 (Chris: "'lmp-runner allow-part
+// 2026-12-04 - 0.1.0: First version, lmp-cs08 ('lmp-runner allow-part
 //              <name>...' backs up LMPModControl.xml, adds the parts, and restarts
-//              the server only when nobody is online").
+//              the server only when nobody is online).
 //-------------------------------------------------------------------------------------/

@@ -24,9 +24,9 @@
 #   The data folder is /LMPServer, as in upstream's image, so the same host folders
 #   can be mounted. Only the folders the server is built from are sent to Docker
 #   (Dockerfile.dockerignore beside this file).
-#   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
-#   FORK: lmp-cs06 -- CustomCodeDoc/change-sets/lmp-cs06-docker-alpine.md
-#   FORK: lmp-cs07 -- CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md
+#   FORK: lmp-cs05 -- the Rust runner
+#   FORK: lmp-cs06 -- the Alpine Docker image
+#   FORK: lmp-cs07 -- the Ubuntu runner image
 #-------------------------------------------------------------------------------------/
 ARG ALPINE_VERSION=3.24
 
@@ -80,13 +80,12 @@ ENTRYPOINT ["/usr/local/bin/lmp-runner", "run", "--server", "/LMPServer/Server"]
 #=====================================================================================\
 # Change Log (oldest first; add new entries at the end)
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-# 2026-12-04 - 0.1.0: First version (Chris: "The Rust can also be deployed for Docker
-#              container and we can also put in the LmpRustRunner the docker files and
-#              compose file").
+# 2026-12-04 - 0.1.0: First version (the runner deployed in a Docker container too,
+#              with its Docker files and compose file in LmpRustRunner).
 # 2026-12-04 - 0.1.1: lmp-cs06: Alpine 3.22 -> 3.24, the SDK image's release, as in
-#              upstream's Dockerfile_Server under lmp-cs06 (Chris: "Can you create a
-#              PR for the docker issue/concern and fix it").
+#              upstream's Dockerfile_Server under lmp-cs06 (the fix for the
+#              unsupported Alpine release).
 # 2026-12-04 - 0.1.2: lmp-cs07: the server copied in owned by lmp (COPY --chown), not
-#              chown -R afterwards, which kept a second copy of it in the image (Chris:
-#              "make the change for Alpine image to save space").
+#              chown -R afterwards, which kept a second copy of it in the image (to
+#              save space in the Alpine image).
 #-------------------------------------------------------------------------------------/

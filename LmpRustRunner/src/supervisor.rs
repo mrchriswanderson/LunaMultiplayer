@@ -44,8 +44,8 @@
 //   and only when both say nobody is online is the server restarted (the restart
 //   above: Ctrl+C, its save, the universe copy). Players online, no clear answer
 //   within 6 s, a server starting or stopping: no restart, and the reply says why.
-//   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
-//   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md
+//   FORK: lmp-cs05 -- the Rust runner
+//   FORK: lmp-cs08 -- allow-part
 //-------------------------------------------------------------------------------------/
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -1037,10 +1037,9 @@ mod tests {
 //=====================================================================================\
 // Change Log (oldest first; add new entries at the end)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-// 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner and
-//              we will work on the OSX version for now").
-// 2026-12-04 - 0.2.0: allow-part, lmp-cs08 (Chris: "restarts the server only when
-//              nobody is online (otherwise it says who is)"): the client-count marks,
+// 2026-12-04 - 0.1.0: First version (change set lmp-cs05, macOS first).
+// 2026-12-04 - 0.2.0: allow-part, lmp-cs08 (it restarts the server only when
+//              nobody is online, otherwise it says who is): the client-count marks,
 //              the wait for them and the restart. Output marks only from lines that
 //              start as the server's own ("[HH:mm:ss][Level]: "), for their level:
 //              before, a chat line holding "[Fatal]: Error ..." was taken as the

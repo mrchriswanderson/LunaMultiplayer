@@ -13,7 +13,7 @@
 #   sits beside the Dockerfile and carries its name. Upstream's .dockerignore leaves
 #   out every Dockerfile and *.md, and the game's libraries; this one sends none of
 #   those either.
-#   FORK: lmp-cs07 -- CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md
+#   FORK: lmp-cs07 -- the Ubuntu runner image
 #-------------------------------------------------------------------------------------/
 *
 !.nuget

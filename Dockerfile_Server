@@ -78,14 +78,13 @@ CMD ./Server
 # Fork Change Notes (oldest first; add new entries at the end)
 #   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 #   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-#   comment; what it does, why, and how it was tested are here. Each change set's
-#   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+#   comment; what it does, why, and how it was tested are here.
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # 2026-12-04 - lmp-cs06: The server's image on a supported Alpine (3.24).
-#   Write-up: CustomCodeDoc/change-sets/lmp-cs06-docker-alpine.md
+#   Change set lmp-cs06
 #   Seen:    OS_VERSION was 3.20. Alpine 3.20's support ended on 2026-04-01, so the
 #            image's packages (icu-libs, libstdc++, libgcc, the base system) get no
-#            more security fixes (CustomCodeDoc/review, lmp-F06).
+#            more security fixes.
 #   Why:     the image the server runs in is OS_BASE:OS_VERSION; the SDK image
 #            (10.0-alpine) is Microsoft's and was already on Alpine 3.24.
 #   Changes: OS_VERSION 3.20 -> 3.24, with a one-line comment saying why. The same
@@ -101,5 +100,5 @@ CMD ./Server
 #            backups... Backups done", exit 130 as before). No game joined.
 #   Upstream: not offered yet. The clean branch upstream-pr/lmp-cs06-docker-alpine
 #            is mrchriswanderson/LunaMultiplayer#2.
-#   By:      Claude Opus 5.5 (AI agent), on Chris's request.
+#   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
 #-------------------------------------------------------------------------------------/

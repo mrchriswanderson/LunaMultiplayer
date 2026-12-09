@@ -12,7 +12,7 @@
 #   because it sits beside the Dockerfile and carries its name. Upstream's
 #   .dockerignore leaves out every Dockerfile and *.md, and the game's libraries; this
 #   one sends none of those either.
-#   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+#   FORK: lmp-cs05 -- the Rust runner
 #-------------------------------------------------------------------------------------/
 *
 !.nuget
@@ -35,6 +35,6 @@
 #=====================================================================================\
 # Change Log (oldest first; add new entries at the end)
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-# 2026-12-04 - 0.1.0: First version (Chris: "we can also put in the LmpRustRunner the
-#              docker files and compose file").
+# 2026-12-04 - 0.1.0: First version (the Docker files and compose file in
+#              LmpRustRunner).
 #-------------------------------------------------------------------------------------/

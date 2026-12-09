@@ -76,18 +76,16 @@ CMD [ "./MasterServer" ]
 # Fork Change Notes (oldest first; add new entries at the end)
 #   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 #   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-#   comment; what it does, why, and how it was tested are here. Each change set's
-#   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+#   comment; what it does, why, and how it was tested are here.
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 # 2026-12-04 - lmp-cs06: The master server's image on a supported Alpine (3.24).
-#   Write-up: CustomCodeDoc/change-sets/lmp-cs06-docker-alpine.md; the full entry
-#            is in Dockerfile_Server's footer.
+#   Change set lmp-cs06; the full entry is in Dockerfile_Server's footer.
 #   Changes: OS_VERSION 3.20 -> 3.24, with a one-line comment saying why.
 #   Tested:  docker build (Alpine 3.24.4); started with no network, still
 #            running after 4 s. Not joined by a server.
-#   By:      Claude Opus 5.5 (AI agent), on Chris's request.
+#   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
 # 2026-12-06 - lmp-cs18: our own master server.
-#   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+#   Change set lmp-cs18
 #   FORK_COMMIT build argument, passed to the publish as ForkCommit (the build line).
 #   Run it with the argument "private" (no UPnP, location lookups or GitHub lists).
 #   By:      Claude Opus 5.5 (AI agent), for the fork's owner.

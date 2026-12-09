@@ -9,7 +9,7 @@
 #   What build.sh and cargo make, never committed: target/ (cargo's work and the
 #   server's source copy) and dist/ (the built programs). A compose .env holds local
 #   paths and stays out too. Cargo.lock is committed.
-#   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+#   FORK: lmp-cs05 -- the Rust runner
 #-------------------------------------------------------------------------------------/
 /target/
 /dist/
@@ -17,5 +17,5 @@
 #=====================================================================================\
 # Change Log (oldest first; add new entries at the end)
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-# 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner").
+# 2026-12-04 - 0.1.0: First version (change set lmp-cs05).
 #-------------------------------------------------------------------------------------/

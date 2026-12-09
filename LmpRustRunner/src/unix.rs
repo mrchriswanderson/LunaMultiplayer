@@ -14,7 +14,7 @@
 //   The server must not inherit that block (it would never see Ctrl+C), and Rust's
 //   spawning does not clear it (checked on macOS with Rust 1.92): the server's process
 //   clears its mask and ignored signals itself, before exec (reset_signals_for_child).
-//   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+//   FORK: lmp-cs05 -- the Rust runner
 //-------------------------------------------------------------------------------------/
 use std::io;
 use std::os::unix::io::RawFd;
@@ -230,6 +230,5 @@ mod tests {
 //=====================================================================================\
 // Change Log (oldest first; add new entries at the end)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-// 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner and
-//              we will work on the OSX version for now").
+// 2026-12-04 - 0.1.0: First version (change set lmp-cs05, macOS first).
 //-------------------------------------------------------------------------------------/

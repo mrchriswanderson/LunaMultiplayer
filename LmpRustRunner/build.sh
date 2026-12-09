@@ -28,7 +28,7 @@
 #     DOTNET_SYSTEM_NET_DISABLEIPV6=1 when NuGet hangs on a network without IPv6.
 #   Exit status: 0 built (or --check found nothing missing); 1 a step failed or
 #     something is missing; 2 bad option.
-#   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
+#   FORK: lmp-cs05 -- the Rust runner
 #-------------------------------------------------------------------------------------/
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -182,6 +182,6 @@ echo "ok: built $OUT"
 #=====================================================================================\
 # Change Log (oldest first; add new entries at the end)
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-# 2026-12-04 - 0.1.0: First version (Chris: "Let us put the code and builder and
-#              README.md in .../LunaMultiplayer/LmpRustRunner").
+# 2026-12-04 - 0.1.0: First version (the code, its builder and README.md in
+#              LmpRustRunner/).
 #-------------------------------------------------------------------------------------/
