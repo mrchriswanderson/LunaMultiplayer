@@ -16,10 +16,47 @@ namespace LmpClient.Systems.SettingsSys
 
         static SettingsSystem() => CurrentSettings = SettingsReadSaveHandler.ReadSettings();
 
+        protected override void OnEnabled()
+        {
+            base.OnEnabled();
+            // FORK: R4-43 (r4) -- KSP reads the game's parameters back from the save: the server's crew respawn rule is
+            //   applied again after each scene load and each game load (a revert)
+            GameEvents.onLevelWasLoadedGUIReady.Add(OnLevelLoaded);
+            GameEvents.onGameStatePostLoad.Add(OnGameStateLoaded);
+        }
+
         protected override void OnDisabled()
         {
             base.OnDisabled();
+            GameEvents.onLevelWasLoadedGUIReady.Remove(OnLevelLoaded);  // FORK: R4-43 (r4)
+            GameEvents.onGameStatePostLoad.Remove(OnGameStateLoaded);
             ServerSettings = new SettingsServerStructure();
+        }
+
+        /// <summary>
+        /// FORK: R4-43 (r4) -- the server's crew respawn rule (ServerSettings.CrewRespawnSeconds) over the given difficulty:
+        /// MissingCrewsRespawn on unless the rule is -1, RespawnTimer the rule's seconds. Nothing when the server sets no rule.
+        /// True when it changed a value.
+        /// </summary>
+        public static bool ApplyCrewRespawn(GameParameters parameters)
+        {
+            var seconds = ServerSettings.CrewRespawnSeconds;
+            if (seconds == null || parameters?.Difficulty == null) return false;
+            var respawn = seconds.Value != -1;
+            if (parameters.Difficulty.MissingCrewsRespawn == respawn && parameters.Difficulty.RespawnTimer == seconds.Value) return false;
+            parameters.Difficulty.MissingCrewsRespawn = respawn;
+            parameters.Difficulty.RespawnTimer = seconds.Value;
+            return true;
+        }
+
+        private static void OnLevelLoaded(GameScenes scene) => ReapplyCrewRespawn($"the {scene} scene");
+
+        private static void OnGameStateLoaded(ConfigNode node) => ReapplyCrewRespawn("a game load");
+
+        private static void ReapplyCrewRespawn(string after)
+        {
+            if (ApplyCrewRespawn(HighLogic.CurrentGame?.Parameters))
+                LunaLog.Log($"[LMP]: Crew respawn: the server's rule ({ServerSettings.CrewRespawnText}) applied again after {after}");
         }
 
         public static void SaveSettings()

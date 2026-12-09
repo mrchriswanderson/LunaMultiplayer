@@ -69,6 +69,11 @@ namespace LmpCommon.Message.Data.Settings
         public int MaxScreenshotHeight;
         public int MinCraftLibraryRequestIntervalMs;
         public bool PrintMotdInChat;
+        // FORK: R4-43 (r4) -- the server's crew respawn rule (GameplaySettings CrewRespawnSeconds), applied by every game
+        //   over its difficulty: null = not set (the difficulty's own rule); -1 = no respawn; 0 or more = the seconds of
+        //   game time a lost kerbal stays missing. Written last, read only when present, so an older server's reply
+        //   still reads (as null)
+        public int? CrewRespawnSeconds;
 
         public override string ClassName { get; } = nameof(SettingsReplyMsgData);
 
@@ -134,6 +139,8 @@ namespace LmpCommon.Message.Data.Settings
             lidgrenMsg.Write(MaxScreenshotHeight);
             lidgrenMsg.Write(MinCraftLibraryRequestIntervalMs);
             lidgrenMsg.Write(PrintMotdInChat);
+            lidgrenMsg.Write(CrewRespawnSeconds.HasValue); // FORK: R4-43 (r4)
+            if (CrewRespawnSeconds.HasValue) lidgrenMsg.Write(CrewRespawnSeconds.Value);
         }
 
         internal override void InternalDeserialize(NetIncomingMessage lidgrenMsg)
@@ -198,12 +205,15 @@ namespace LmpCommon.Message.Data.Settings
             MaxScreenshotHeight = lidgrenMsg.ReadInt32();
             MinCraftLibraryRequestIntervalMs = lidgrenMsg.ReadInt32();
             PrintMotdInChat = lidgrenMsg.ReadBoolean();
+            // FORK: R4-43 (r4) -- set only with the flag and the 32 bits there (an older server's reply has neither)
+            CrewRespawnSeconds = lidgrenMsg.LengthBits - lidgrenMsg.Position >= 33 && lidgrenMsg.ReadBoolean() ? lidgrenMsg.ReadInt32() : (int?)null;
         }
 
         internal override int InternalGetMessageSize()
         {
             return base.InternalGetMessageSize() + sizeof(WarpMode) + sizeof(GameMode) + sizeof(TerrainQuality) + sizeof(GameDifficulty) +
-                sizeof(bool) * 24 + sizeof(int) * 9 + sizeof(float) * 19 + ConsoleIdentifier.GetByteCount();
+                sizeof(bool) * 24 + sizeof(int) * 9 + sizeof(float) * 19 + ConsoleIdentifier.GetByteCount() +
+                sizeof(bool) + sizeof(int); // FORK: R4-43 (r4) -- CrewRespawnSeconds
         }
     }
 }

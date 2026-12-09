@@ -21,6 +21,9 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   first is done) leaves every game's list and the server's, not only the list of the game holding the contracts.
 - With a master set, the asteroid and comet lock is the master's while it is connected, like the contract lock: a
   game that took it while the master was away gives it back when the master joins.
+- Crew respawn set by the server (`CrewRespawnSeconds` in GameplaySettings, any difficulty: -1 never, N seconds,
+  empty the difficulty's own rule): every game follows it, the server keeps each lost kerbal's return time, refuses a
+  game that brings one back early and returns it itself on time; LMP's window lists each lost kerbal.
 
 ## r3 (pre-release, 2026-12-08)
 

@@ -63,6 +63,7 @@ namespace Server.Settings
             }
 
             return typeof(GameplaySettingsDefinition).GetProperties()
+                .Where(p => p.Name != nameof(GameplaySettingsDefinition.CrewRespawnSeconds)) // FORK: R4-43 (r4) -- read in every difficulty: not a difference from the preset
                 .Select(p => new
                 {
                     value = p.GetValue(GameplaySettings.SettingsStore).ToString(),

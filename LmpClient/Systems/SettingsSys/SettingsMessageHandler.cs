@@ -35,6 +35,7 @@ namespace LmpClient.Systems.SettingsSys
             SettingsSystem.ServerSettings.MaxScreenshotHeight = msgData.MaxScreenshotHeight;
             SettingsSystem.ServerSettings.MinCraftLibraryRequestIntervalMs = msgData.MinScreenshotIntervalMs;
             SettingsSystem.ServerSettings.PrintMotdInChat = msgData.PrintMotdInChat;
+            SettingsSystem.ServerSettings.CrewRespawnSeconds = msgData.CrewRespawnSeconds; // FORK: R4-43 (r4)
 
             SettingsSystem.ServerSettings.ServerParameters =
                 GameParameters.GetDefaultParameters(
@@ -109,6 +110,13 @@ namespace LmpClient.Systems.SettingsSys
 
             //Never allow quickload, it's useless in a multiplayer game
             SettingsSystem.ServerSettings.ServerParameters.Flight.CanQuickLoad = false;
+
+            // FORK: R4-43 (r4) -- the server's crew respawn rule over the difficulty (preset or Custom), when the server sets one
+            SettingsSystem.ApplyCrewRespawn(SettingsSystem.ServerSettings.ServerParameters);
+            LunaLog.Log(SettingsSystem.ServerSettings.CrewRespawnSeconds == null
+                ? "[LMP]: Crew respawn: difficulty preset (the server sets no rule)"
+                : $"[LMP]: Crew respawn: {SettingsSystem.ServerSettings.CrewRespawnText}, the server's rule (MissingCrewsRespawn " +
+                  $"{SettingsSystem.ServerSettings.ServerParameters.Difficulty.MissingCrewsRespawn}, RespawnTimer {SettingsSystem.ServerSettings.ServerParameters.Difficulty.RespawnTimer})");
 
             MainSystem.NetworkState = ClientState.SettingsSynced;
         }

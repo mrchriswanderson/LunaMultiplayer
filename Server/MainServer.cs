@@ -126,6 +126,7 @@ namespace Server
 
                 Universe.CheckUniverse();
                 LoadSettingsAndGroups();
+                CrewRespawnSystem.LogRule(); // FORK: R4-43 (r4) -- the crew respawn rule in the log
                 // FORK: lmp-cs18 (1) -- a master server of our own (DebugSettings CustomMasterServer): the private mode,
                 // so nothing else is asked of the internet (no GitHub list, no lookup of this machine's address)
                 MasterServerRetriever.UseOwn(DebugSettings.SettingsStore.CustomMasterServer);
@@ -159,6 +160,8 @@ namespace Server
                 TaskContainer.Add(LongRunTaskFactory.StartNew(() => ForcedSyncSystem.RemindAsync(cancellationToken), cancellationToken));
                 // FORK: lmp-cs27 (10) -- no-warp windows end at their time
                 TaskContainer.Add(LongRunTaskFactory.StartNew(() => WarpGateSystem.ExpireAsync(cancellationToken), cancellationToken));
+                // FORK: R4-43 (r4) -- the server returns a lost kerbal at its time (idle while CrewRespawnSeconds is empty)
+                TaskContainer.Add(LongRunTaskFactory.StartNew(() => CrewRespawnSystem.ReturnAsync(cancellationToken), cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenServer.StartReceivingMessagesAsync, cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenMasterServer.RegisterWithMasterServerAsync, cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenMasterServer.CheckNATTypeAsync, cancellationToken));
@@ -308,5 +311,11 @@ namespace Server
 // 2026-12-06 - lmp-cs27: the warp gate.
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
 //   (10) WarpGateSystem.ExpireAsync with the other long-running tasks.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - R4-43 (r4): crew respawn decided by the server.
+//   The rule (GameplaySettings CrewRespawnSeconds) logged at start ("Crew respawn: off (-1)",
+//   "600 s" or "difficulty preset"), and CrewRespawnSystem.ReturnAsync with the other
+//   long-running tasks: it returns a lost kerbal when the universe's time passes its
+//   return time, with no game online.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

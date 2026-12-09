@@ -1,4 +1,4 @@
-﻿using LmpCommon.Message.Data.Kerbal;
+﻿﻿using LmpCommon.Message.Data.Kerbal;
 using LmpCommon.Message.Server;
 using Server.Client;
 using Server.Context;
@@ -34,6 +34,10 @@ namespace Server.System
             // (see the Fork Change Notes at the end of this file)
             if (RefuseFalseMissing(client, data)) return;
             RefusedMissing.TryRemove(data.Kerbal.KerbalName, out _);  // FORK: lmp-cs21 (c2) -- a newer record replaces a refused Missing
+
+            // FORK: R4-43 (r4) -- with CrewRespawnSeconds set, a lost kerbal's state and return time are the server's, and a
+            // kerbal brought back too early is refused (CrewRespawnSystem)
+            if (CrewRespawnSystem.HandleKerbal(client, data)) return;
 
             // FORK: lmp-cs21 (e) -- the status in the log, to follow a kerbal through EVA swaps (R4-16)
             LunaLog.Debug($"Saving kerbal {data.Kerbal.KerbalName} ({ReadState(data.Kerbal.KerbalData, Math.Min(data.Kerbal.NumBytes, data.Kerbal.KerbalData.Length))}) from {client.PlayerName}");
@@ -108,6 +112,7 @@ namespace Server.System
                 if (!RefusedMissing.TryRemove(name, out refused)) return;
 
                 LunaLog.Normal($"Kerbal {name} from {refused.Player}: no stored craft lists it any more; Missing accepted (lmp-cs21)");
+                refused.Data = CrewRespawnSystem.AcceptedLoss(name, refused.Data);  // FORK: R4-43 (r4) -- the server's return time (or Dead under -1)
                 FileHandler.WriteToFile(Path.Combine(KerbalsPath, $"{name}.txt"), refused.Data, refused.Data.Length);
                 var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<KerbalProtoMsgData>();
                 msgData.Kerbal.KerbalName = name;
@@ -150,7 +155,7 @@ namespace Server.System
         /// <summary>
         /// FORK: lmp-cs21 (c) -- a stored craft lists the kerbal aboard (a part's "crew = name")
         /// </summary>
-        private static bool IsAboardStoredVessel(string kerbalName, out string vesselName)
+        internal static bool IsAboardStoredVessel(string kerbalName, out string vesselName)  // FORK: R4-43 (r4) -- internal: CrewRespawnSystem
         {
             vesselName = null;
             try
@@ -177,7 +182,7 @@ namespace Server.System
         /// <summary>
         /// FORK: lmp-cs21 (c) -- send one stored kerbal to one game (puts a refused sender right)
         /// </summary>
-        private static void SendStoredKerbal(ClientStructure client, string kerbalName)
+        internal static void SendStoredKerbal(ClientStructure client, string kerbalName)  // FORK: R4-43 (r4) -- internal: CrewRespawnSystem
         {
             var path = Path.Combine(KerbalsPath, $"{kerbalName}.txt");
             if (!FileHandler.FileExists(path)) return;
@@ -250,5 +255,14 @@ namespace Server.System
 // 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
 //   The kerbal's status in the "Saving kerbal" log line (ReadState).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - R4-43 (r4): crew respawn decided by the server.
+//   With GameplaySettings CrewRespawnSeconds set, HandleKerbalProto hands each record to
+//   CrewRespawnSystem first: a loss (Missing or Dead) is stored with the server's state and
+//   return time and sent to every game; an Available or Assigned for a kerbal the server
+//   holds lost (missing before its return time, or dead under -1) is refused and the
+//   stored kerbal sent back. A Missing accepted at lmp-cs21's second look gets the
+//   server's return time too. IsAboardStoredVessel and SendStoredKerbal are internal for
+//   it. Empty: nothing changes.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

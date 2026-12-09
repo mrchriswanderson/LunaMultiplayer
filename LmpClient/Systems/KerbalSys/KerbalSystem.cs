@@ -2,8 +2,10 @@
 using KSP.UI.Screens;
 using LmpClient.Base;
 using LmpClient.Events;
+using LmpClient.Systems.SettingsSys;
 using LmpClient.Systems.VesselProtoSys;
 using LmpClient.Systems.VesselRemoveSys;
+using LmpClient.Systems.Warp;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -123,6 +125,9 @@ namespace LmpClient.Systems.KerbalSys
         {
             if (!Enabled || !HighLogic.LoadedSceneIsGame || HighLogic.CurrentGame?.CrewRoster == null) return;
             if (HighLogic.LoadedScene == GameScenes.LOADING || HighLogic.LoadedScene == GameScenes.LOADINGBUFFER) return;
+            // FORK: R4-43 (r4) -- with the server's crew respawn rule, not while this game warps: its clock is then ahead of
+            // the server's, which would refuse the kerbal as early; the server returns the kerbal itself at its time
+            if (SettingsSystem.ServerSettings.CrewRespawnSeconds != null && WarpSystem.Singleton.CurrentlyWarping) return;
             try
             {
                 HighLogic.CurrentGame.CrewRoster.CheckRosterRespawn();
@@ -131,6 +136,53 @@ namespace LmpClient.Systems.KerbalSys
             {
                 LunaLog.LogError($"[LMP]: Respawn check failed: {e.Message}");
             }
+        }
+
+        /// <summary>
+        /// FORK: R4-43 (r4) -- the crew respawn rule and one line per lost crew member (state and return time), for LMP's
+        /// status window: "Crew respawn: 600 s", then e.g. "Bill Kerman: missing, back at 21:34 UTC (in 18 min)" or
+        /// "Jebediah Kerman: dead (no respawn on this server)". A missing kerbal's return time is KSP's own (UTaR), which the
+        /// server's record sets when the server has a rule. Game time runs at real time unless someone warps.
+        /// </summary>
+        public string CrewRespawnText()
+        {
+            var text = new StringBuilder($"Crew respawn: {SettingsSystem.ServerSettings.CrewRespawnText}");
+            if (!Enabled || HighLogic.CurrentGame?.CrewRoster == null) return text.ToString();
+
+            var now = Planetarium.GetUniversalTime();
+            var respawn = HighLogic.CurrentGame.Parameters?.Difficulty?.MissingCrewsRespawn ?? true;
+            var lost = HighLogic.CurrentGame.CrewRoster.Crew
+                .Where(k => k.rosterStatus == ProtoCrewMember.RosterStatus.Missing || k.rosterStatus == ProtoCrewMember.RosterStatus.Dead)
+                .OrderBy(k => k.rosterStatus == ProtoCrewMember.RosterStatus.Dead ? 1 : 0).ToList();
+            for (var i = 0; i < lost.Count; i++)
+            {
+                var kerbal = lost[i];
+                if (i == 10)
+                {
+                    text.Append($"\n{lost.Count - i} more lost (Astronaut Complex)");
+                    break;
+                }
+                if (kerbal.rosterStatus == ProtoCrewMember.RosterStatus.Missing)
+                {
+                    var left = kerbal.UTaR - now;
+                    text.Append($"\n{kerbal.name}: missing, ");
+                    if (!respawn) text.Append("no respawn");
+                    else if (left > 0) text.Append($"back at {DateTime.UtcNow.AddSeconds(left):HH:mm} UTC (in {Span(left)})");
+                    else text.Append("due back now");
+                }
+                else
+                {
+                    text.Append($"\n{kerbal.name}: dead" + (SettingsSystem.ServerSettings.CrewRespawnSeconds == -1 ? " (no respawn on this server)" : string.Empty));
+                }
+            }
+            return text.ToString();
+        }
+
+        private static string Span(double seconds)
+        {
+            if (seconds < 120) return $"{Math.Ceiling(seconds):0} s";
+            var minutes = (int)Math.Ceiling(seconds / 60);
+            return minutes < 120 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
         }
 
         /// <summary>
@@ -410,7 +462,8 @@ namespace LmpClient.Systems.KerbalSys
 
             // FORK: lmp-cs27 (E3) -- the receiving side of a status change, in the log
             if (existingProtoCrew.rosterStatus != newProtoCrew.rosterStatus)
-                LunaLog.Log($"[LMP]: Kerbal {existingProtoCrew.name} from the server: {existingProtoCrew.rosterStatus} -> {newProtoCrew.rosterStatus}");
+                LunaLog.Log($"[LMP]: Kerbal {existingProtoCrew.name} from the server: {existingProtoCrew.rosterStatus} -> {newProtoCrew.rosterStatus}" +
+                            (newProtoCrew.rosterStatus == ProtoCrewMember.RosterStatus.Missing ? $" (back at UT {newProtoCrew.UTaR:F0})" : string.Empty));  // FORK: R4-43 (r4) -- with the return time
             SetKerbalStatusWithoutTriggeringEvent(existingProtoCrew, newProtoCrew.rosterStatus);
             LastKnownServerStatus[existingProtoCrew.name] = newProtoCrew.rosterStatus;  // FORK: lmp-cs21 (b)
         }
@@ -466,5 +519,12 @@ namespace LmpClient.Systems.KerbalSys
 // 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
 //   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
 //   OnDisabled forgets the EVA swaps (KerbalSwapWindow.Clear).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - R4-43 (r4): crew respawn decided by the server.
+//   CrewRespawnText: the server's rule and one line per lost crew member (missing with its
+//   return time in UTC and in minutes, or dead), for LMP's status window. CheckRespawns
+//   does not run while this game warps when the server has a rule (its clock is then
+//   ahead of the server's, which would refuse the kerbal as early and send it back). The
+//   received-status log line carries a missing kerbal's return time (UT).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

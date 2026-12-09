@@ -1,6 +1,7 @@
 ﻿using LmpClient.Network;
 using LmpClient.Systems.Chat;
 using LmpClient.Systems.CraftLibrary;
+using LmpClient.Systems.KerbalSys;
 using LmpClient.Systems.PlayerColorSys;
 using LmpClient.Systems.Screenshot;
 using LmpClient.Systems.SettingsSys;
@@ -50,7 +51,22 @@ namespace LmpClient.Windows.Status
                 _serverInfoStyle = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true, normal = { textColor = XKCDColors.KSPNeutralUIGrey } };
             }
             GUILayout.Label($"Server: {ConnectedServer.NameShown}", _serverNameStyle);
-            GUILayout.Label($"{ConnectedServer.Address}\nServer build: {ConnectedServer.BuildShown}\nThis game: {ConnectedServer.ClientBuild}", _serverInfoStyle);
+            GUILayout.Label($"{ConnectedServer.Address}\nServer build: {ConnectedServer.BuildShown}\nThis game: {ConnectedServer.ClientBuild}" +
+                            $"\n{CrewText()}", _serverInfoStyle); // FORK: R4-43 (r4) -- the crew respawn rule and each lost kerbal
+        }
+
+        // FORK: R4-43 (r4) -- the crew lines, made in the Layout pass at most once a second and kept for Repaint
+        private static string _crewText = string.Empty;
+        private static float _crewTextAt = -1f;
+
+        private static string CrewText()
+        {
+            if (Event.current.type == EventType.Layout && (Time.realtimeSinceStartup - _crewTextAt >= 1f || _crewTextAt < 0f))
+            {
+                _crewTextAt = Time.realtimeSinceStartup;
+                _crewText = KerbalSystem.Singleton.CrewRespawnText();
+            }
+            return _crewText;
         }
 
         private static void DrawBottomButtons()
@@ -274,5 +290,11 @@ namespace LmpClient.Windows.Status
 //   make the same controls. The Sync button's condition reads live warp state, and a
 //   player's status can vanish, between the two; both are now decided in the Layout
 //   pass and kept for Repaint.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
+// 2026-12-08 - R4-43 (r4): crew respawn decided by the server.
+//   Under the builds in the server lines: the server's crew respawn rule and one line per
+//   lost crew member, missing with its return time or dead (KerbalSystem.CrewRespawnText),
+//   made in the Layout pass at most once a second and kept for Repaint.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -27,5 +27,12 @@ namespace LmpClient.Systems.SettingsSys
         public int MaxScreenshotHeight { get; set; }
         public int MinCraftLibraryRequestIntervalMs { get; set; }
         public bool PrintMotdInChat { get; set; }
+
+        // FORK: R4-43 (r4) -- the server's crew respawn rule: null = not set (the difficulty's own rule); -1 = no respawn
+        //   (a lost kerbal is dead); 0 or more = the seconds of game time a lost kerbal stays missing
+        public int? CrewRespawnSeconds { get; set; }
+
+        /// <summary>FORK: R4-43 (r4) -- the rule in words: "off (-1)", "600 s" or "difficulty preset".</summary>
+        public string CrewRespawnText => CrewRespawnSeconds == null ? "difficulty preset" : CrewRespawnSeconds == -1 ? "off (-1)" : $"{CrewRespawnSeconds} s";
     }
 }

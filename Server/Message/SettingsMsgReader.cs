@@ -7,6 +7,7 @@ using Server.Context;
 using Server.Message.Base;
 using Server.Server;
 using Server.Settings.Structures;
+using Server.System;
 
 namespace Server.Message
 {
@@ -37,6 +38,7 @@ namespace Server.Message
             msgData.MaxScreenshotHeight = ScreenshotSettings.SettingsStore.MaxScreenshotHeight;
             msgData.MinCraftLibraryRequestIntervalMs = CraftSettings.SettingsStore.MinCraftLibraryRequestIntervalMs;
             msgData.PrintMotdInChat = GeneralSettings.SettingsStore.PrintMotdInChat;
+            msgData.CrewRespawnSeconds = CrewRespawnSystem.Seconds(); // FORK: R4-43 (r4) -- in every difficulty; null leaves the game's preset alone
 
             if (GeneralSettings.SettingsStore.GameDifficulty == GameDifficulty.Custom && GameplaySettings.SettingsStore != null)
             {
