@@ -24,6 +24,7 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
 - Crew respawn set by the server (`CrewRespawnSeconds` in GameplaySettings, any difficulty: -1 never, N seconds,
   empty the difficulty's own rule): every game follows it, the server keeps each lost kerbal's return time, refuses a
   game that brings one back early and returns it itself on time; LMP's window lists each lost kerbal.
+- The server holds a kerbal's lock: another game's ordinary request for it is refused (a forced one still takes it).
 
 ## r3 (pre-release, 2026-12-08)
 

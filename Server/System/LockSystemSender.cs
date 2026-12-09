@@ -50,13 +50,11 @@ namespace Server.System
             }
         }
 
-        // FORK: R4-21 (r4) -- whether anyone holds this lock. (Not LockQuery.LockExists(LockDefinition): it looks Kerbal locks
-        // up among the Spectator locks, so a kerbal's lock never counts as held there.)
+        // FORK: R4-21 (r4) -- whether anyone holds this lock. FORK: R4-47 (r4) -- LockQuery.LockExists(LockDefinition) now
+        // finds a kerbal's lock among the Kerbal locks, so it serves every lock type here
         private static bool HeldByAnyone(LockDefinition lockDefinition)
         {
-            return lockDefinition.Type == LockType.Spectator
-                ? LockSystem.LockQuery.LockExists(lockDefinition)
-                : LockSystem.LockQuery.LockExists(lockDefinition.Type, lockDefinition.VesselId, lockDefinition.KerbalName);
+            return LockSystem.LockQuery.LockExists(lockDefinition);
         }
 
         public static void SendLockAcquireMessage(ClientStructure client, LockDefinition lockDefinition, bool force)
@@ -175,5 +173,10 @@ namespace Server.System
 //   stored), and when the master joins, the lock another player holds is released to every
 //   game; each asks again (AsteroidCometEvents.LockReleased) and only the master is granted
 //   it. While the master is away any game may take it, so asteroids and comets still come.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - R4-47 (r4): a kerbal's lock is held on the server.
+//   LockQuery.LockExists(LockDefinition) looked a Kerbal lock up among the Spectator locks,
+//   so the server never found a kerbal's lock held. HeldByAnyone, which went around that,
+//   now calls LockExists(LockDefinition) for every lock type.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
