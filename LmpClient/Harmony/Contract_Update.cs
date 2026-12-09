@@ -1,6 +1,7 @@
 using Contracts;
 using HarmonyLib;
 using LmpClient.Systems.Lock;
+using LmpClient.Systems.ShareContracts;
 using LmpClient.Systems.SettingsSys;
 using LmpCommon.Enums;
 
@@ -23,6 +24,9 @@ namespace LmpClient.Harmony
         [HarmonyPrefix]
         private static bool PrefixUpdate(Contract __instance)
         {
+            // FORK: R4-86 (r4) -- an active contract is not checked while a joining game still loads the server's vessels
+            if (__instance != null && __instance.ContractState == Contract.State.Active && ContractJoinHold.Holding) return false;
+
             if (MainSystem.NetworkState < ClientState.Running) return true;
             if (__instance == null || __instance.ContractState != Contract.State.Offered) return true;
             if (!LockSystem.LockQuery.ContractLockExists()) return true;
@@ -39,4 +43,5 @@ namespace LmpClient.Harmony
 }
 //=====================================================================================\
 // Fork Change Notes: see LmpClient/Systems/ShareContracts/ShareContractsMessageHandler.cs, lmp-cs15 (13).
+// 2026-12-09 - R4-86 (r4): active contracts are not updated while the join's contract checks are held (ContractJoinHold).
 //-------------------------------------------------------------------------------------/

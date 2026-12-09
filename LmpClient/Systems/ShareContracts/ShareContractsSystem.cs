@@ -186,6 +186,9 @@ namespace LmpClient.Systems.ShareContracts
             // Cleared in LevelLoaded() after lock status is determined.
             IgnoreEvents = true;
 
+            // FORK: R4-86 (r4) -- no contract is failed or completed here until every vessel the server sent has loaded
+            ContractJoinHold.Start();
+
             LockEvent.onLockAcquire.Add(ShareContractsEvents.LockAcquire);
             LockEvent.onLockRelease.Add(ShareContractsEvents.LockReleased);
             GameEvents.onLevelWasLoadedGUIReady.Add(ShareContractsEvents.LevelLoaded);
@@ -208,6 +211,7 @@ namespace LmpClient.Systems.ShareContracts
         {
             base.OnDisabled();
 
+            ContractJoinHold.Reset();   // FORK: R4-86 (r4)
             PendingUnavailableContracts.Clear();
             ServerOfferedContractNodes.Clear();
             _contractSystemScenariaSendPending = false;

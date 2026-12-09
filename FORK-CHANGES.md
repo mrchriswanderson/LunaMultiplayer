@@ -41,6 +41,10 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   science list of the first scene loaded on the server, which the game no longer used, and showed up only after a
   rejoin (a revert could also bring that old list back). Leaving a server no longer clears the science list in the
   game's memory.
+- A game joining a career server no longer fails or completes contracts before it has loaded every craft the server
+  sent: a contract about one craft ("Be in command of ...", as in a satellite contract) failed, with its penalty for
+  everyone, because that craft arrived a moment after the contracts. The game's log says when the hold starts and
+  ends and what it held. A craft goal about to fail while its craft is there is linked to the craft again instead.
 
 ## r3 (pre-release, 2026-12-08)
 
