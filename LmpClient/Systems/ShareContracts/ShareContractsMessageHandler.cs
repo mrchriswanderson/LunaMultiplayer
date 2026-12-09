@@ -330,17 +330,44 @@ namespace LmpClient.Systems.ShareContracts
         private static void RegisterAgainInFlight(Contract contract)
         {
             if (contract == null || contract.ContractState != Contract.State.Active || !HighLogic.LoadedSceneIsFlight) return;
+            var before = SurveyGoalFlags(contract);
             try { contract.Unregister(); }
             catch (Exception e) { LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: unregister before registering again: {e.Message}"); }
+            // FORK: R4-88 (r4) -- a survey point adds its experiment listener only once ("eventsAdded"); after the unregister the
+            //   flag may still say it is there, and registering again would then add nothing (seen in a test: no reaction to a
+            //   reading at the point). Cleared so the register below adds it.
+            foreach (var goal in contract.AllParameters)
+                if (goal is FinePrint.Contracts.Parameters.SurveyWaypointParameter && SurveyEventsAdded != null)
+                    SurveyEventsAdded.SetValue(goal, false);
             try
             {
                 contract.Register();
-                LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid} ({contract.Title}) accepted in another game during this flight: its goals now watch this flight");
+                LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid} ({contract.Title}) accepted in another game during this flight: its goals now watch this flight (survey points before: {before}; after: {SurveyGoalFlags(contract)})");
             }
             catch (Exception e)
             {
                 LunaLog.LogError($"[ShareContracts]: Contract {contract.ContractGuid}: registering for this flight failed: {e.Message}");
             }
+        }
+
+        // FORK: R4-88 (r4) -- stock survey point flags, read for the log and to clear eventsAdded before registering again
+        private static readonly FieldInfo SurveyEventsAdded = typeof(FinePrint.Contracts.Parameters.SurveyWaypointParameter).GetField("eventsAdded", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo SurveySubmitted = typeof(FinePrint.Contracts.Parameters.SurveyWaypointParameter).GetField("submittedWaypoint", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        /// <summary>FORK: R4-88 (r4) -- each survey point's state, enabled, eventsAdded and submittedWaypoint, for the log.</summary>
+        private static string SurveyGoalFlags(Contract contract)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            try
+            {
+                foreach (var goal in contract.AllParameters)
+                {
+                    if (!(goal is FinePrint.Contracts.Parameters.SurveyWaypointParameter)) continue;
+                    parts.Add($"{goal.State}/{(goal.Enabled ? "on" : "off")}/events {SurveyEventsAdded?.GetValue(goal)}/waypoint {SurveySubmitted?.GetValue(goal)}");
+                }
+            }
+            catch (Exception e) { return "unreadable: " + e.Message; }
+            return parts.Count == 0 ? "none" : string.Join("; ", parts.ToArray());
         }
 
         /// <summary>
