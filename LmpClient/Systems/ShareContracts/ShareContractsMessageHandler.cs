@@ -261,6 +261,7 @@ namespace LmpClient.Systems.ShareContracts
                 {
                     case Contract.State.Active:
                         ContractSystem.Instance.Contracts[contractIndex].Accept();
+                        RegisterAgainInFlight(local);   // FORK: R4-88 (r4)
                         break;
                     case Contract.State.Cancelled:
                         ContractSystem.Instance.Contracts[contractIndex].Cancel();
@@ -318,6 +319,28 @@ namespace LmpClient.Systems.ShareContracts
             }
 
             LunaLog.Log($"Contract update received - contract state changed on: {incomingContract.ContractGuid} - {incomingContract.Title}");
+        }
+
+        /// <summary>
+        /// FORK: R4-88 (r4) -- stock accepts a contract only in the Space Center, and a flight registers the active
+        /// contracts when its scene loads. A contract another game accepted while this game was in flight was accepted
+        /// here (Accept()) but its goals did not watch the running flight: survey points did not count a reading taken
+        /// right there until the next scene change. Registered again here (Unregister first, so nothing watches twice).
+        /// </summary>
+        private static void RegisterAgainInFlight(Contract contract)
+        {
+            if (contract == null || contract.ContractState != Contract.State.Active || !HighLogic.LoadedSceneIsFlight) return;
+            try { contract.Unregister(); }
+            catch (Exception e) { LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: unregister before registering again: {e.Message}"); }
+            try
+            {
+                contract.Register();
+                LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid} ({contract.Title}) accepted in another game during this flight: its goals now watch this flight");
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogError($"[ShareContracts]: Contract {contract.ContractGuid}: registering for this flight failed: {e.Message}");
+            }
         }
 
         /// <summary>
@@ -467,5 +490,9 @@ namespace LmpClient.Systems.ShareContracts
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-09 - R4-89 (r4): an active contract received while it is active here is no longer replaced whole:
 //   ContractGoalShare.MergeFinalGoals sets only the goals the other game met (or failed) for good.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-09 - R4-88 (r4): a contract another game accepted while this game is in flight is registered again after
+//   Accept() (RegisterAgainInFlight), so its goals watch the running flight (a survey reading at its point counted
+//   only after the next scene change).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

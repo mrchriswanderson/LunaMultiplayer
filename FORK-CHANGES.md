@@ -51,6 +51,8 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   reward again. Only goals the game itself treats as done for good are shared; goals it checks again and again (a
   satellite contract's orbit, parts and "maintain stability") must still hold together in one game. A game never
   reopens a shared goal, and the server never stores one as open again.
+- A contract another player accepts while you are flying now counts what you do in that flight: a survey reading
+  taken at one of its points counted only after your next scene change.
 
 ## r3 (pre-release, 2026-12-08)
 
