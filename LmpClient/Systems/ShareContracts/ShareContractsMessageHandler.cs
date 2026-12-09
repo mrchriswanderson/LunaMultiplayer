@@ -277,6 +277,12 @@ namespace LmpClient.Systems.ShareContracts
                     case Contract.State.Withdrawn:
                         ContractSystem.Instance.Contracts[contractIndex].Withdraw();
                         break;
+                    case Contract.State.OfferExpired:
+                        // FORK: R4-11 (r4) -- the holder's offer ended (time up, or no longer meets its requirements).
+                        //   Stock has no public way to expire one; Withdraw ends it the same way (off the list, not archived).
+                        if (ContractSystem.Instance.Contracts[contractIndex].ContractState == Contract.State.Offered)
+                            ContractSystem.Instance.Contracts[contractIndex].Withdraw();
+                        break;
                 }
             }
             else

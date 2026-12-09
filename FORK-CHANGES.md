@@ -17,6 +17,8 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   unchanged is not sent, and a game no longer sets its funds, science or reputation to the same value at each one.
 - A contract change received from another game (accepted, completed ...) no longer pays its advance, reward or
   penalty in this game only to take it back: the game that made the change pays it and shares the totals.
+- An offer that ends unaccepted (its time is up, or it no longer applies, such as an exploration offer once its world
+  first is done) leaves every game's list and the server's, not only the list of the game holding the contracts.
 
 ## r3 (pre-release, 2026-12-08)
 

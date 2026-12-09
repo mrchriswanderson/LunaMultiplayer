@@ -67,6 +67,15 @@ namespace Server.System.Scenario
                                 continue;
                             }
 
+                            // FORK: R4-11 (r4) -- an offer that ended unaccepted (OfferExpired) is dropped: KSP keeps none in its
+                            //   own save, and a game loading one would only drop it.
+                            if (stateValue == "OfferExpired")
+                            {
+                                byGuid.Remove(guid);
+                                LunaLog.Debug($"Contract {guid}: offer ended (OfferExpired), removed");
+                                continue;
+                            }
+
                             byGuid[guid] = incomingNode;
                         }
 

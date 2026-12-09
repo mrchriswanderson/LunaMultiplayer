@@ -528,8 +528,13 @@ namespace LmpClient.Systems.ShareContracts
             // deadline elapses without onFailed firing).
             if (System.IgnoreEvents) return;
 
+            // FORK: R4-11 (r4) -- stock Contract.Update ends an offer as OfferExpired, not Withdrawn, both when its time is
+            //   up and when MeetRequirements() fails (an exploration offer once its world first is done). Only the lock
+            //   holder runs that for offers (Harmony/Contract_Update.cs), so it is sent: the server and the others had
+            //   kept the offer.
             if (contract.ContractState != Contract.State.Withdrawn &&
-                contract.ContractState != Contract.State.DeadlineExpired)
+                contract.ContractState != Contract.State.DeadlineExpired &&
+                contract.ContractState != Contract.State.OfferExpired)
                 return;
 
             System.MessageSender.SendContractMessage(contract);
