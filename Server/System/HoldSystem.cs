@@ -72,17 +72,16 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs25: the incident hold (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
-//   Set from the server's console only (the owner's choice Q1 "a"); kept in
+//   Change set lmp-cs25
+//   Set from the server's console only; kept in
 //   Universe/Hold.txt; given in every universe query reply, which each game's AI Bridge
 //   reads to refuse changing commands (r2 plan A13).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27: the warp gate.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   (6) The hold's change is told to every game (WarpGateSystem.Broadcast): under it no
 //   game warps and no forced sync moves anyone (the 2026-12-06 incident: warps from the
 //   game's own keys went on under the hold). When it ends, the games behind catch up.

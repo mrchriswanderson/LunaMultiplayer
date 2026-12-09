@@ -123,13 +123,12 @@ namespace Server.Settings.Definition
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - lmp-cs09: /dekessler can keep the debris that is still in space. The
 //              full entry is at the end of Server/Command/Command/DekesslerCommand.cs.
 //              This file's part:
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs09-dekessler-surface.md
+//   Change set lmp-cs09
 //   The settings DekesslerMode (All, the default, as before; or SurfaceOnly),
 //   MaxDebris (0, the default, no limit) and DebrisNearKm (0, the default, off), read
 //   by DekesslerCommand at each sweep. The server writes them into GeneralSettings.xml
@@ -137,7 +136,7 @@ namespace Server.Settings.Definition
 //   file).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (5): AllowSpectators (default true).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   False: a spectator's handshake is refused with a reason (HandshakeSystemValidator).
 //   Written into GeneralSettings.xml at the server's next start, as every new setting.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

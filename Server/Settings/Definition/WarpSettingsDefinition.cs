@@ -22,19 +22,19 @@ namespace Server.Settings.Definition
         [XmlComment(Value = "With MasterPlayerName set: seconds between two reminders to a client that is still behind the newest subspace")]
         public int ForceSyncRepeatSeconds { get; set; } = 60;
 
-        // FORK: lmp-cs15 (1) -- S11: no player joins while the master is away (D10, D14)
+        // FORK: lmp-cs15 (1) -- S11: no player joins while the master is away
         [XmlComment(Value = "With MasterPlayerName set: a player's join is refused while the master is not connected " +
                             "(\"the master is not online; try again shortly\"), since the master keeps time and verifies the career. " +
                             "false = players may join without it (for repairs)")]
         public bool RefuseJoinWithoutMaster { get; set; } = true;
     }
 }// 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   Change set lmp-cs16
 //   MasterPlayerName (default empty: nothing of lmp-cs16 active) and ForceSyncRepeatSeconds
 //   (60): the settings of the forced sync.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs15 (1): RefuseJoinWithoutMaster (default true), S11.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
-//   Chris (D10): "The master should never be offline when client conenct."; form
-//   a review Q10 "A" (D14): refuse the join, saying why.
+//   Change set lmp-cs15
+//   The master should never be offline when a client connects: the join is refused,
+//   saying why.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

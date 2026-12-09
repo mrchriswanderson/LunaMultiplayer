@@ -121,11 +121,10 @@ namespace Server.System.Scenario
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (8): science subjects merged, the larger collected amount kept (S6, P8).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   MergeScienceSubject: the comparison and the store under the scenario's lock, on the
 //   message thread; the bytes each subject arrived in kept to send back unchanged (after a
 //   restart, the stored node written as KSP writes an unnamed node).

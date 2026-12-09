@@ -58,11 +58,10 @@ namespace Server.Message
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs20 (8): "Spectator - " in front of a spectator's status.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   Stamped by the server on the status it relays and on the list a new player gets,
 //   so every game's status window shows the role, older games included.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

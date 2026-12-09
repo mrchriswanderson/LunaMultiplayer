@@ -121,21 +121,20 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   Change set lmp-cs16
 //   (7) After a new subspace is made, and (8) after a client changes subspace,
 //   ForcedSyncSystem.PushLagging tells every client behind the newest subspace to move.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27: the warp gate.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   (8) A warp starting or ending goes to WarpGateSystem (one warp at a time); the gate's
 //   state is sent with the subspaces at a join.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27 (19): a new subspace made while the gate is shut (the hold or a window)
 //   is held to the newest time, so a warp the client did not refuse gains nothing (the
-//   server's own guard; G3 on 8801 showed a client path that skipped the refusal).
+//   server's own guard; a test showed a client path that skipped the refusal).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

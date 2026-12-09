@@ -119,11 +119,10 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   Change set lmp-cs21
 //   (c2) RemoveVessel asks KerbalSystem to look again at each refused Missing: the
 //   removed craft's crew may really be missing now (a termination, a crash).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

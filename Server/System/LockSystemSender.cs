@@ -59,7 +59,7 @@ namespace Server.System
 
         public static void SendLockAcquireMessage(ClientStructure client, LockDefinition lockDefinition, bool force)
         {
-            // FORK: lmp-cs15 (3) -- with a master set, only the master holds the contract lock (D3, D9)
+            // FORK: lmp-cs15 (3) -- with a master set, only the master holds the contract lock
             //   (see the Fork Change Notes at the end of this file)
             if (ContractLockRefused(lockDefinition) || AsteroidCometLockRefused(lockDefinition)) // FORK: R4-32 (r4) -- and the AsteroidComet lock
             {
@@ -153,18 +153,17 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (3): the contract lock is the master's (S10, first part).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   With WarpSettings MasterPlayerName set, a contract lock asked by any other player is
 //   refused (its game is sent the lock as stored), and when the master joins, a contract
 //   lock another player holds is released to every game; each game asks again (upstream's
 //   ShareContractsEvents.LockReleased) and only the master is granted it. Upstream gives
 //   the lock to the first game in, whose clock then makes the offers and ends them.
-//   Chris: the master holds the contract lock, its clock deciding offers and deadlines
-//   (form a44b, D3); "the master needs to be the one controlling the contract" (D9).
+//   The master holds the contract lock, its clock deciding offers and deadlines: the
+//   master is the one controlling the contracts.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-08 - R4-32 (r4): the AsteroidComet lock comes back to the master too.
 //   When the master returned, the server gave the contract lock back but the AsteroidComet

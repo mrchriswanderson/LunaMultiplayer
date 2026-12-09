@@ -46,7 +46,7 @@ namespace Server.System
                 {
                     // Not placed yet (just connected: the client moves to the newest itself) or warping (its warp ends in a new subspace).
                     if (client.Subspace < 0) continue;
-                    // FORK: lmp-cs27 (7) -- a player in its own no-warp window is not moved (lmp-cs16 sec. 4.1 rule 5)
+                    // FORK: lmp-cs27 (7) -- a player in its own no-warp window is not moved (a forced-sync rule of lmp-cs16)
                     if (WarpGateSystem.OwnsWindow(client.PlayerName)) continue;
                     // FORK: lmp-cs27 (22) -- the player warping, or the one that made the newest subspace, is not told to move
                     //   (client.Subspace keeps its old subspace while it warps, so the "< 0" test above never sees a warp)
@@ -107,29 +107,28 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   Change set lmp-cs16
 //   A new file. Upstream LMP moves a player forward only when that player presses
-//   Sync. Chris: "we want the LMP server to force all of the syncs and keep them in
-//   sync with the master server". PushLagging is called when a new subspace is made
-//   and when a client changes subspace; RemindAsync repeats it for clients still
+//   Sync. Now the LMP server forces every sync and keeps the players in sync with the
+//   master. PushLagging is called when a new subspace is made and when a client
+//   changes subspace; RemindAsync repeats it for clients still
 //   behind. Each order is logged ("Forced sync: ..."). Nothing happens while
 //   MasterPlayerName is empty.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27: the warp gate.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   (7) No order under the incident hold; none to a player in its own no-warp window
-//   (lmp-cs16 sec. 4.1 rule 5). Others are still moved: a window forbids warps, not a
-//   sync to the newest time.
+//   (a forced-sync rule of lmp-cs16). Others are still moved: a window forbids warps,
+//   not a sync to the newest time.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27 (22): the player warping, or the creator of the newest subspace,
-//   is no longer sent a forced-sync order (8801: "Player2 told to move from subspace 116
-//   to 117" for Player2's own subspace). The server keeps a client's last subspace while
-//   it warps (it stores only subspaces >= 0), so the test for a warping client never
+//   is no longer sent a forced-sync order (in a test a player was told to move from
+//   subspace 116 to 117, its own subspace). The server keeps a client's last subspace
+//   while it warps (it stores only subspaces >= 0), so the test for a warping client never
 //   matched; the gate's warping player and the subspace's creator are skipped instead.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

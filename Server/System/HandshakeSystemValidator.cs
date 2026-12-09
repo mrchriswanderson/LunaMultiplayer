@@ -89,7 +89,7 @@ namespace Server.System
             return true;
         }
 
-        // FORK: lmp-cs15 (2) -- S11: a player's join refused while the master is not connected (D10, D14)
+        // FORK: lmp-cs15 (2) -- S11: a player's join refused while the master is not connected
         //   (see the Fork Change Notes at the end of this file)
         private bool CheckMasterIsOnline(ClientStructure client, string playerName, out string reason)
         {
@@ -206,19 +206,18 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (2): S11, no join while the master is away.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   With WarpSettings MasterPlayerName set and RefuseJoinWithoutMaster on (default), a
 //   player other than the master is refused at the handshake while the master is not
-//   connected: "the master is not online; try again shortly" (Chris, D10 and D14). The
-//   master verifies every career change (D11), so a game joined without it would play
+//   connected: "the master is not online; try again shortly". The
+//   master verifies every career change, so a game joined without it would play
 //   unverified. A player already on when the master drops stays on.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (6): CheckSpectatorAllowed.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   With GeneralSettings AllowSpectators false, a spectator's join is refused:
 //   "this server does not allow spectators ..." (reply ServerFull, as lmp-cs15's
 //   refusal: every client build shows the reason).

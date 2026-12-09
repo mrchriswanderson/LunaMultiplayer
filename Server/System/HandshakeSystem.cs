@@ -68,11 +68,10 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs20 (6): the role checked and kept at the handshake.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   AllowSpectators checked (CheckSpectatorAllowed); the role stored on ClientStructure
 //   and written in the handshake's log line. A spectator is not refused while the
 //   master is away (lmp-cs15 S11): it changes nothing the master would verify.

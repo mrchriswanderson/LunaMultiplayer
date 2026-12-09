@@ -232,11 +232,10 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   Change set lmp-cs21
 //   lmp-F10: a joining game's roster check sends every crewed kerbal as Missing before it
 //   has loaded the server's craft; the server stored it (Valentina Kerman, KSP Co-op,
 //   2026-12-06 09:07). (c) HandleKerbalProto refuses Missing for a kerbal a stored craft
@@ -245,15 +244,15 @@ namespace Server.System
 //   kerbal, as at a termination or a crash), the Missing is stored and sent to every game.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md
+//   Change set lmp-cs21
 //   (c2) A refused Missing is kept 30 s and accepted at the first look that finds no
 //   stored craft listing the kerbal: at 2 s and at each stored craft's removal
 //   (LookAgainAtRefusedMissing, called by VesselStoreSystem.RemoveVessel); a newer record
-//   for the kerbal replaces it. Player1's review: a recovery's removal came 11 s after
+//   for the kerbal replaces it. Seen in a test: a recovery's removal came 11 s after
 //   its crew's update (2026-12-06 11:34), past the fixed 2 s look.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-08 - lmp-cs21 (e): EVA swaps send the kerbal once (R4-16, r4).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs21-kerbal-status.md sec. 5
+//   Change set lmp-cs21
 //   The kerbal's status in the "Saving kerbal" log line (ReadState).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-08 - R4-43 (r4): crew respawn decided by the server.

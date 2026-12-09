@@ -59,18 +59,17 @@ namespace Server.Command.Command
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs26: the time keeper's warp request (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs26-time-keeper.md
-//   Chris: "Now that we have a KSP in the server, we can request a Warp there ... and will
-//   need for other schedule tasks like launch windows." Set from the console; kept in
+//   Change set lmp-cs26
+//   With a KSP game on the server, a warp can be requested there (and later other
+//   scheduled tasks, such as launch windows). Set from the console; kept in
 //   Universe/WarpRequest.txt as a target UT; given in every universe query reply; the time
 //   keeper's AI Bridge (the master by default) warps to it; done once the universe reaches it.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27: the warp gate.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   (11) /warp and /warp ut refused while the hold is on or a no-warp window is open.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

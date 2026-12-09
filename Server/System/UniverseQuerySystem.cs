@@ -270,35 +270,34 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs24: the server's universe as a query point (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
+//   Change set lmp-cs24
 //   A game asks the server for its record of the universe (craft, kerbals, times, locks,
-//   players) over the LMP connection (Chris: "the master is always available ... the
-//   final place of information"; the owner's choice: the server's record).
+//   players) over the LMP connection (the server's record is always there and is the
+//   final place of information).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
+//   Change set lmp-cs24
 //   (2) last_ut read the launch time (lct); it now reads the stored lastUT, and lct is
-//       given as "launched" (found by MLP Master KSP Co-op and Player1 in the first test).
+//       given as "launched" (found in the first test).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
+//   Change set lmp-cs24
 //   (3) Orbit elements, lat/lon/alt, last_ut and launched are JSON numbers (were strings, like
-//       the game's own list; a developer); a value that does not parse stays a string.
+//       the game's own list); a value that does not parse stays a string.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
+//   Change set lmp-cs25
 //   (1) "hold" {on, reason, since} in every reply, sections or not.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs26: the time keeper's warp request.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs26-time-keeper.md
+//   Change set lmp-cs26
 //   (1) "warp_request" {keeper, on, to_ut, reason, since} in every reply, sections or not.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27: the warp gate.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   (13) "warp_gate" {open, closed_because, warping, windows[{owner, reason, since, until}]}
 //   in every reply, for the AI Bridge (ksp_multiplayer status and the keeper's warp).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

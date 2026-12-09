@@ -20,7 +20,7 @@ namespace Server.System
     //   (see the Fork Change Notes at the end of this file)
     /// <summary>
     /// The control tower's first part. A no-warp window (asked with /stay in LMP's chat or at the console) means nobody
-    /// warps until it ends (Chris: "Nobody warps"; no limit on its length). While a player warps, no other player starts
+    /// warps until it ends (no limit on its length). While a player warps, no other player starts
     /// a warp. The incident hold closes the gate too. Each game is told the gate's state at its join and on every change
     /// (WarpGateMsgData) and refuses warps itself, with the reason; the server refuses /warp while the gate is closed.
     /// Windows are kept in Universe/Windows.txt across a restart, and survive their owner's disconnect.
@@ -143,7 +143,7 @@ namespace Server.System
 
         /// <summary>
         /// "/stay" (list), "/stay &lt;minutes&gt; [reason]", "/stay open [reason]", "/stay off". At the console the owner may be
-        /// named after "for" ("/stay 20 for Player1 docking") and "/stay off &lt;player|all&gt;" ends another's.
+        /// named after "for" ("/stay 20 for Jeb docking") and "/stay off &lt;player|all&gt;" ends another's.
         /// Returns a line for the asker, or null.
         /// </summary>
         public static string Command(string asker, string args, bool console)
@@ -328,25 +328,24 @@ namespace Server.System
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs27: the warp gate (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
-//   Chris (2026-12-06): a window means "Nobody warps"; "nothing should have worked if
-//   there was a window requested"; no limit on a window ("possibly months"). Windows from
-//   /stay in LMP's chat (the asker's) or the console (any player's, or "all" to end);
+//   Change set lmp-cs27
+//   A window means nobody warps: nothing should work while a window is open; no limit
+//   on a window (possibly months). Windows from /stay in LMP's chat (the asker's) or
+//   the console (any player's, or "all" to end);
 //   kept in Universe/Windows.txt; announced in every game's chat and the log. One warp at a
 //   time: the first player to warp holds the gate until its warp ends or it disconnects.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27 (23): the server's guard (19) holds back only a warp that began
 //   while the gate was shut. A warp begun with the gate open and stopped when the hold or
-//   a window shut it (G2 on 8801: Player2's warp ended in a new subspace the second the
+//   a window shut it (in a test a player's warp ended in a new subspace the second the
 //   hold went on) keeps the time it covered; clamping it would leave that game's clock
 //   ahead of its own subspace.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (18): a spectator's /stay only lists.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   A spectator's "/stay <minutes>", "/stay open" or "/stay off" in the chat is refused
 //   with a line to it: a no-warp window stops the others' warps.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

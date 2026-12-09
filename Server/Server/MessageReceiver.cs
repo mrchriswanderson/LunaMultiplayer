@@ -139,15 +139,14 @@ namespace Server.Server
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
+//   Change set lmp-cs24
 //   UniverseMsgReader answers a game's universe query.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (7): the server's one check for spectators.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   A spectator's message that PlayerRoles.RefusedForSpectator names (vessels but Sync,
 //   lock acquires but Spectator, a new subspace or warping time, scenarios, kerbals,
 //   facilities, career shares) is dropped before any system sees it; one warning per

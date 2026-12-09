@@ -126,26 +126,25 @@ namespace Server.Command
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - lmp-cs09: /dekessler can keep the debris that is still in space. The
 //              full entry is at the end of Server/Command/Command/DekesslerCommand.cs.
 //              This file's part:
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs09-dekessler-surface.md
+//   Change set lmp-cs09
 //   /help's line for dekessler names "list", "keep", "unkeep", a vessel id and the
 //   settings DekesslerMode, MaxDebris and DebrisNearKm.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs24-universe-query.md
+//   Change set lmp-cs24
 //   "universe" prints the server's record, as a game's query gets it.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
+//   Change set lmp-cs25
 //   (1) the "hold" command registered (console only; r2 plan A13).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs27: the warp gate.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   "stay" registered (StayCommand).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -209,12 +209,11 @@ namespace Server.Server
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-05 - lmp-cs14: no call to LMP's master servers or GitHub that the settings
 //              did not ask for.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs14-no-call-home.md
+//   Change set lmp-cs14
 //   Seen:    our test server on Linux, with RegisterWithMasterServer false, logged
 //            "Detected NAT addresses: <its public address>" at start: it had sent a
 //            binding request to every master server in the list from GitHub, which
@@ -233,10 +232,10 @@ namespace Server.Server
 //            (Server/Settings/Definition/MasterServerSettingsDefinition.cs), read by
 //            Server/Utilities/VersionChecker.cs, and shown on the web page
 //            (Server/Web/Structures/Settings/ServerMasterServerSettings.cs).
-//   Tested:  see the write-up, sec. 4.
+//   Tested:  as recorded for change set lmp-cs14.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   Change set lmp-cs18
 //   (2) The registration gives AdvertisedAddress, when set, as the server's IPv4
 //   address.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
