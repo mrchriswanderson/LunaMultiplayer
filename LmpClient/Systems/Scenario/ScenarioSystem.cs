@@ -329,6 +329,19 @@ namespace LmpClient.Systems.Scenario
                     }
                 }
 
+                // FORK: R4-50 (r4) -- KSP's R&D OnLoad stops at the first ExpParts entry whose part is not loaded
+                // (ArgumentNullException: key), and every entry after it is lost
+                if (scenarioEntry.ScenarioModule == "ResearchAndDevelopment")
+                {
+                    try
+                    {
+                        StripUnknownExperimentalParts(scenarioEntry.ScenarioNode);
+                    }
+                    catch (Exception e)
+                    {
+                        LunaLog.LogError($"[ShareExperimentalParts]: Error while checking the ExpParts list: {e.Message}. The scenario will be loaded as-is.");
+                    }
+                }
 
                 ProtoScenarioModule psm;
                 try
@@ -574,6 +587,35 @@ namespace LmpClient.Systems.Scenario
 
                 sectionNode.AddNode(contractNode);
             }
+        }
+
+        /// <summary>
+        /// FORK: R4-50 (r4) -- removes ExpParts entries that KSP's ResearchAndDevelopment.OnLoad cannot read: a part
+        /// this game has not loaded (the old server placeholder "dummyPart", a part from a mod or expansion this game
+        /// lacks) or a count that is not a whole number. OnLoad throws at the first such entry and drops the rest.
+        /// </summary>
+        private static void StripUnknownExperimentalParts(ConfigNode scenarioNode)
+        {
+            var expParts = scenarioNode.GetNode("ExpParts");
+            if (expParts == null || expParts.values.Count == 0) return;
+
+            var kept = new List<ConfigNode.Value>();
+            var dropped = new List<string>();
+            foreach (ConfigNode.Value v in expParts.values)
+            {
+                if (PartLoader.getPartInfoByName(v.name) != null && int.TryParse(v.value, out _))
+                    kept.Add(v);
+                else
+                    dropped.Add($"{v.name} = {v.value}");
+            }
+
+            if (dropped.Count == 0) return;
+
+            expParts.ClearValues();
+            foreach (var v in kept)
+                expParts.AddValue(v.name, v.value);
+
+            LunaLog.LogWarning($"[ShareExperimentalParts]: Left out {dropped.Count} ExpParts entr{(dropped.Count == 1 ? "y" : "ies")} this game can't load: {string.Join(", ", dropped.ToArray())}");
         }
 
         /// <summary>

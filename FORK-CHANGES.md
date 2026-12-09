@@ -33,6 +33,10 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
 - The version where people look for it: LMP's main window shows the fork's version (`0.30.0r4-pre`) in its title and
   this game's build under the status; servers send their fork version when they register, and the server lists (in
   the game, after each name, and the master server's web page) show it.
+- Experimental parts (a part lent for a part-test contract): the server no longer writes a `dummyPart` placeholder
+  when the list empties (every joining career game failed to load its R&D data and lost the parts lent after it), a
+  joining game leaves out entries it cannot load (a part it lacks), and a part message that fails in a game is logged
+  instead of disconnecting that game.
 
 ## r3 (pre-release, 2026-12-08)
 
