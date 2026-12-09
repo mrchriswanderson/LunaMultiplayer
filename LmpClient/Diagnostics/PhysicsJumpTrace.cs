@@ -74,9 +74,9 @@ namespace LmpClient.Diagnostics
             Last.Clear();
             _followLeft = 0;
             TimingManager.FixedUpdateAdd(TimingManager.TimingStage.Earlyish, Sample_FixedUpdate);
-            GameEvents.onCrewOnEva.Add(OnCrewOnEva);
-            GameEvents.onCrewBoardVessel.Add(OnCrewBoard);
-            GameEvents.onVesselSwitching.Add(OnVesselSwitching);
+            GameEvents.onCrewOnEva.Add(Hook.Eva);
+            GameEvents.onCrewBoardVessel.Add(Hook.Board);
+            GameEvents.onVesselSwitching.Add(Hook.Switching);
         }
 
         public static void Stop()
@@ -84,9 +84,9 @@ namespace LmpClient.Diagnostics
             if (!_started) return;
             _started = false;
             TimingManager.FixedUpdateRemove(TimingManager.TimingStage.Earlyish, Sample_FixedUpdate);
-            GameEvents.onCrewOnEva.Remove(OnCrewOnEva);
-            GameEvents.onCrewBoardVessel.Remove(OnCrewBoard);
-            GameEvents.onVesselSwitching.Remove(OnVesselSwitching);
+            GameEvents.onCrewOnEva.Remove(Hook.Eva);
+            GameEvents.onCrewBoardVessel.Remove(Hook.Board);
+            GameEvents.onVesselSwitching.Remove(Hook.Switching);
             Buffers.Clear();
             Last.Clear();
         }
@@ -104,6 +104,17 @@ namespace LmpClient.Diagnostics
             }
             catch (Exception e) { Break(e); }
         }
+
+        // FORK: R4-41 (r4) -- KSP's EventData.Add reads the handler's Target, which a static method lacks (a
+        //   NullReferenceException at Start): the game-event handlers are instance methods of one Hooks object
+        private sealed class Hooks
+        {
+            public void Eva(GameEvents.FromToAction<Part, Part> data) => OnCrewOnEva(data);
+            public void Board(GameEvents.FromToAction<Part, Part> data) => OnCrewBoard(data);
+            public void Switching(Vessel from, Vessel to) => OnVesselSwitching(from, to);
+        }
+
+        private static readonly Hooks Hook = new Hooks();
 
         private static void OnCrewOnEva(GameEvents.FromToAction<Part, Part> data) =>
             Mark($"EVA: {Name(data.to?.vessel)} out of {Name(data.from?.vessel)}");

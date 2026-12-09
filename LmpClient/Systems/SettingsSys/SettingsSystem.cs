@@ -49,9 +49,11 @@ namespace LmpClient.Systems.SettingsSys
             return true;
         }
 
-        private static void OnLevelLoaded(GameScenes scene) => ReapplyCrewRespawn($"the {scene} scene");
+        // FORK: R4-43 (r4) -- instance methods: KSP's EventData.Add reads the handler's Target, which a static method lacks
+        //   (a NullReferenceException at every join, in SettingsSystem.OnEnabled)
+        private void OnLevelLoaded(GameScenes scene) => ReapplyCrewRespawn($"the {scene} scene");
 
-        private static void OnGameStateLoaded(ConfigNode node) => ReapplyCrewRespawn("a game load");
+        private void OnGameStateLoaded(ConfigNode node) => ReapplyCrewRespawn("a game load");
 
         private static void ReapplyCrewRespawn(string after)
         {
