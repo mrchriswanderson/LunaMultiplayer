@@ -49,11 +49,10 @@ namespace LmpCommon.Message.Data.ShareProgress
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs15 (4): Change, appended to the funds message (P3).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   The change a game made (its new value less the last it knew); the server adds it to
 //   the shared total. Written at the end and read only when present, so older games and
 //   servers still mix (an older game's message is a total, as before).

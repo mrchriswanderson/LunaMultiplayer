@@ -8,7 +8,7 @@ namespace LmpCommon.Message.Data.Warp
     //   (see the Fork Change Notes at the end of this file)
     /// <summary>
     /// Sent to every game at its join and whenever any part changes. While the hold is on or any window is open, no game
-    /// warps (Chris: "Nobody warps"); while a player warps, no other player starts a warp (one warp at a time).
+    /// warps; while a player warps, no other player starts a warp (one warp at a time).
     /// </summary>
     public class WarpGateMsgData : WarpBaseMsgData
     {
@@ -80,11 +80,10 @@ namespace LmpCommon.Message.Data.Warp
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs27: the warp gate (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs27-warp-gate.md
+//   Change set lmp-cs27
 //   The hold, the player warping and the no-warp windows, so each game refuses a warp
 //   itself (its keys, its buttons, the AI Bridge's warps), with the reason. A window's end
 //   travels as seconds left, not a clock time, so the games' clocks need not agree.

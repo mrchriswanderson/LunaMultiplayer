@@ -15,7 +15,7 @@ namespace LmpCommon
     /// <summary>
     /// A player's role, sent by the game at the end of its handshake request (HandshakeRequestMsgData.Role) and kept
     /// by the server (ClientStructure.Role). Empty (an older game) or "full": today's player. "spectator": watches,
-    /// never changes the universe (CustomCodeDoc/change-sets/lmp-cs20-spectator.md).
+    /// never changes the universe (change set lmp-cs20).
     /// </summary>
     public static class PlayerRoles
     {
@@ -78,11 +78,10 @@ namespace LmpCommon
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-07 - lmp-cs20 (1): the spectator role (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   The roles (full, spectator), the spectator's status mark for the status window,
 //   and RefusedForSpectator: the one list of message families a spectator may not
 //   send, used by the game's NetworkSender and the server's MessageReceiver alike.

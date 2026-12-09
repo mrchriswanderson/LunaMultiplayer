@@ -12,11 +12,11 @@ namespace LmpCommon
     /// </summary>
     public static class ForkInfo
     {
-        /// <summary>The fork change sets that set this build apart (CustomCodeDoc/change-sets/lmp-csNN-*.md): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
+        /// <summary>The fork change sets that set this build apart (lmp-csNN): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
         public const string ChangeSet = "lmp-cs26+lmp-cs27+lmp-cs15+lmp-cs20"; // FORK: lmp-cs20 (3)
 
         // FORK: lmp-cs19 (1) -- the fork's release, "r1", "r2" ...: shown as "0.30.0r1" (upstream's number stays the protocol version)
-        /// <summary>The fork's release (CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md). Bump it with each release, tag the commit with it.</summary>
+        /// <summary>The fork's release (change set lmp-cs19). Bump it with each release, tag the commit with it.</summary>
         public const string Release = "r4-pre"; // FORK: lmp-cs15 (9), R4-27 (r4): r4 in work
 
         /// <summary>Upstream's version with the fork's release: "0.30.0r1". For people and logs only; games and servers still compare LmpVersioning.</summary>
@@ -100,34 +100,32 @@ namespace LmpCommon
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs17: which server, which build (a new file).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   Change set lmp-cs17
 //   The fork build's change set, commit and build time, for the status window, the
-//   server's log and the handshake reply (Chris: "I'm unable to know what version and
-//   what's running in the LMP right now").
+//   server's log and the handshake reply (to see which build runs).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   Change set lmp-cs19
 //   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
 //   the status window, the start lines, the console titles, the master server's page
-//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   (so that each release of this fork is seen clearly).
 //   Upstream's 0.30.0 stays the version games and servers compare.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs24: the server's universe as a query point.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs25-incident-hold.md
+//   Change set lmp-cs25
 //   (1) ChangeSet lmp-cs25.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs15: co-op career (r3).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   ChangeSet lmp-cs26+lmp-cs27+lmp-cs15.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs20 (3): ChangeSet lmp-cs26+lmp-cs27+lmp-cs15+lmp-cs20 (the spectator role, merged into r3).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs20-spectator.md
+//   Change set lmp-cs20
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs15 (9): Release "r3-pre" (r3's builds said "r2-pre": finding N16 at the r3 install).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs15-coop-career-contracts-science.md
+//   Change set lmp-cs15
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
