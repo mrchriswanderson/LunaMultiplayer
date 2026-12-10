@@ -88,31 +88,31 @@ namespace LmpClient.Systems.ShareContracts
         /// <summary>
         /// Sets on this game's copy of an active contract the final goals another game sent: only goals still open here,
         /// matched in order (the two copies come from one contract; a different shape is left alone). No reward, no event.
-        /// Returns how many goals were set.
+        /// FORK: R4-112 (r4) -- the two goal lists may differ in length: a survey point that "bounces" is met (paid) and
+        /// stock adds a new goal for the contract's next point, so the game that met it has one goal more. A received list
+        /// that extends this one (the same goals in order, more at the end) is taken whole (<see cref="AdoptLongerGoalList"/>);
+        /// a received list shorter than this one sets only the goals both have, and this game keeps its extra ones.
+        /// Returns how many goals were set (or added).
         /// </summary>
         public static int MergeFinalGoals(Contract local, Contract incoming)
         {
             if (ParameterStateField == null || local == null || incoming == null) return 0;
             try
             {
-                var mine = local.AllParameters.ToList();
-                var theirs = incoming.AllParameters.ToList();
-                if (mine.Count != theirs.Count)
+                var common = CommonTopGoals(local, incoming);
+                if (common < 0)
                 {
-                    LunaLog.Log($"[ShareContracts]: Contract {incoming.ContractGuid}: {mine.Count} goals here, {theirs.Count} received; no goal set");
+                    LunaLog.Log($"[ShareContracts]: Contract {incoming.ContractGuid}: its goals here differ from the ones received ({local.ParameterCount} here, {incoming.ParameterCount} received); no goal set");
                     return 0;
                 }
+                if (incoming.ParameterCount > local.ParameterCount)
+                    return AdoptLongerGoalList(local, incoming, common);
+                if (local.ParameterCount > incoming.ParameterCount)
+                    LunaLog.Log($"[ShareContracts]: Contract {incoming.ContractGuid}: {local.ParameterCount} goals here, {incoming.ParameterCount} received: this game's longer list kept, the {common} goals both have merged");
 
+                var mine = Flatten(local, common);
+                var theirs = Flatten(incoming, common);
                 var changed = new List<ContractParameter>();
-                for (var i = 0; i < mine.Count; i++)
-                {
-                    if (mine[i] == null || theirs[i] == null || mine[i].GetType() != theirs[i].GetType())
-                    {
-                        LunaLog.Log($"[ShareContracts]: Contract {incoming.ContractGuid}: goal {i} differs from the one received; no goal set");
-                        return 0;
-                    }
-                }
-
                 for (var i = 0; i < mine.Count; i++)
                 {
                     if (!IsFinal(theirs[i])) continue;
@@ -137,6 +137,99 @@ namespace LmpClient.Systems.ShareContracts
                 LunaLog.LogError($"[ShareContracts]: Contract {incoming.ContractGuid}: setting received goals failed: {e.Message}");
                 return 0;
             }
+        }
+
+        /// <summary>
+        /// FORK: R4-112 (r4) -- how many top-level goals the two copies have in common: the first min(count) top-level goals
+        /// must have the same tree (goal types, in order, all levels). -1 when they differ.
+        /// </summary>
+        private static int CommonTopGoals(Contract local, Contract incoming)
+        {
+            var n = Math.Min(local.ParameterCount, incoming.ParameterCount);
+            for (var k = 0; k < n; k++)
+            {
+                var a = new List<ContractParameter>();
+                var b = new List<ContractParameter>();
+                FlattenInto(local.GetParameter(k), a);
+                FlattenInto(incoming.GetParameter(k), b);
+                if (a.Count != b.Count) return -1;
+                for (var i = 0; i < a.Count; i++)
+                    if (a[i] == null || b[i] == null || a[i].GetType() != b[i].GetType()) return -1;
+            }
+            return n;
+        }
+
+        /// <summary>FORK: R4-112 (r4) -- the first <paramref name="topGoals"/> top-level goals and all goals below them, in order.</summary>
+        private static List<ContractParameter> Flatten(Contract contract, int topGoals)
+        {
+            var list = new List<ContractParameter>();
+            for (var k = 0; k < topGoals && k < contract.ParameterCount; k++)
+                FlattenInto(contract.GetParameter(k), list);
+            return list;
+        }
+
+        private static void FlattenInto(ContractParameter goal, List<ContractParameter> list)
+        {
+            list.Add(goal);
+            if (goal == null) return;
+            for (var i = 0; i < goal.ParameterCount; i++)
+                FlattenInto(goal.GetParameter(i), list);
+        }
+
+        /// <summary>
+        /// FORK: R4-112 (r4) -- another game's copy has more goals than this one and the goals both have are the same: a
+        /// survey point bounced there (stock met it, paid, and added a goal for the next point). Stock adds that goal only
+        /// in the game that met the point, so this game cannot add it itself: the received contract replaces this game's
+        /// copy, as upstream replaced contracts, with this game's own states on the goals both have where they count
+        /// (a goal final here stays final, a goal stock checks again and again keeps this game's state); a goal final there
+        /// and open here stays as received. The new copy is registered, its final goals disabled as stock does, and in a
+        /// flight its open survey points set up (R4-88). No reward, no event. Returns how many goals were set or added.
+        /// </summary>
+        private static int AdoptLongerGoalList(Contract local, Contract incoming, int common)
+        {
+            var index = ContractSystem.Instance != null ? ContractSystem.Instance.Contracts.IndexOf(local) : -1;
+            if (index < 0)
+            {
+                LunaLog.Log($"[ShareContracts]: Contract {incoming.ContractGuid}: {incoming.ParameterCount} goals received, {local.ParameterCount} here, but this game's copy is not in its list; nothing taken");
+                return 0;
+            }
+
+            var mine = Flatten(local, common);
+            var theirs = Flatten(incoming, common);
+            var metThere = 0;
+            var keptHere = 0;
+            for (var i = 0; i < mine.Count; i++)
+            {
+                if (IsFinal(theirs[i]) && mine[i].State == ParameterState.Incomplete && FinalKind(mine[i]))
+                {
+                    metThere++;
+                    continue;
+                }
+                if (mine[i].State == theirs[i].State) continue;
+                ParameterStateField.SetValue(theirs[i], mine[i].State);
+                keptHere++;
+            }
+            var added = incoming.ParameterCount - local.ParameterCount;
+
+            try { local.Unregister(); }
+            catch (Exception e) { LunaLog.Log($"[ShareContracts]: Contract {local.ContractGuid}: unregister before taking the longer goal list: {e.Message}"); }
+            ContractSystem.Instance.Contracts[index] = incoming;
+            incoming.Register();
+            foreach (var goal in Flatten(incoming, incoming.ParameterCount))
+            {
+                if (goal != null && goal.Enabled && IsFinal(goal)) goal.Disable(false);   // as stock does after a final change
+            }
+            ShareContractsMessageHandler.SetUpSurveyPointsInFlight(incoming);
+
+            LunaLog.Log($"[ShareContracts]: Contract {incoming.ContractGuid} ({incoming.Title}): {incoming.ParameterCount} goals received, {local.ParameterCount} here: " +
+                        $"the received goal list taken ({added} new goal(s), e.g. a survey's next point; {metThere} goal(s) met there; {keptHere} kept as they are here)");
+
+            if (metThere > 0 && LockSystem.LockQuery.ContractLockBelongsToPlayer(SettingsSystem.CurrentSettings.PlayerName))
+            {
+                PendingChecks.Add(incoming.ContractGuid);
+                ScheduleFlush();
+            }
+            return metThere + added;
         }
 
         private static void ScheduleFlush()
@@ -195,4 +288,9 @@ namespace LmpClient.Systems.ShareContracts
 // 2026-12-09 - R4-89 (r4): new file. A final goal (Complete or Failed on a goal stock disables after the change) of an
 //   active contract is sent with its contract; a receiving game sets only such goals that are still open there, and
 //   the contract-lock holder completes a contract whose goals were all met through received goals.
+// 2026-12-10 - R4-112 (r4): goal lists of different length. A survey point that bounces is met and stock adds a goal for
+//   the next point in the game that met it; the other games refused the longer list ("1 goals here, 2 received") and
+//   kept the point open, so meeting it again paid again. A received list that extends this game's is taken whole
+//   (AdoptLongerGoalList, with this game's final and re-checked goal states kept); a shorter one merges the goals both
+//   have. Goals are compared per top-level goal tree (ParameterCount/GetParameter), not as one flat list.
 //-------------------------------------------------------------------------------------/

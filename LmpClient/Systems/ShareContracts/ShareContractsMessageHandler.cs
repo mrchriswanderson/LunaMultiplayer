@@ -360,6 +360,25 @@ namespace LmpClient.Systems.ShareContracts
             }
         }
 
+        /// <summary>
+        /// FORK: R4-112 (r4) -- a contract copy taken from another game (ContractGoalShare.AdoptLongerGoalList) and just
+        /// registered: in a flight its open survey points get their waypoint as a flight's start gives them (R4-88: a
+        /// register alone left submittedWaypoint False and a reading at the point brought nothing). Logs the flags.
+        /// </summary>
+        internal static void SetUpSurveyPointsInFlight(Contract contract)
+        {
+            if (contract == null || contract.ContractState != Contract.State.Active || !HighLogic.LoadedSceneIsFlight) return;
+            foreach (var goal in contract.AllParameters)
+            {
+                if (!(goal is FinePrint.Contracts.Parameters.SurveyWaypointParameter survey) || SurveySubmitted == null) continue;
+                if (survey.State != ParameterState.Incomplete || !survey.Enabled) continue;
+                if (SurveySubmitted.GetValue(survey) is bool submitted && submitted) continue;
+                try { survey.ProcessWaypoint(); }
+                catch (Exception e) { LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: setting up a survey point for this flight failed: {e.Message}"); }
+            }
+            LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: survey points for this flight: {SurveyGoalFlags(contract)}");
+        }
+
         // FORK: R4-88 (r4) -- stock survey point flags, read for the log and to clear eventsAdded before registering again
         private static readonly FieldInfo SurveyEventsAdded = typeof(FinePrint.Contracts.Parameters.SurveyWaypointParameter).GetField("eventsAdded", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
         private static readonly FieldInfo SurveySubmitted = typeof(FinePrint.Contracts.Parameters.SurveyWaypointParameter).GetField("submittedWaypoint", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
@@ -531,5 +550,8 @@ namespace LmpClient.Systems.ShareContracts
 // 2026-12-09 - R4-88 (r4): a contract another game accepted while this game is in flight is registered again after
 //   Accept() (RegisterAgainInFlight), so its goals watch the running flight (a survey reading at its point counted
 //   only after the next scene change).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-10 - R4-112 (r4): SetUpSurveyPointsInFlight, for a contract copy taken whole from another game because its
+//   goal list is longer (a survey point bounced there): its open survey points get their waypoint in a flight.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -82,7 +82,7 @@ namespace Server.System.Scenario
                             if (stateValue == "Active" && byGuid.TryGetValue(guid, out var storedNode) &&
                                 storedNode.Name == ActiveContractNodeName && storedNode.GetValue("state")?.Value == "Active")
                             {
-                                TakeFinalGoals(storedNode, incomingNode, guid);
+                                byGuid[guid] = TakeFinalGoals(storedNode, incomingNode, guid);   // FORK: R4-112 (r4) -- or the longer list
                                 continue;
                             }
 
