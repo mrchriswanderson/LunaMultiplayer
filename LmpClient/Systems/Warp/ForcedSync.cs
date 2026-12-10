@@ -90,6 +90,14 @@ namespace LmpClient.Systems.Warp
             if (VesselCommon.IsSpectating) return "watching another player's craft";
             if (v.isEVA && !v.LandedOrSplashed) return "a kerbal on EVA off the ground";
 
+            // FORK: R4-120 (r4) -- never across a change of sphere of influence. The game takes a craft over at most one
+            //   patch change per frame, and a jump far past one put a craft on a Mun transfer into a bound, retrograde
+            //   Mun orbit it never flew (no capture burn); a jump also moves craft along their current orbit only. So:
+            //   not when the craft's orbit leaves its sphere (an encounter, an escape) before the jump ends, not on any
+            //   open orbit (the situation can still read the old one), and not in the first seconds after a change.
+            var soiWhy = SoiReason(v, jumpSeconds);
+            if (soiWhy != null) return soiWhy;
+
             switch (v.situation)
             {
                 case Vessel.Situations.PRELAUNCH:
@@ -132,6 +140,40 @@ namespace LmpClient.Systems.Warp
 
             return null;
         }
+
+        // FORK: R4-120 (r4) -- the body the active craft was last seen around, and when (real time) that changed
+        private static CelestialBody _lastBody;
+        private static float _bodyChangedAt = -1000f;
+        private const float SoiSettleSeconds = 15f;
+
+        /// <summary>
+        /// FORK: R4-120 (r4) -- why a jump of <paramref name="jumpSeconds"/> would cross a change of sphere of influence
+        /// of the active craft, or null. Margin: a minute past the jump's end.
+        /// </summary>
+        private static string SoiReason(Vessel v, double jumpSeconds)
+        {
+            if (_lastBody != v.mainBody)
+            {
+                if (_lastBody != null) _bodyChangedAt = UnityEngine.Time.realtimeSinceStartup;
+                _lastBody = v.mainBody;
+            }
+            if (UnityEngine.Time.realtimeSinceStartup - _bodyChangedAt < SoiSettleSeconds)
+                return $"the craft just entered the sphere of {v.mainBody.bodyName}";
+
+            if (v.LandedOrSplashed) return null;
+            var o = v.orbit;
+            if (o == null) return null;
+            if (o.eccentricity >= 1.0) return "on an escape path";
+
+            var t = o.patchEndTransition;
+            if (t != Orbit.PatchTransitionType.ENCOUNTER && t != Orbit.PatchTransitionType.ESCAPE) return null;
+            var inSeconds = o.EndUT - Planetarium.GetUniversalTime();
+            if (inSeconds > jumpSeconds + 60) return null;
+            var where = t == Orbit.PatchTransitionType.ENCOUNTER
+                ? "into the sphere of " + (o.nextPatch?.referenceBody != null ? o.nextPatch.referenceBody.bodyName : "another body")
+                : "out of the sphere of " + o.referenceBody.bodyName;
+            return $"the orbit goes {where} in {inSeconds:F0} s, inside the jump";
+        }
     }
 }
 //=====================================================================================\
@@ -157,5 +199,11 @@ namespace LmpClient.Systems.Warp
 //   Change set lmp-cs20
 //   UnsafeReason returns null for a spectator once the flight is loaded (other mods'
 //   vetoes and a scene change still wait it): it flies nothing and sends nothing.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-10 - R4-120 (r4): never across a change of sphere of influence. A move of +25,133 s applied as a craft on a
+//   Mun transfer entered the Mun's sphere (the warp to it had just ended, its situation still read a Kerbin orbit)
+//   and left it in a bound retrograde Mun orbit with no capture burn. SoiReason: unsafe when the orbit's patch ends
+//   (an encounter or an escape) before the jump ends plus a minute, on any open orbit (eccentricity 1 or more), and
+//   for 15 s after the craft's main body changed.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
