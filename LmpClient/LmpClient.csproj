@@ -304,6 +304,7 @@
     <Compile Include="Systems\ShareCareer\ShareCareerSystem.cs" />
     <Compile Include="Systems\ShareContracts\ContractGoalShare.cs" />
     <Compile Include="Systems\ShareContracts\ContractJoinHold.cs" />
+    <Compile Include="Systems\ShareContracts\LaunchIdKeeper.cs" />
     <Compile Include="Systems\ShareContracts\ContractPartReferenceChecker.cs" />
     <Compile Include="Systems\ShareContracts\ContractsScenarioSanitizer.cs" />
     <Compile Include="Systems\ShareContracts\LmpUnavailableContract.cs" />

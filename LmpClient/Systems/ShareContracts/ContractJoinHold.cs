@@ -117,6 +117,7 @@ namespace LmpClient.Systems.ShareContracts
         {
             _armed = false;
             var relinked = RelinkVesselGoals();
+            LaunchIdKeeper.Raise("join");   // FORK: R4-128 (r4)
             LunaLog.Log($"[ShareContracts]: Contract checks resumed {why}" +
                         (relinked > 0 ? $"; {relinked} vessel goal(s) pointed at their vessel again." : "."));
         }

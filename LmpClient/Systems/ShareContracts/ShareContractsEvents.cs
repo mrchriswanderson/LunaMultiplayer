@@ -55,6 +55,7 @@ namespace LmpClient.Systems.ShareContracts
 
             System.MessageSender.SendContractMessage(contract);
             LunaLog.Log($"Contract accepted: {contract.ContractGuid}");
+            LaunchIdKeeper.Raise("contract accepted here");   // FORK: R4-128 (r4)
         }
 
         public void ContractCancelled(Contract contract)

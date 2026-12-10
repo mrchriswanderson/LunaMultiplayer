@@ -94,6 +94,7 @@ namespace LmpClient.Systems.ShareContracts
             {
                 ShareContractsSystem.ApplyingReceivedChange = false;   // FORK: R4-34, R4-35 (r4)
             }
+            LaunchIdKeeper.Raise("contract change received");   // FORK: R4-128 (r4)
 
             //Listen to the events again.
             //Restore funds, science and reputation in case the contract action changed some of that.

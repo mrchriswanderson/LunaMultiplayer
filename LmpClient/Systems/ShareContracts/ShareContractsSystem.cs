@@ -1,4 +1,5 @@
 ﻿using Contracts;
+using LmpClient.Base;
 using LmpClient.Events;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.Scenario;
@@ -188,6 +189,9 @@ namespace LmpClient.Systems.ShareContracts
 
             // FORK: R4-86 (r4) -- no contract is failed or completed here until every vessel the server sent has loaded
             ContractJoinHold.Start();
+
+            // FORK: R4-128 (r4) -- the launch counter kept above every launch number this game knows of (received crafts)
+            SetupRoutine(new RoutineDefinition(2000, RoutineExecution.Update, LaunchIdKeeper.Check));
 
             LockEvent.onLockAcquire.Add(ShareContractsEvents.LockAcquire);
             LockEvent.onLockRelease.Add(ShareContractsEvents.LockReleased);

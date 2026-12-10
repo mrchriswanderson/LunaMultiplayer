@@ -53,6 +53,11 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   reopens a shared goal, and the server never stores one as open again.
 - A contract another player accepts while you are flying now counts what you do in that flight: a survey reading
   taken at one of its points counted only after your next scene change.
+- A contract that wants a new craft (a satellite contract's "new vessel" goal) now counts a craft launched after a
+  rejoin or in another player's game: the game's launch counter started at 1 again at every join and each game
+  counted on its own, so a new craft could carry a lower launch number than the one the contract stored when it was
+  accepted, and its goal never completed. Each game now keeps its counter above every launch number it knows of (its
+  crafts' parts and its contracts), and its log says when it raises it.
 
 ## r3 (pre-release, 2026-12-08)
 
