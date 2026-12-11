@@ -2,6 +2,7 @@
 
 ### This fork
 * [About this fork](./About-this-fork)
+* [Installing this fork](./Installing-this-fork)
 
 ### Main
 * [Troubleshooting](./Troubleshooting)
