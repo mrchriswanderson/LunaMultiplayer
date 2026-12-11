@@ -11,12 +11,7 @@ This wiki belongs to a fork of [LunaMultiplayer](https://github.com/LunaMultipla
 
 ## Installing the fork's client
 
-1. Download the newest zip from the [Releases](https://github.com/mrchriswanderson/LunaMultiplayer/releases) page (test builds are marked pre-release).
-2. Quit KSP. Delete `GameData/LunaMultiplayer`, but keep `GameData/LunaMultiplayer/Data/settings.xml` if you want to keep your player name and saved servers (copy it aside, put it back after step 3).
-3. Unzip into `GameData/`, so that you get `GameData/LunaMultiplayer/Plugins/LmpClient.dll`.
-4. Start KSP: LMP's window title reads "Luna Multiplayer 0.30.0r4-pre" (or the release you installed).
-
-The fork's client joins any server that speaks LMP 0.30. A server of this fork checks the game's release when it joins (`MinimumGameRelease` below).
+One folder, `GameData/LunaMultiplayer`, the same on a Mac, on Windows and on Linux: [Installing this fork](./Installing-this-fork) walks through it step by step, and [Releases](./Releases) lists every download. A server of this fork checks the game's release when it joins (`MinimumGameRelease` below); the fork's client joins any server that speaks LMP 0.30.
 
 ## Running a server
 
