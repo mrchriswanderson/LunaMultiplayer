@@ -58,6 +58,11 @@ The fork's version is upstream's plus the release, for example `0.30.0r3-pre`; L
   counted on its own, so a new craft could carry a lower launch number than the one the contract stored when it was
   accepted, and its goal never completed. Each game now keeps its counter above every launch number it knows of (its
   crafts' parts and its contracts), and its log says when it raises it.
+- A forced catch-up of the clock (the master game's forced sync) no longer lands while your craft is changing sphere
+  of influence: the game moves a craft across at most one orbit patch per frame, so a jump past a sphere change (a
+  Mun encounter on a transfer, for example) could leave the craft in a Mun orbit it never flew. The catch-up now
+  waits while the craft's orbit leaves its sphere before the jump would end, on any open orbit, and for 15 s after
+  the craft has changed sphere.
 
 ## r3 (pre-release, 2026-12-08)
 
