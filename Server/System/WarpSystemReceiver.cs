@@ -31,6 +31,7 @@ namespace Server.System
                 var shut = WarpGateSystem.Active ? WarpGateSystem.WhyNoWarp(client.PlayerName) : null;
                 if (shut != null && WarpGateSystem.WarpBeganWhileShut(client.PlayerName) && message.ServerTimeDifference > previousLatestSubspaceTime) // FORK: lmp-cs27 (23)
                 {
+                    shut = ForLog(shut, client.PlayerName); // FORK: lmp-cs41 (21) -- the reason in the log's words (test-14 F2)
                     LunaLog.Warning($"Warp gate: {client.PlayerName} began a warp while {shut}: its new subspace is held to the newest time " +
                                     $"({(message.ServerTimeDifference - previousLatestSubspaceTime):F1} s refused)");
                     // FORK: lmp-cs41 (12) -- the warp log
@@ -103,6 +104,14 @@ namespace Server.System
                     ForcedSyncSystem.PushLagging($"{client.PlayerName} is in subspace {newSubspace}");
                 }
             }
+        }
+
+        // FORK: lmp-cs41 (21) -- the gate's reason is written to the player ("you are queued 1st"); the server log and the warp log
+        // name the player instead (a warp-turn test: the log read "<player> began a warp while ...: you are queued 1st")
+        private static string ForLog(string why, string player)
+        {
+            if (string.IsNullOrEmpty(why)) return why;
+            return why.Replace(": you are queued ", ": " + player + " is queued ").Replace(": /warp turn queues you", ": " + player + " was not queued");
         }
 
         public void HandleWarpingTime(ClientStructure client, WarpingTimeMsgData message)
