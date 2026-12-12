@@ -64,12 +64,20 @@ namespace LmpClient.Systems.VesselSwitcherSys
 
         private static string ReadLeaveRefusal()
         {
-            switch (FlightGlobals.ClearToSave())
+            var status = FlightGlobals.ClearToSave();
+            if (status == ClearToSaveStatus.CLEAR) return null;
+            // a watcher leaves nothing of its own behind: the save is its own local copy (a spectator could not leave a moving rover)
+            if (VesselCommon.IsSpectating) return null;
+            switch (status)
             {
-                case ClearToSaveStatus.NOT_WHILE_ABOUT_TO_CRASH: return "your craft is about to crash";
-                case ClearToSaveStatus.NOT_UNDER_ACCELERATION: return VesselCommon.IsSpectating ? null : "your craft is under thrust";
-                case ClearToSaveStatus.NOT_WHILE_THROTTLED_UP: return VesselCommon.IsSpectating ? null : "your throttle is up";
-                default: return null;
+                case ClearToSaveStatus.NOT_WHILE_ABOUT_TO_CRASH: return "your craft is about to hit the ground";
+                case ClearToSaveStatus.NOT_UNDER_ACCELERATION: return "your craft is under thrust";
+                case ClearToSaveStatus.NOT_WHILE_THROTTLED_UP: return "your throttle is up";
+                case ClearToSaveStatus.NOT_WHILE_MOVING_OVER_SURFACE: return "your craft is moving over the ground (stop it first)";
+                case ClearToSaveStatus.NOT_IN_ATMOSPHERE: return "your craft is in the air";
+                case ClearToSaveStatus.NOT_WHILE_ON_A_LADDER: return "a kerbal is on a ladder";
+                case ClearToSaveStatus.ORBIT_EVENT_IMMINENT: return "a sphere change is moments away";
+                default: return "the game will not leave your craft now (" + status + ")";
             }
         }
 
