@@ -6,6 +6,7 @@ using LmpClient.Systems.PlayerColorSys;
 using LmpClient.Systems.Screenshot;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.Systems.Status;
+using LmpClient.Systems.VesselSwitcherSys;
 using LmpClient.Systems.Warp;
 using LmpClient.Windows.Admin;
 using LmpClient.Windows.Chat;
@@ -31,6 +32,7 @@ namespace LmpClient.Windows.Status
 
             DrawTopButtons();
             DrawServerInfo(); // FORK: lmp-cs17 (4)
+            DrawBackButton(); // FORK: lmp-cs42 (2)
             DrawSubspaces();
 #if DEBUG
             DrawDebugSection();
@@ -195,7 +197,42 @@ namespace LmpClient.Windows.Status
             GUILayout.Label(playerStatus.PlayerName, _playerNameStyle[playerStatus.PlayerName]);
             GUILayout.FlexibleSpace();
             GUILayout.Label(playerStatus.DisplayText, _stateTextStyle);
+            DrawGoButton(playerStatus.PlayerName); // FORK: lmp-cs42 (2)
             GUILayout.EndHorizontal();
+        }
+
+        // FORK: lmp-cs42 (2) -- a Go button on each other player's row (to the craft they fly), and Back to this game's own craft.
+        // The same controls in the Layout and Repaint passes (lmp-cs27): the buttons are always drawn on others' rows and only
+        // greyed out, the reason as the tooltip; Back's row is decided in the Layout pass and kept for Repaint.
+        private static bool _showBack;
+        private static string _backText = string.Empty;
+
+        private static void DrawGoButton(string playerName)
+        {
+            if (playerName == SettingsSystem.CurrentSettings.PlayerName) return;
+            var why = PlayerCraft.WhyNot(playerName);
+            var wasEnabled = GUI.enabled;
+            GUI.enabled = wasEnabled && why == null;
+            var craft = why == null ? PlayerCraft.Of(playerName) : null;
+            if (GUILayout.Button(new GUIContent("Go", why ?? "Go to " + (craft != null ? craft.vesselName : "their craft")), GUILayout.ExpandWidth(false)) && why == null)
+                PlayerCraft.GoTo(playerName);
+            GUI.enabled = wasEnabled;
+        }
+
+        private static void DrawBackButton()
+        {
+            if (Event.current.type == EventType.Layout)
+            {
+                _showBack = PlayerCraft.MyCraft != System.Guid.Empty;
+                _backText = _showBack ? "Back to " + (PlayerCraft.MyCraftName() ?? "my craft") : string.Empty;
+            }
+            if (!_showBack) return;
+            var why = PlayerCraft.WhyNoBack();
+            var wasEnabled = GUI.enabled;
+            GUI.enabled = wasEnabled && why == null;
+            if (GUILayout.Button(new GUIContent(_backText, why ?? string.Empty)) && why == null)
+                PlayerCraft.Back();
+            GUI.enabled = wasEnabled;
         }
 
         #endregion
@@ -303,5 +340,14 @@ namespace LmpClient.Windows.Status
 //   Under the builds in the server lines: the server's crew respawn rule and one line per
 //   lost crew member, missing with its return time or dead (KerbalSystem.CrewRespawnText),
 //   made in the Layout pass at most once a second and kept for Repaint.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
+// 2026-12-12 - lmp-cs42 (2): Go to a player's craft, and Back.
+//   Change set lmp-cs42 (part A; the owner's request, design follow-a-player.md)
+//   A Go button on each other player's row: to the craft that player flies (their control
+//   lock), from a flight, the Space Center or the Tracking Station (PlayerCraft). Greyed
+//   out, with the reason as its tooltip, when they fly no craft or the game would not
+//   leave this craft now. A "Back to <craft>" button above the list once this game has
+//   gone to another player's craft.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
