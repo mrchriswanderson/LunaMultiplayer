@@ -108,6 +108,8 @@ namespace LmpClient.Systems.VesselPartSyncFieldSys
                     case PartSyncFieldType.Enum:
                         module.moduleValues.SetValue(FieldName, StrValue);
                         PartModuleEvent.onPartModuleEnumFieldProcessed.Fire(module, FieldName, IntValue, StrValue);
+                        // FORK: lmp-cs43 (1) -- and to the part on screen (a parachute opened by the owner opens here too)
+                        if (vessel.loaded) LivePartState.ApplyEnum(module, FieldName, StrValue);
                         break;
                     case PartSyncFieldType.Object:
                         module.moduleValues.SetValue(FieldName, StrValue);
@@ -121,3 +123,17 @@ namespace LmpClient.Systems.VesselPartSyncFieldSys
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-12 - lmp-cs43 (1): a received part state reaches the part on screen.
+//   A field change from the craft's owner was written only to the saved copy, so a
+//   parachute opened by staging, an action group or a program stayed packed in every
+//   other game. An enum field is now also applied to the live module where that is
+//   known to be safe (LivePartState: the parachute's deploymentState).
+//   Tested: (pending) a bot capsule under chutes watched by a spectator game.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
