@@ -144,6 +144,8 @@ namespace LmpClient.Systems.Warp
         // FORK: R4-120 (r4) -- the body the active craft was last seen around, and when (real time) that changed
         private static CelestialBody _lastBody;
         private static float _bodyChangedAt = -1000f;
+        // FORK: R4-207 (r4) -- the craft the body was noted for: a switch to a craft around another body is not an entry
+        private static Guid _lastVesselId = Guid.Empty;
         private const float SoiSettleSeconds = 15f;
 
         /// <summary>
@@ -152,7 +154,15 @@ namespace LmpClient.Systems.Warp
         /// </summary>
         private static string SoiReason(Vessel v, double jumpSeconds)
         {
-            if (_lastBody != v.mainBody)
+            if (_lastVesselId != v.id)
+            {
+                // FORK: R4-207 (r4) -- another craft became the active one (a switch, a launch, a scene load): note its
+                // body without calling it an entry; before, the body was noted only when this check ran, so going from
+                // a craft at Kerbin to one at the Mun read as "just entered the sphere of Mun"
+                _lastVesselId = v.id;
+                _lastBody = v.mainBody;
+            }
+            else if (_lastBody != v.mainBody)
             {
                 if (_lastBody != null) _bodyChangedAt = UnityEngine.Time.realtimeSinceStartup;
                 _lastBody = v.mainBody;
@@ -205,5 +215,11 @@ namespace LmpClient.Systems.Warp
 //   and left it in a bound retrograde Mun orbit with no capture burn. SoiReason: unsafe when the orbit's patch ends
 //   (an encounter or an escape) before the jump ends plus a minute, on any open orbit (eccentricity 1 or more), and
 //   for 15 s after the craft's main body changed.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - R4-207: a craft switch is not a sphere entry.
+//   SoiReason noted the active craft's body only when it ran, so switching from a craft
+//   at Kerbin to one at the Mun read as "the craft just entered the sphere of Mun" and held
+//   a forced sync 15 s for nothing. The body is now noted per craft: a new active craft only
+//   sets it; a change of body under the same craft still counts as an entry.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

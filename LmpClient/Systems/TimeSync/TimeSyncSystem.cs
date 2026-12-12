@@ -69,6 +69,10 @@ namespace LmpClient.Systems.TimeSync
         /// Limit at which we won't fix the time with the GAME timescale
         /// </summary>
         private const int MaxPhysicsClockMsError = 3500;
+        /// <summary>
+        /// FORK: R4-208 (r4) -- past this error the clock jumps even under power (a game too slow to catch up by speed)
+        /// </summary>
+        private const int MaxDeferredJumpMs = 120000;
 
         #endregion
 
@@ -164,8 +168,23 @@ namespace LmpClient.Systems.TimeSync
                 }
                 else if (Math.Abs(currentError) > MaxPhysicsClockMsError)
                 {
-                    LunaLog.LogWarning($"[LMP] Adjusted time from: {UniversalTime} to: {targetTime} due to error: {currentError}");
-                    SetGameTime(targetTime);
+                    // FORK: R4-208 (r4) -- no clock jump while the craft flies or is under power: the clock is run
+                    // faster or slower instead, and the jump waits for a safe moment (at most MaxDeferredJumpMs)
+                    var unsafeWhy = Math.Abs(currentError) < MaxDeferredJumpMs ? JumpUnsafeReason(Math.Abs(currentError) / 1000d) : null;
+                    if (unsafeWhy != null)
+                    {
+                        SkewClock();
+                        if ((DateTime.UtcNow - _lastDeferLog).TotalSeconds > 30)
+                        {
+                            _lastDeferLog = DateTime.UtcNow;
+                            LunaLog.Log($"[LMP]: R4-208 clock {currentError / 1000d:F1} s off its time group: no jump while {unsafeWhy}; running at {Time.timeScale:F2}x until it is safe");
+                        }
+                    }
+                    else
+                    {
+                        LunaLog.LogWarning($"[LMP] Adjusted time from: {UniversalTime} to: {targetTime} due to error: {currentError}");
+                        SetGameTime(targetTime);
+                    }
                 }
             }
 
@@ -233,6 +252,28 @@ namespace LmpClient.Systems.TimeSync
 
         #region Private methods
 
+        private static DateTime _lastDeferLog = DateTime.MinValue;
+
+        /// <summary>
+        /// FORK: R4-208 (r4) -- why a clock jump of this many seconds would upset the flown craft now, or null: the same
+        /// rules as the forced sync (flying, sub-orbital, moving on the ground, an engine or RCS firing, an autopilot
+        /// program running, a sphere change...). Outside a flight, or for a spectator, a jump is always safe.
+        /// </summary>
+        private static string JumpUnsafeReason(double jumpSeconds)
+        {
+            try
+            {
+                if (HighLogic.LoadedScene != GameScenes.FLIGHT) return null;
+                var v = FlightGlobals.ActiveVessel;
+                if (v == null || v.packed) return null;
+                return ForcedSync.UnsafeReason(jumpSeconds);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         /// <summary>
         /// Here we adjust the GAME timescale and make the game goes faster or slower
         /// </summary>
@@ -247,3 +288,19 @@ namespace LmpClient.Systems.TimeSync
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: R4-NNN (r4)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-12 - R4-208: no clock jump while the craft flies or is under power.
+//   A game more than 3.5 s off its time group had its clock set straight to the target
+//   (Planetarium.SetUniversalTime), whatever the flown craft was doing: a jump of several
+//   seconds in the middle of a powered landing. Now, while the forced sync's rules say a
+//   jump is unsafe (flying, sub-orbital, moving on the ground, an engine or RCS firing, an
+//   autopilot program running...), the clock is run faster or slower (0.85-1.2x, as for
+//   small errors) and the jump waits for a safe moment; past 120 s off it jumps anyway.
+//   Tested: (pending) a bot's powered hop while its game is behind its time group.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
