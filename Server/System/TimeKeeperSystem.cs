@@ -1,6 +1,7 @@
 ﻿using LmpCommon.Time;
 using Server.Context;
 using Server.Log;
+using Server.Settings.Structures;
 using System;
 using System.Globalization;
 using System.IO;
@@ -38,6 +39,9 @@ namespace Server.System
             {
                 if (_loaded) return;
                 _loaded = true;
+                // FORK: lmp-cs41 (15) -- the default keeper is the master (WarpSettings MasterPlayerName) when one is set
+                var master = WarpSettings.SettingsStore.MasterPlayerName;
+                if (!string.IsNullOrEmpty(master)) _keeper = master.Trim();
                 try
                 {
                     if (File.Exists(KeeperFile))
@@ -87,13 +91,16 @@ namespace Server.System
             }
             var said = "Warp request: " + _keeper + " to warp to UT " + Fmt(_toUt) + " (" + Fmt(_toUt - latest) + " s ahead of the latest)" + (_reason.Length > 0 ? ": " + _reason : "");
             LunaLog.Warning(said);
+            WarpTurnSystem.Log("keeper", _keeper, said); // FORK: lmp-cs41 (12) -- the warp log
             return null;
         }
 
         public static void Clear(bool byConsole = true)
         {
+            var had = false; // FORK: lmp-cs41 (12)
             lock (Gate)
             {
+                had = !double.IsNaN(_toUt);
                 _toUt = double.NaN;
                 _reason = null;
                 _since = null;
@@ -101,6 +108,7 @@ namespace Server.System
                 catch (Exception e) { LunaLog.Error("Could not delete the warp request: " + e.Message); }
             }
             if (byConsole) LunaLog.Warning("Warp request cancelled");
+            if (had) WarpTurnSystem.Log("keeper", _keeper, byConsole ? "warp request cancelled at the console" : "warp request done: the universe reached it"); // FORK: lmp-cs41 (12)
         }
 
         public static void SetKeeper(string name)
@@ -113,6 +121,7 @@ namespace Server.System
                 catch (Exception e) { LunaLog.Error("Could not write the time keeper: " + e.Message); }
             }
             LunaLog.Warning("Time keeper: " + _keeper);
+            WarpTurnSystem.Log("keeper", _keeper, "is the time keeper now"); // FORK: lmp-cs41 (12)
         }
 
         public static string Fmt(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
@@ -130,5 +139,12 @@ namespace Server.System
 //   scheduled tasks, such as launch windows). Set from the console; kept in
 //   Universe/WarpRequest.txt as a target UT; given in every universe query reply; the time
 //   keeper's AI Bridge (the master by default) warps to it; done once the universe reaches it.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (15) The default keeper is WarpSettings MasterPlayerName when it is set, else
+//   "Master" as before (a keeper set with /warp keeper, kept in TimeKeeper.txt, still
+//   wins).
+//   (12) Requests, their end (cancelled or done) and a new keeper go to the warp log.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

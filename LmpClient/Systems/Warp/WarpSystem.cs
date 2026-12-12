@@ -3,6 +3,7 @@ using LmpClient.Base;
 using LmpClient.Events;
 using LmpClient.Localization;
 using LmpClient.Network;
+using LmpClient.Systems.Chat;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.Systems.TimeSync;
@@ -94,6 +95,10 @@ namespace LmpClient.Systems.Warp
             SyncedToLastSubspace = false;
             ForcedSync.Clear(); // FORK: lmp-cs16 (13)
             WarpGate.Clear(); // FORK: lmp-cs27 (17)
+            // FORK: lmp-cs41 (19) -- a new connection reports busy afresh; a turn may be asked again at once
+            _busySent = string.Empty;
+            _busySentAt = DateTime.MinValue;
+            _turnAskedAt = DateTime.MinValue;
         }
 
         protected override void OnEnabled()
@@ -111,6 +116,8 @@ namespace LmpClient.Systems.Warp
                 SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, ApplyForcedSync));
                 // FORK: lmp-cs27 (17) -- a warp under way stops when the gate shuts (the hold, a window, another's warp first)
                 SetupRoutine(new RoutineDefinition(250, RoutineExecution.Update, EnforceWarpGate));
+                // FORK: lmp-cs41 (19) -- this game's busy state (WarpGate.WarpTurnBusy) told to the server's warp turns
+                SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, ReportWarpTurnBusy));
             }
         }
 
@@ -234,12 +241,22 @@ namespace LmpClient.Systems.Warp
             _gateWasShut = shutNow;
 
             if (TimeWarp.fetch == null || TimeWarp.CurrentRateIndex == 0) return;
-            var why = SpectatorRole.Active ? SpectatorNoWarp : WarpGate.Shut(); // FORK: lmp-cs20 (15) -- a warp under way stops
+            var me = SettingsSystem.CurrentSettings.PlayerName;
+            // FORK: lmp-cs41 (18) -- R4-126: this player's own window does not stop its warp (ShutFor, was Shut)
+            var why = SpectatorRole.Active ? SpectatorNoWarp : WarpGate.ShutFor(me); // FORK: lmp-cs20 (15) -- a warp under way stops
+            if (why == null)
+            {
+                // FORK: lmp-cs41 (18) -- another player holds the warp turn (it was given while this warp ran, or this
+                // warp began before this game heard of the turn)
+                var owner = WarpGate.TurnOwner;
+                if (!string.IsNullOrEmpty(owner) && owner != me)
+                    why = owner + " has the warp turn";
+            }
             if (why == null)
             {
                 var warping = WarpGate.WarpingPlayer;
                 // Two warps started at once: the server kept the first; the other stops.
-                if (!string.IsNullOrEmpty(warping) && warping != SettingsSystem.CurrentSettings.PlayerName)
+                if (!string.IsNullOrEmpty(warping) && warping != me)
                     why = warping + " started warping first: one warp at a time";
             }
             if (why == null) return;
@@ -254,8 +271,56 @@ namespace LmpClient.Systems.Warp
             // both ask here, before the game is marked as warping); it follows the newest time by the forced sync
             var why = SpectatorRole.Active ? SpectatorNoWarp : WarpGate.WhyNoWarp();
             if (why == null) return true;
+            if (!SpectatorRole.Active) AskWarpTurn(); // FORK: lmp-cs41 (18)
             TellGate("No warp: " + why);
             return false;
+        }
+
+        // FORK: lmp-cs41 (18) -- pressing warp during another player's turn asks the server for one ("/warp turn" in the chat,
+        // which the server answers with the place in the queue), at most every 30 s and only when not queued yet
+        private DateTime _turnAskedAt = DateTime.MinValue;
+
+        private void AskWarpTurn()
+        {
+            var me = SettingsSystem.CurrentSettings.PlayerName;
+            if (!WarpGate.ServerKeepsTurns || WarpGate.TurnRefusal(me) == null || WarpGate.QueuePlace > 0 || WarpGate.ShutFor(me) != null) return;
+            if ((LunaComputerTime.UtcNow - _turnAskedAt).TotalSeconds < 30) return;
+            _turnAskedAt = LunaComputerTime.UtcNow;
+            ChatSystem.Singleton.MessageSender.SendChatMsg("/warp turn", false);
+            LunaLog.Log("[LMP]: Warp turn asked (" + WarpGate.TurnOwner + " has it)");
+        }
+
+        // FORK: lmp-cs41 (19) -- this game's busy state for the server's warp turns: sent when it changes, and every 60 s while
+        // busy (the server drops a report not renewed); only to a server that keeps turns, never from a spectator
+        private string _busySent = string.Empty;
+        private DateTime _busySentAt = DateTime.MinValue;
+        private bool _busyFailed;
+
+        private void ReportWarpTurnBusy()
+        {
+            if (SpectatorRole.Active || !WarpGate.ServerKeepsTurns) return;
+            var busy = string.Empty;
+            var ask = WarpGate.WarpTurnBusy;
+            if (ask != null)
+            {
+                try
+                {
+                    busy = (ask() ?? string.Empty).Trim();
+                    _busyFailed = false;
+                }
+                catch (Exception e)
+                {
+                    if (!_busyFailed) LunaLog.LogWarning("[LMP]: WarpGate.WarpTurnBusy threw (counted as not busy): " + e.Message);
+                    _busyFailed = true;
+                    busy = string.Empty;
+                }
+            }
+            if (busy.Length > 200) busy = busy.Substring(0, 200);
+            if (busy == _busySent && (busy.Length == 0 || (LunaComputerTime.UtcNow - _busySentAt).TotalSeconds < 60)) return;
+            if (busy != _busySent) LunaLog.Log("[LMP]: Warp turn: " + (busy.Length == 0 ? "no longer busy" : "busy (" + busy + ")"));
+            _busySent = busy;
+            _busySentAt = LunaComputerTime.UtcNow;
+            MessageSender.SendWarpStateMsg(busy);
         }
 
         // FORK: lmp-cs20 (15)
@@ -528,5 +593,17 @@ namespace LmpClient.Systems.Warp
 //   GateAllowsWarp (the SetRate patch, the game's warp keys) refuses with "No warp: you
 //   joined as a spectator: you follow the newest time"; EnforceWarpGate stops a warp
 //   under way. The forced sync (lmp-cs16) moves it to the newest time.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (18) EnforceWarpGate stops a warp under way for the hold or another player's window
+//   (WarpGate.ShutFor: this player's own window no longer stops it, R4-126) and when
+//   another player holds the warp turn ("Warp stopped: <owner> has the warp turn").
+//   GateAllowsWarp: a warp refused for another's turn while this player is not queued
+//   sends "/warp turn" to the server (not relayed; at most every 30 s), which queues it
+//   and answers with its place.
+//   (19) ReportWarpTurnBusy, every second: WarpGate.WarpTurnBusy (set by another mod)
+//   asked safely; the State message sent when it changes and every 60 s while busy, only
+//   to a server that keeps turns and never from a spectator.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

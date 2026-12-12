@@ -21,6 +21,9 @@ namespace LmpCommon.Message.Data.Handshake
         public string ForkRelease = string.Empty;
         public string ForkCommit = string.Empty;
         public string ForkBuild = string.Empty;
+        // FORK: lmp-cs41 (3) -- the game's warp protocol (ForkInfo.WarpProtocol), after the build line: the server may refuse
+        // a game older than its MinimumWarpProtocol; from a game older than lmp-cs41 it comes back 0
+        public int WarpProtocol;
 
         public override string ClassName { get; } = nameof(HandshakeRequestMsgData);
 
@@ -37,6 +40,8 @@ namespace LmpCommon.Message.Data.Handshake
             lidgrenMsg.Write(ForkRelease ?? string.Empty);
             lidgrenMsg.Write(ForkCommit ?? string.Empty);
             lidgrenMsg.Write(ForkBuild ?? string.Empty);
+            // FORK: lmp-cs41 (3)
+            lidgrenMsg.Write(WarpProtocol);
         }
 
         internal override void InternalDeserialize(NetIncomingMessage lidgrenMsg)
@@ -55,13 +60,16 @@ namespace LmpCommon.Message.Data.Handshake
             ForkRelease = lidgrenMsg.Position < lidgrenMsg.LengthBits ? lidgrenMsg.ReadString() : string.Empty;
             ForkCommit = lidgrenMsg.Position < lidgrenMsg.LengthBits ? lidgrenMsg.ReadString() : string.Empty;
             ForkBuild = lidgrenMsg.Position < lidgrenMsg.LengthBits ? lidgrenMsg.ReadString() : string.Empty;
+            // FORK: lmp-cs41 (3) -- only when the game sent it (a request from a game older than lmp-cs41 ends here)
+            WarpProtocol = lidgrenMsg.Position < lidgrenMsg.LengthBits ? lidgrenMsg.ReadInt32() : 0;
         }
 
         internal override int InternalGetMessageSize()
         {
             return base.InternalGetMessageSize() + PlayerName.GetByteCount() + UniqueIdentifier.GetByteCount() + KspVersion.GetByteCount()
                 + (Role ?? string.Empty).GetByteCount() // FORK: lmp-cs20 (2)
-                + (ForkRelease ?? string.Empty).GetByteCount() + (ForkCommit ?? string.Empty).GetByteCount() + (ForkBuild ?? string.Empty).GetByteCount(); // FORK: R4-30 (r4)
+                + (ForkRelease ?? string.Empty).GetByteCount() + (ForkCommit ?? string.Empty).GetByteCount() + (ForkBuild ?? string.Empty).GetByteCount() // FORK: R4-30 (r4)
+                + sizeof(int); // FORK: lmp-cs41 (3)
         }
     }
 }
@@ -76,5 +84,11 @@ namespace LmpCommon.Message.Data.Handshake
 //   Role ("full" or "spectator") appended at the end of the request, read only when
 //   present (as lmp-cs17's fields in the reply), so old and new games and servers
 //   still talk to each other: an older game is a full player.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (3) WarpProtocol (ForkInfo.WarpProtocol, 41 from lmp-cs41) appended after the build
+//   line, read only when present (as R4-30's fields): from an older game it is 0. The
+//   server refuses a game below its MinimumWarpProtocol at the join.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

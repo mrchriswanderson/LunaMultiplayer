@@ -10,7 +10,10 @@
         // FORK: lmp-cs16 (1) -- the server moving a lagging client forward to the newest subspace
         ForceSync = 6,
         // FORK: lmp-cs27 (1) -- the server's warp gate: the incident hold, the no-warp windows, who is warping
-        Gate = 7
+        Gate = 7,
+        // FORK: lmp-cs41 (1) -- a game's own warp state for the server's warp turns: busy (a program or flight plan runs),
+        // and (a later phase) its flight hold; client to server only
+        State = 8
     }
 }
 //=====================================================================================\
@@ -28,5 +31,12 @@
 //   Change set lmp-cs27
 //   Gate = 7, server to client. Sent only while WarpSettings MasterPlayerName is set (as
 //   ForceSync), so every game on such a server must run an lmp-cs27 client.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (1) State = 8, client to server: a game says it is busy (an autopilot program or a
+//   flight plan runs), so the server does not end its warp turn for 3 minutes without a
+//   warp. Sent only to a server that has told the game its warp turns (an older server
+//   does not know the subtype).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

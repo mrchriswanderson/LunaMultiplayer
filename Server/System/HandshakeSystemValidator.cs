@@ -147,6 +147,18 @@ namespace Server.System
             return false;
         }
 
+        // FORK: lmp-cs41 (4) -- GeneralSettings MinimumWarpProtocol: a game whose LMP client is older is refused, with the reason
+        private bool CheckWarpProtocol(ClientStructure client, HandshakeRequestMsgData data, out string reason)
+        {
+            reason = string.Empty;
+            var minimum = GeneralSettings.SettingsStore.MinimumWarpProtocol;
+            if (minimum <= 0 || data.WarpProtocol >= minimum) return true;
+            reason = "This server shares warp turns (LMP fork lmp-cs41): update your LMP client";
+            // (ServerFull, as lmp-cs15's refusal: a code every client build knows; the client shows the reason)
+            HandshakeSystemSender.SendHandshakeReply(client, HandshakeReply.ServerFull, reason);
+            return false;
+        }
+
         // FORK: R4-30 (r4) -- the warning for a game on another release or build than the server's; empty when they match
         private static string GameVersionNote(HandshakeRequestMsgData data)
         {
@@ -221,5 +233,12 @@ namespace Server.System
 //   With GeneralSettings AllowSpectators false, a spectator's join is refused:
 //   "this server does not allow spectators ..." (reply ServerFull, as lmp-cs15's
 //   refusal: every client build shows the reason).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (4) CheckWarpProtocol: with GeneralSettings MinimumWarpProtocol above the game's warp
+//   protocol (0 from a game older than lmp-cs41), the join is refused: "This server
+//   shares warp turns (LMP fork lmp-cs41): update your LMP client" (reply ServerFull, as
+//   the other refusals: every client build shows the reason).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

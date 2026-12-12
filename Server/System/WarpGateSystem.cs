@@ -1,4 +1,5 @@
-﻿using LmpCommon.Message.Data.Chat;
+﻿using LmpCommon.Enums;
+using LmpCommon.Message.Data.Chat;
 using LmpCommon.Message.Data.Warp;
 using LmpCommon.Message.Server;
 using Server.Client;
@@ -45,8 +46,14 @@ namespace Server.System
         // FORK: lmp-cs27 (23) -- players whose warp began while the gate was shut (the hold or a window)
         private static readonly HashSet<string> BeganShut = new HashSet<string>();
 
-        /// <summary>The gate is told to the games only where forced sync is on: every game there runs this fork's client.</summary>
-        public static bool Active => ForcedSyncSystem.Active;
+        // FORK: lmp-cs41 (5) -- R5: also on a server without a master that refuses every game older than lmp-cs41 (the gate,
+        // its turns and its queue then work for every game, as with a master)
+        /// <summary>
+        /// The gate is told to the games only where every game runs this fork's client: forced sync on (a master), or WarpMode
+        /// Subspace with GeneralSettings MinimumWarpProtocol 41 or more (older games are refused at the join).
+        /// </summary>
+        public static bool Active => ForcedSyncSystem.Active ||
+                                     (WarpSettings.SettingsStore.WarpMode == WarpMode.Subspace && GeneralSettings.SettingsStore.MinimumWarpProtocol >= 41);
 
         public static string WarpingPlayer { get { lock (Gate) return _warping; } }
 
@@ -57,12 +64,38 @@ namespace Server.System
             lock (Gate) return Windows.ToArray();
         }
 
+        // FORK: lmp-cs41 (7) -- for everyone (the time keeper's skip, the announcements, the universe query): the hold, any
+        // window, or a warp turn or queue in progress (R9: the keeper's skip only with no turn and no queue)
         /// <summary>Why no warp may start now, or null.</summary>
         public static string WhyNoWarp()
         {
             if (HoldSystem.On) return "the incident hold is on (" + HoldSystem.Reason + ")";
             var w = Current();
             if (w.Length > 0) return Describe(w[0]) + (w.Length > 1 ? " (and " + (w.Length - 1) + " more)" : string.Empty);
+            return WarpTurnSystem.InProgress();
+        }
+
+        // FORK: lmp-cs41 (7) -- R4-126: a window's owner may warp inside its own window; everyone else stays shut out
+        /// <summary>Why the gate is shut for this player by the incident hold or another player's no-warp window, or null.</summary>
+        public static string ShutFor(string player)
+        {
+            if (HoldSystem.On) return "the incident hold is on (" + HoldSystem.Reason + ")";
+            var w = Current().Where(x => x.Owner != player).ToArray();
+            if (w.Length > 0) return Describe(w[0]) + (w.Length > 1 ? " (and " + (w.Length - 1) + " more)" : string.Empty);
+            return null;
+        }
+
+        // FORK: lmp-cs41 (7) -- per player (the server's guard and the warp turns): the hold, another's window, another's
+        // turn, another player warping ("one warp at a time" is now the server's rule too, not only the games')
+        /// <summary>Why this player may not start a warp now, or null.</summary>
+        public static string WhyNoWarp(string player)
+        {
+            var shut = ShutFor(player);
+            if (shut != null) return shut;
+            var turn = WarpTurnSystem.WhyNoWarpFor(player);
+            if (turn != null) return turn;
+            var warping = WarpingPlayer;
+            if (!string.IsNullOrEmpty(warping) && warping != player) return warping + " is warping: one warp at a time";
             return null;
         }
 
@@ -103,7 +136,10 @@ namespace Server.System
                 Windows.Add(w);
                 Save();
             }
-            Announce("No warps: " + Describe(w) + ". Nobody warps until it ends (/stay off).");
+            WarpTurnSystem.Log("window", w.Owner, "opened: " + Describe(w)); // FORK: lmp-cs41 (12) -- the warp log
+            // FORK: lmp-cs41 (7) -- R4-126: its owner may still warp (the console's own window shuts everyone out)
+            Announce("No warps: " + Describe(w) + ". " + (w.Owner == GeneralSettings.SettingsStore.ConsoleIdentifier ? "Nobody" : "Nobody but " + w.Owner) +
+                     " warps until it ends (/stay off).");
             Broadcast();
             return null;
         }
@@ -120,16 +156,22 @@ namespace Server.System
                 Windows.RemoveAll(gone.Contains);
                 Save();
             }
+            // FORK: lmp-cs41 (10) -- "open again" only when nothing else shuts the gate (the hold, another window, a turn or queue)
+            var open = WhyNoWarp() == null;
             foreach (var w in gone)
-                Announce("No-warp window by " + w.Owner + " ended by " + by + (Current().Length == 0 && !HoldSystem.On ? ". Warps are open again." : "."));
+            {
+                WarpTurnSystem.Log("window", w.Owner, "ended by " + by); // FORK: lmp-cs41 (12)
+                Announce("No-warp window by " + w.Owner + " ended by " + by + (open ? ". Warps are open again." : "."));
+            }
             Broadcast();
             return gone.Count;
         }
 
+        // FORK: lmp-cs41 (13) -- given the words after "/stay" (the chat's table of warp commands splits the line)
         /// <summary>A /stay typed in LMP's chat by a player (the chat line itself is not relayed).</summary>
-        public static void FromChat(ClientStructure client, string text)
+        public static void FromChat(ClientStructure client, string args)
         {
-            var args = text.Length > 5 ? text.Substring(5).Trim() : string.Empty;
+            args = (args ?? string.Empty).Trim();
             // FORK: lmp-cs20 (18) -- a spectator may list the no-warp windows but not open or end one (it would stop
             // the others' warps: a change to the shared universe)
             if (client.IsSpectator && args.Length > 0)
@@ -181,19 +223,35 @@ namespace Server.System
         public static void SubspaceChanged(ClientStructure client, int newSubspace)
         {
             var changed = false;
-            var shut = newSubspace < 0 ? WhyNoWarp() : null;
+            // FORK: lmp-cs41 (8) -- shut for this player (its own window does not count, another's turn does), and only where
+            // the games are told the gate (where they are not, a window held back warps that no game had refused)
+            var active = Active;
+            var shut = newSubspace < 0 && active ? WhyNoWarp(client.PlayerName) : null;
+            var shutByGate = newSubspace < 0 && active ? ShutFor(client.PlayerName) : null;
             lock (Gate)
             {
                 if (newSubspace < 0)
                 {
                     if (shut != null) BeganShut.Add(client.PlayerName); else BeganShut.Remove(client.PlayerName);
-                    if (string.IsNullOrEmpty(_warping)) { _warping = client.PlayerName; changed = true; }
+                    // FORK: lmp-cs41 (8) -- only a warp that may run holds "one warp at a time": one begun while shut gains no
+                    // time (the guard) and does not keep the turn's owner waiting
+                    if (string.IsNullOrEmpty(_warping) && shut == null) { _warping = client.PlayerName; changed = true; }
                 }
                 else if (_warping == client.PlayerName)
                 {
                     _warping = string.Empty;
                     changed = true;
                 }
+            }
+            // FORK: lmp-cs41 (8) -- a warp starting with the gate open for this player takes the turn, or queues it during
+            // another's turn; a warp's end is the turn owner's last warp (the idle clock)
+            if (active && !client.IsSpectator)
+            {
+                if (newSubspace < 0)
+                {
+                    if (shutByGate == null) WarpTurnSystem.WarpStarted(client);
+                }
+                else WarpTurnSystem.WarpEnded(client.PlayerName);
             }
             if (changed)
             {
@@ -211,6 +269,10 @@ namespace Server.System
                 BeganShut.Remove(playerName);
             }
             if (changed) Broadcast();
+            // FORK: lmp-cs41 (10) -- the forced sync forgets what it last told the player (it was never called), and the
+            // player leaves the queue or its turn passes on
+            ForcedSyncSystem.Forget(playerName);
+            WarpTurnSystem.Disconnected(playerName);
         }
 
         /// <summary>Every game is told the gate's state.</summary>
@@ -233,6 +295,21 @@ namespace Server.System
             msg.WindowOwners = w.Select(x => x.Owner).ToArray();
             msg.WindowReasons = w.Select(x => x.Reason).ToArray();
             msg.WindowSecondsLeft = w.Select(x => x.Open ? -1 : Math.Max(0, (x.Until - DateTime.UtcNow).TotalSeconds)).ToArray();
+            // FORK: lmp-cs41 (9) -- the warp turn and its queue; the flight holds and the shared alarms (later phases) empty
+            WarpTurnSystem.Snapshot(out var turnOwner, out var turnLeft, out var queue);
+            msg.TurnOwner = turnOwner;
+            msg.TurnSecondsLeft = turnLeft;
+            msg.TurnPaused = false;
+            msg.QueueCount = queue.Length;
+            msg.Queue = queue;
+            msg.HoldCount = 0;
+            msg.HoldOwners = new string[0];
+            msg.HoldReasons = new string[0];
+            msg.HoldSecondsLeft = new double[0];
+            msg.AlarmCount = 0;
+            msg.AlarmUts = new double[0];
+            msg.AlarmOwners = new string[0];
+            msg.AlarmNames = new string[0];
             MessageQueuer.SendToClient<WarpSrvMsg>(client, msg);
         }
 
@@ -258,8 +335,13 @@ namespace Server.System
                 Windows.RemoveAll(gone.Contains);
                 Save();
             }
+            // FORK: lmp-cs41 (10) -- Windows.Count was read here outside the lock; "open again" only when nothing else shuts the gate
+            var open = WhyNoWarp() == null;
             foreach (var w in gone)
-                Announce("No-warp window by " + w.Owner + " ended (its time is up)" + (Windows.Count == 0 && !HoldSystem.On ? ". Warps are open again." : "."));
+            {
+                WarpTurnSystem.Log("window", w.Owner, "ended (its time is up)"); // FORK: lmp-cs41 (12)
+                Announce("No-warp window by " + w.Owner + " ended (its time is up)" + (open ? ". Warps are open again." : "."));
+            }
             Broadcast();
         }
 
@@ -303,8 +385,9 @@ namespace Server.System
             catch (Exception e) { LunaLog.Error("Could not write " + WindowsFile + ": " + e.Message); }
         }
 
+        // FORK: lmp-cs41 (11) -- public: the warp turns and the incident hold are announced through it too
         /// <summary>To the server's log and every game's chat.</summary>
-        private static void Announce(string text)
+        public static void Announce(string text)
         {
             LunaLog.Warning("Warp gate: " + text);
             var msg = ServerContext.ServerMessageFactory.CreateNewMessageData<ChatMsgData>();
@@ -314,7 +397,9 @@ namespace Server.System
             MessageQueuer.SendToAllClients<ChatSrvMsg>(msg);
         }
 
-        private static void Tell(ClientStructure client, string text)
+        // FORK: lmp-cs41 (11) -- public: the warp turns' replies go through it too
+        /// <summary>To one game's chat (not relayed).</summary>
+        public static void Tell(ClientStructure client, string text)
         {
             var msg = ServerContext.ServerMessageFactory.CreateNewMessageData<ChatMsgData>();
             msg.From = GeneralSettings.SettingsStore.ConsoleIdentifier;
@@ -348,5 +433,28 @@ namespace Server.System
 //   Change set lmp-cs20
 //   A spectator's "/stay <minutes>", "/stay open" or "/stay off" in the chat is refused
 //   with a line to it: a no-warp window stops the others' warps.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (5) Active (R5): also with WarpMode Subspace and GeneralSettings MinimumWarpProtocol 41
+//   or more, without a master: every game there speaks the gate and its turns.
+//   (7) R4-126: a window's owner may warp inside its own window (ShutFor); everyone else
+//   stays shut out. WhyNoWarp(player), for the server's guard and the turns: the hold,
+//   another's window, another's turn (WarpTurnSystem), another player warping, so "one
+//   warp at a time" is the server's rule too. WhyNoWarp() for everyone (the time keeper,
+//   the announcements, the universe query) adds a turn or queue in progress (R9).
+//   (8) SubspaceChanged: a warp begun while shut for its player (per player) is marked for
+//   the guard and does not hold the gate; a warp with the gate open for its player takes
+//   the turn or is queued (WarpTurnSystem.WarpStarted); a warp's end feeds the turn's idle
+//   clock. Nothing is marked where the games are not told the gate (Active false): a
+//   window there clamped warps that no game had refused.
+//   (9) SendTo fills the gate message's turn and queue (holds and alarms empty).
+//   (10) Small faults: Expire read Windows.Count outside its lock; "Warps are open again"
+//   only when nothing else shuts the gate; at a disconnect ForcedSyncSystem.Forget (never
+//   called before) and WarpTurnSystem.Disconnected.
+//   (11) Announce and Tell public (the turns and the incident hold speak through them).
+//   (12) Windows opened and ended go to the warp log. A window's announcement says its
+//   owner may still warp (R4-126).
+//   (13) FromChat takes the words after "/stay" (the chat's command table splits them).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

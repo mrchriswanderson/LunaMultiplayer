@@ -58,5 +58,30 @@ namespace LmpClient.Systems.Warp
 
             SendMessage(msgData);
         }
+
+        // FORK: lmp-cs41 (19) -- this game's warp state for the server's warp turns: busy and why (empty: not busy); the flight
+        // hold fields stay off until their phase
+        public void SendWarpStateMsg(string busy)
+        {
+            var msgData = NetworkMain.CliMsgFactory.CreateNewMessageData<WarpStateMsgData>();
+            msgData.PlayerName = SettingsSystem.CurrentSettings.PlayerName;
+            msgData.Busy = busy ?? string.Empty;
+            msgData.HoldOn = false;
+            msgData.HoldReason = string.Empty;
+
+            SendMessage(msgData);
+        }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (19) SendWarpStateMsg: the State message (busy and why; the flight hold off), for
+//   WarpSystem's busy reporter.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

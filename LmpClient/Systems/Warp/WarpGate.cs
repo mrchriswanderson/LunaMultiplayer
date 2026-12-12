@@ -22,6 +22,21 @@ namespace LmpClient.Systems.Warp
             public DateTime Until;
         }
 
+        // FORK: lmp-cs41 (17) -- a flight hold and a shared alarm, as the server tells them (their phases come later: empty now)
+        public class FlightHold
+        {
+            public string Owner;
+            public string Reason;
+            public DateTime Until;
+        }
+
+        public class Alarm
+        {
+            public double Ut;
+            public string Owner;
+            public string Name;
+        }
+
         private static readonly object Gate = new object();
         private static List<Window> _windows = new List<Window>();
 
@@ -30,6 +45,54 @@ namespace LmpClient.Systems.Warp
         public static string WarpingPlayer { get; private set; } = string.Empty;
         /// <summary>When the gate was last told (UTC); MinValue: never (a server without the gate).</summary>
         public static DateTime ToldAt { get; private set; } = DateTime.MinValue;
+
+        // FORK: lmp-cs41 (17) -- the warp turn and its queue (other mods read these by reflection)
+        private static DateTime _turnUntil = DateTime.MinValue;
+        private static double _turnLeftPaused = -1;
+        private static string[] _queue = new string[0];
+        private static FlightHold[] _holds = new FlightHold[0];
+        private static Alarm[] _alarms = new Alarm[0];
+
+        /// <summary>True once the server has told this game its warp turns (a server with lmp-cs41 or newer).</summary>
+        public static bool ServerKeepsTurns { get; private set; }
+
+        /// <summary>The player holding the warp turn; empty: nobody (the next warp takes it).</summary>
+        public static string TurnOwner { get; private set; } = string.Empty;
+
+        /// <summary>The turn's clock is stopped (by a flight hold, a later phase).</summary>
+        public static bool TurnPaused { get; private set; }
+
+        /// <summary>Seconds left in the warp turn, by this game's clock; -1 with no turn. 0 once its time is up (with nobody queued the server lets it run on).</summary>
+        public static double TurnSecondsLeft
+        {
+            get
+            {
+                lock (Gate)
+                {
+                    if (string.IsNullOrEmpty(TurnOwner)) return -1;
+                    return TurnPaused ? Math.Max(0, _turnLeftPaused) : Math.Max(0, (_turnUntil - DateTime.UtcNow).TotalSeconds);
+                }
+            }
+        }
+
+        /// <summary>The players waiting for the warp turn, first come first served.</summary>
+        public static string[] Queue { get { lock (Gate) return (string[])_queue.Clone(); } }
+
+        /// <summary>This game's player's place in the queue, 1 for the first; 0 when not queued.</summary>
+        public static int QueuePlace => Array.IndexOf(Queue, SettingsSystem.CurrentSettings.PlayerName) + 1;
+
+        /// <summary>The flight holds (a later phase; empty now).</summary>
+        public static FlightHold[] Holds { get { lock (Gate) return _holds.Where(h => h.Until > DateTime.UtcNow).ToArray(); } }
+
+        /// <summary>The shared alarms (a later phase; empty now), soonest first.</summary>
+        public static Alarm[] Alarms { get { lock (Gate) return _alarms.ToArray(); } }
+
+        /// <summary>
+        /// Set by another mod (an autopilot, the AI Bridge): returns why this game is busy (a program or a flight plan runs and
+        /// will warp again on its own), or null when it is not. LMP asks every second on Unity's thread and tells the server,
+        /// which then does not end this player's warp turn after 3 minutes without a warp. An exception counts as not busy.
+        /// </summary>
+        public static Func<string> WarpTurnBusy;
 
         public static Window[] Windows
         {
@@ -60,6 +123,41 @@ namespace LmpClient.Systems.Warp
             }
         }
 
+        // FORK: lmp-cs41 (17) -- the gate message's turn block (all empty from a server older than lmp-cs41: hasTurns false)
+        /// <summary>From the message handler (not Unity's thread), before Told.</summary>
+        public static void ToldTurn(bool hasTurns, string turnOwner, double turnSecondsLeft, bool turnPaused, string[] queue,
+            string[] holdOwners, string[] holdReasons, double[] holdSecondsLeft, double[] alarmUts, string[] alarmOwners, string[] alarmNames)
+        {
+            var now = DateTime.UtcNow;
+            var holds = new List<FlightHold>();
+            for (var i = 0; i < (holdOwners?.Length ?? 0); i++)
+                holds.Add(new FlightHold
+                {
+                    Owner = holdOwners[i],
+                    Reason = holdReasons != null && i < holdReasons.Length ? holdReasons[i] : string.Empty,
+                    Until = holdSecondsLeft != null && i < holdSecondsLeft.Length && holdSecondsLeft[i] >= 0 ? now.AddSeconds(holdSecondsLeft[i]) : DateTime.MaxValue
+                });
+            var alarms = new List<Alarm>();
+            for (var i = 0; i < (alarmUts?.Length ?? 0); i++)
+                alarms.Add(new Alarm
+                {
+                    Ut = alarmUts[i],
+                    Owner = alarmOwners != null && i < alarmOwners.Length ? alarmOwners[i] : string.Empty,
+                    Name = alarmNames != null && i < alarmNames.Length ? alarmNames[i] : string.Empty
+                });
+            lock (Gate)
+            {
+                ServerKeepsTurns = hasTurns;
+                TurnOwner = turnOwner ?? string.Empty;
+                TurnPaused = turnPaused;
+                _turnLeftPaused = turnSecondsLeft;
+                _turnUntil = turnSecondsLeft < 0 ? DateTime.MinValue : now.AddSeconds(turnSecondsLeft);
+                _queue = queue ?? new string[0];
+                _holds = holds.ToArray();
+                _alarms = alarms.OrderBy(a => a.Ut).ToArray();
+            }
+        }
+
         public static void Clear()
         {
             lock (Gate)
@@ -69,6 +167,15 @@ namespace LmpClient.Systems.Warp
                 WarpingPlayer = string.Empty;
                 _windows = new List<Window>();
                 ToldAt = DateTime.MinValue;
+                // FORK: lmp-cs41 (17)
+                ServerKeepsTurns = false;
+                TurnOwner = string.Empty;
+                TurnPaused = false;
+                _turnLeftPaused = -1;
+                _turnUntil = DateTime.MinValue;
+                _queue = new string[0];
+                _holds = new FlightHold[0];
+                _alarms = new Alarm[0];
             }
         }
 
@@ -81,16 +188,46 @@ namespace LmpClient.Systems.Warp
             return Describe(w[0]) + (w.Length > 1 ? $" (and {w.Length - 1} more)" : string.Empty);
         }
 
+        // FORK: lmp-cs41 (17) -- R4-126: a window's owner may warp inside its own window; everyone else stays shut out
+        /// <summary>Why the gate is shut for this player (the hold or another player's window), or null. A warp under way stops for these.</summary>
+        public static string ShutFor(string me)
+        {
+            if (HoldOn) return "the server's incident hold is on" + (HoldReason.Length > 0 ? " (" + HoldReason + ")" : string.Empty);
+            // FORK: lmp-cs41 (17) -- only a server that keeps turns lets a window's owner warp inside it (an older server's guard
+            // still refuses the time that warp gains, leaving this game's clock ahead of its subspace)
+            var w = Windows.Where(x => x.Owner != me || !ServerKeepsTurns).ToArray();
+            if (w.Length == 0) return null;
+            return Describe(w[0]) + (w.Length > 1 ? $" (and {w.Length - 1} more)" : string.Empty);
+        }
+
         /// <summary>Why this game may not start a warp now, or null.</summary>
         public static string WhyNoWarp()
         {
-            var shut = Shut();
-            if (shut != null) return shut;
             var me = SettingsSystem.CurrentSettings.PlayerName;
+            var shut = ShutFor(me); // FORK: lmp-cs41 (17) -- R4-126 (was Shut(): this game's own window refused its warps)
+            if (shut != null) return shut;
+            // FORK: lmp-cs41 (17) -- another player's warp turn
+            var turn = TurnRefusal(me);
+            if (turn != null) return turn;
             var warping = WarpingPlayer;
             if (!string.IsNullOrEmpty(warping) && warping != me) return warping + " is warping: one warp at a time, so wait for it to end";
             return null;
         }
+
+        // FORK: lmp-cs41 (17)
+        /// <summary>Another player holds the warp turn: why this player may not warp (its place in the queue), or null.</summary>
+        public static string TurnRefusal(string me)
+        {
+            var owner = TurnOwner;
+            if (string.IsNullOrEmpty(owner) || owner == me) return null;
+            var place = Array.IndexOf(Queue, me) + 1;
+            return owner + " has the warp turn (" + Span(TurnSecondsLeft) + " left): " +
+                   (place > 0 ? "you are queued " + Ordinal(place) : "asked for a turn for you");
+        }
+
+        public static string Ordinal(int n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th");
+
+        private static string Span(double s) => s < 120 ? $"{Math.Max(0, s):F0} s" : $"{s / 60:F0} min";
 
         /// <summary>This game's player has a no-warp window open: forced sync does not move it (a forced-sync rule of lmp-cs16).</summary>
         public static bool OwnWindow() => Windows.Any(w => w.Owner == SettingsSystem.CurrentSettings.PlayerName);
@@ -114,5 +251,17 @@ namespace LmpClient.Systems.Warp
 //   Change set lmp-cs27
 //   The hold or a window shuts the gate for everyone, this game's own player included
 //   (nobody warps); another player warping shuts it for the others only.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (17) The gate's turn block (ToldTurn): the turn's owner and its end (from the seconds
+//   left, by this game's clock), paused, the queue, the flight holds and the alarms (the
+//   last two empty until their phases), and ServerKeepsTurns. ShutFor(me): the hold or a
+//   window not owned by this player (R4-126: a window's owner may warp inside it; Shut()
+//   stays for everyone). WhyNoWarp adds another player's turn ("<owner> has the warp
+//   turn (<left> left): you are queued 2nd"). For other mods, by reflection: the static
+//   properties TurnOwner, TurnSecondsLeft, TurnPaused, Queue, QueuePlace, Holds, Alarms,
+//   ServerKeepsTurns, and the static field WarpTurnBusy (Func<string>: why this game is
+//   busy, or null), which an autopilot sets so its owner's turn is not ended idle.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

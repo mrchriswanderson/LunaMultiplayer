@@ -26,11 +26,16 @@ namespace Server.System
                 // FORK: lmp-cs27 (19) -- the server's own guard: a warp made while the hold is on or a no-warp window is open
                 // (a client that refused nothing: an old build, a key path not caught) gains no time: its subspace is held to
                 // the newest time
-                var shut = WarpGateSystem.WhyNoWarp();
+                // FORK: lmp-cs41 (8) -- per player: the hold, another's window (not its own: R4-126), another's warp turn, another
+                // player warping; only where the games are told the gate (WarpGateSystem.Active)
+                var shut = WarpGateSystem.Active ? WarpGateSystem.WhyNoWarp(client.PlayerName) : null;
                 if (shut != null && WarpGateSystem.WarpBeganWhileShut(client.PlayerName) && message.ServerTimeDifference > previousLatestSubspaceTime) // FORK: lmp-cs27 (23)
                 {
                     LunaLog.Warning($"Warp gate: {client.PlayerName} began a warp while {shut}: its new subspace is held to the newest time " +
                                     $"({(message.ServerTimeDifference - previousLatestSubspaceTime):F1} s refused)");
+                    // FORK: lmp-cs41 (12) -- the warp log
+                    WarpTurnSystem.Log("clamp", client.PlayerName, "began a warp while " + shut + ": " +
+                                       TimeKeeperSystem.Fmt(message.ServerTimeDifference - previousLatestSubspaceTime) + " s refused");
                     message.ServerTimeDifference = previousLatestSubspaceTime;
                 }
 
@@ -51,6 +56,11 @@ namespace Server.System
                 // a player" event has occurred. Charge the delta to the creator's allotment.
                 var deltaSeconds = message.ServerTimeDifference - previousLatestSubspaceTime;
                 WarpAllotmentTracker.RecordWarp(client.UniqueIdentifier, client.PlayerName, deltaSeconds);
+
+                // FORK: lmp-cs41 (12) -- the warp log: each time the newest time moves forward, by whom and how far
+                if (deltaSeconds > 0)
+                    WarpTurnSystem.Log("warp", client.PlayerName, "+" + TimeKeeperSystem.Fmt(deltaSeconds) + " s: the newest time is UT " +
+                                       TimeKeeperSystem.Fmt(TimeKeeperSystem.LatestUt()) + " (subspace " + (WarpContext.NextSubspaceId - 1) + ")");
             }
 
             // FORK: lmp-cs16 (7) -- a newer subspace: everyone behind it is moved forward (outside the lock: the
@@ -106,6 +116,14 @@ namespace Server.System
             MessageQueuer.RelayMessage<WarpSrvMsg>(client, msgData);
         }
 
+        // FORK: lmp-cs41 (16) -- a game's warp state: while busy (a program or flight plan runs) its warp turn does not end for
+        // lack of warps (the hold fields are for a later phase)
+        public void HandleState(ClientStructure client, WarpStateMsgData message)
+        {
+            if (message.PlayerName != client.PlayerName) return;
+            WarpTurnSystem.SetBusy(client.PlayerName, message.Busy);
+        }
+
         public void HandleSubspaceRequest(ClientStructure client)
         {
             lock (CreateSubspaceLock)
@@ -136,5 +154,13 @@ namespace Server.System
 // 2026-12-06 - lmp-cs27 (19): a new subspace made while the gate is shut (the hold or a window)
 //   is held to the newest time, so a warp the client did not refuse gains nothing (the
 //   server's own guard; a test showed a client path that skipped the refusal).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (8) The guard asks WarpGateSystem.WhyNoWarp(player): a warp begun during another
+//   player's turn (or while another warps) gains no time either, and a window's owner
+//   keeps the time of its own warp (R4-126). Only where the games are told the gate.
+//   (12) The warp log: each clamp, and each time the newest time moves forward.
+//   (16) HandleState: a game's busy report goes to WarpTurnSystem.SetBusy.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

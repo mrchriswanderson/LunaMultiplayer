@@ -13,7 +13,15 @@ namespace LmpCommon
     public static class ForkInfo
     {
         /// <summary>The fork change sets that set this build apart (lmp-csNN): the newest, or a "+" list on a branch that combines them. Bump it with each change set.</summary>
-        public const string ChangeSet = "lmp-cs26+lmp-cs27+lmp-cs15+lmp-cs20"; // FORK: lmp-cs20 (3)
+        public const string ChangeSet = "lmp-cs26+lmp-cs27+lmp-cs15+lmp-cs20+lmp-cs41"; // FORK: lmp-cs20 (3), lmp-cs41 (3)
+
+        // FORK: lmp-cs41 (3) -- the warp-turn protocol of lmp-cs41, sent in the handshake request
+        /// <summary>
+        /// The warp protocol this build speaks: 41 = warp turns and the queue (change set lmp-cs41). Sent at the join; a server
+        /// whose GeneralSettings MinimumWarpProtocol is above it refuses the game. Raise it only for a change whose rule the server
+        /// cannot enforce alone (fields appended to the gate message need no raise: older builds ignore them).
+        /// </summary>
+        public const int WarpProtocol = 41;
 
         // FORK: lmp-cs19 (1) -- the fork's release, "r1", "r2" ...: shown as "0.30.0r1" (upstream's number stays the protocol version)
         /// <summary>The fork's release (change set lmp-cs19). Bump it with each release, tag the commit with it.</summary>
@@ -127,5 +135,10 @@ namespace LmpCommon
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-07 - lmp-cs15 (9): Release "r3-pre" (r3's builds said "r2-pre": finding N16 at the r3 install).
 //   Change set lmp-cs15
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (3) ChangeSet gains lmp-cs41; WarpProtocol = 41, sent in the handshake request so a
+//   server with GeneralSettings MinimumWarpProtocol 41 refuses a game without warp turns.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

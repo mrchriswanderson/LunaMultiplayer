@@ -50,6 +50,13 @@ namespace Server.Settings.Definition
                             "joins with a warning in its LMP window and the server's log")]
         public string MinimumGameRelease { get; set; } = "";
 
+        // FORK: lmp-cs41 (4) -- the oldest warp protocol a game may join with
+        [XmlComment(Value = "The oldest warp protocol a game's LMP client may join with; 0: any. A game whose client is older " +
+                            "is refused at the join with the reason. 41 = warp turns and the queue (lmp-cs41): one player " +
+                            "warps at a time in turns, and the warp gate is told to every game even without a master " +
+                            "(WarpSettings MasterPlayerName)")]
+        public int MinimumWarpProtocol { get; set; } = 0;
+
         [XmlComment(Value = "Maximum length of a username.")]
         public int MaxUsernameLength { get; set; } = 15;
 
@@ -139,5 +146,12 @@ namespace Server.Settings.Definition
 //   Change set lmp-cs20
 //   False: a spectator's handshake is refused with a reason (HandshakeSystemValidator).
 //   Written into GeneralSettings.xml at the server's next start, as every new setting.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (4) MinimumWarpProtocol (default 0: any game). 41: a game whose LMP client does not
+//   speak the warp turns of lmp-cs41 is refused at the join with the reason
+//   (HandshakeSystemValidator), and with WarpMode Subspace the warp gate and its turns
+//   work even without a master (WarpGateSystem.Active).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

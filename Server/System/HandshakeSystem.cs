@@ -17,6 +17,7 @@ namespace Server.System
         {
             var valid = CheckServerFull(client, out var reason);
             valid &= valid && CheckGameRelease(client, data, out reason); // FORK: R4-30 (r4) (HandshakeSystemValidator.cs)
+            valid &= valid && CheckWarpProtocol(client, data, out reason); // FORK: lmp-cs41 (4) -- a game without warp turns, when the server needs them
             valid &= valid && CheckUsernameLength(client, data.PlayerName, out reason);
             valid &= valid && CheckUsernameCharacters(client, data.PlayerName, out reason);
             valid &= valid && CheckPlayerIsAlreadyConnected(client, data.PlayerName, out reason);
@@ -75,5 +76,10 @@ namespace Server.System
 //   AllowSpectators checked (CheckSpectatorAllowed); the role stored on ClientStructure
 //   and written in the handshake's log line. A spectator is not refused while the
 //   master is away (lmp-cs15 S11): it changes nothing the master would verify.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (4) CheckWarpProtocol after the release check: GeneralSettings MinimumWarpProtocol
+//   (notes in HandshakeSystemValidator.cs).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

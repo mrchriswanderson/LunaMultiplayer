@@ -84,6 +84,16 @@ namespace LmpClient.Systems.Warp
                     {
                         var data = (WarpGateMsgData)msgData;
                         var wasShut = WarpGate.Shut();
+                        // FORK: lmp-cs41 (20) -- the turn, the queue, the flight holds and the alarms first (Told stamps ToldAt);
+                        // a log line when the turn changes hands or this player's place moves
+                        var turnWas = WarpGate.TurnOwner;
+                        var placeWas = WarpGate.QueuePlace;
+                        WarpGate.ToldTurn(data.HasTurns, data.TurnOwner, data.TurnSecondsLeft, data.TurnPaused, data.Queue,
+                            data.HoldOwners, data.HoldReasons, data.HoldSecondsLeft, data.AlarmUts, data.AlarmOwners, data.AlarmNames);
+                        if (WarpGate.TurnOwner != turnWas)
+                            LunaLog.Log(string.IsNullOrEmpty(WarpGate.TurnOwner) ? $"[LMP]: Warp turn: nobody ({turnWas}'s ended)" : $"[LMP]: Warp turn: {WarpGate.TurnOwner} ({WarpGate.TurnSecondsLeft:F0} s left)");
+                        if (WarpGate.QueuePlace != placeWas)
+                            LunaLog.Log(WarpGate.QueuePlace > 0 ? $"[LMP]: Warp turn: queued {WarpGate.Ordinal(WarpGate.QueuePlace)} of {WarpGate.Queue.Length}" : "[LMP]: Warp turn: no longer queued");
                         WarpGate.Told(data.HoldOn, data.HoldReason, data.WarpingPlayer, data.WindowOwners, data.WindowReasons, data.WindowSecondsLeft);
                         var shut = WarpGate.Shut();
                         // (opening is logged by WarpSystem.EnforceWarpGate, which sees both the server's update and a window's end)
@@ -119,5 +129,11 @@ namespace LmpClient.Systems.Warp
 // 2026-12-06 - lmp-cs27: the warp gate.
 //   Change set lmp-cs27
 //   (15) Gate received: kept in WarpGate; a log line when it shuts or opens.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (20) Gate received: its turn block (the turn, the queue, holds and alarms, and
+//   whether the server sent it) goes to WarpGate.ToldTurn before Told; a log line when the
+//   turn changes hands or this player's place in the queue moves.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
