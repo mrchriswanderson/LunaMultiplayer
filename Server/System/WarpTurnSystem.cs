@@ -131,6 +131,7 @@ namespace Server.System
             lock (Turn)
             {
                 if (_owner.Length == 0 || _owner == player) return null;
+                if (Spent()) return null; // FORK: lmp-cs41 (30) -- a spent turn gives way at once
                 var place = PlaceOf(player);
                 return _owner + " has the warp turn (" + Span(LeftSeconds()) + " left): " + (place > 0 ? "you are queued " + Ordinal(place) : "/warp turn queues you");
             }
@@ -164,6 +165,13 @@ namespace Server.System
                 else if (_owner == player)
                 {
                     _lastWarp = DateTime.UtcNow;
+                }
+                else if (Spent())
+                {
+                    // FORK: lmp-cs41 (30) -- a turn whose time is up, with nobody waiting and no hold, gives way to the next warp at once
+                    EndTurn("ended: its " + TurnSeconds / 60 + " minutes are up", o);
+                    Grant(player, "took it by warping", o);
+                    o.Announce.Add(player + " has the warp turn (" + Span(TurnSeconds) + ").");
                 }
                 else
                 {
@@ -203,6 +211,14 @@ namespace Server.System
                 else if (_owner == player)
                 {
                     reply = "Your warp turn: " + Span(LeftSeconds()) + " left (/warp done ends it)";
+                }
+                else if (Spent())
+                {
+                    // FORK: lmp-cs41 (30) -- a spent turn gives way at once
+                    EndTurn("ended: its " + TurnSeconds / 60 + " minutes are up", o);
+                    Grant(player, "asked with /warp turn", o);
+                    o.Announce.Add(player + " has the warp turn (" + Span(TurnSeconds) + ").");
+                    reply = YourTurn;
                 }
                 else
                 {
@@ -477,6 +493,12 @@ namespace Server.System
                                         (_owner.Length == 0 ? "nobody" : _owner) + " has it, " + Span(LeftSeconds()) + " left)");
         }
 
+        // FORK: lmp-cs41 (30) -- test-14: a turn sat at "0 s left" after a hold ended, and the next player was refused once and queued
+        // before it passed (a second later). Its time is up, nobody waits, no hold stands: it gives way to the next warp or ask at once
+        // (with nobody wanting it, it still lapses only when idle, so its owner may warp on)
+        /// <summary>(under Turn) The turn's time is up, nobody is queued and no flight hold stands.</summary>
+        private static bool Spent() => _owner.Length > 0 && Queue.Count == 0 && Holds.Count == 0 && LeftSeconds() <= 0;
+
         /// <summary>(under Turn) 1-based; 0 when not queued.</summary>
         private static int PlaceOf(string player) => Queue.FindIndex(q => q.Name == player) + 1;
 
@@ -693,5 +715,8 @@ namespace Server.System
 //   the player's own: review H1), HeldFor(null) any; HoldSnapshot for the gate message.
 //   A hold not renewed for 150 s, or whose player left, ends. While any hold stands the
 //   turn's clock and its idle clock stand still (TurnPaused).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (30): a spent turn (time up, nobody queued, no hold) gives way
+//   at once to the next player who warps or asks (test-14: it sat at 0 s until a queue).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

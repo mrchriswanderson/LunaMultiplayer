@@ -237,10 +237,14 @@ namespace LmpClient.Systems.Warp
         {
             var owner = TurnOwner;
             if (string.IsNullOrEmpty(owner) || owner == me) return null;
+            if (TurnSpent()) return null; // FORK: lmp-cs41 (30) -- a spent turn gives way (the server hands it over at the warp)
             var place = Array.IndexOf(Queue, me) + 1;
             return owner + " has the warp turn (" + Span(TurnSecondsLeft) + " left): " +
                    (place > 0 ? "you are queued " + Ordinal(place) : "asked for a turn for you");
         }
+
+        // FORK: lmp-cs41 (30) -- the turn's time is up, nobody is queued and no flight hold stands: the next warp takes it
+        public static bool TurnSpent() => !string.IsNullOrEmpty(TurnOwner) && TurnSecondsLeft <= 0 && Queue.Length == 0 && Holds.Length == 0;
 
         public static string Ordinal(int n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : n % 10 == 1 ? "st" : n % 10 == 2 ? "nd" : n % 10 == 3 ? "rd" : "th");
 

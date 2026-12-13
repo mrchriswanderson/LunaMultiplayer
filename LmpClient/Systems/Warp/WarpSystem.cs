@@ -249,7 +249,7 @@ namespace LmpClient.Systems.Warp
                 // FORK: lmp-cs41 (18) -- another player holds the warp turn (it was given while this warp ran, or this
                 // warp began before this game heard of the turn)
                 var owner = WarpGate.TurnOwner;
-                if (!string.IsNullOrEmpty(owner) && owner != me)
+                if (!string.IsNullOrEmpty(owner) && owner != me && !WarpGate.TurnSpent()) // FORK: lmp-cs41 (30)
                     why = owner + " has the warp turn";
             }
             if (why == null)
