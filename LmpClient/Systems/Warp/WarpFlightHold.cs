@@ -56,11 +56,13 @@ namespace LmpClient.Systems.Warp
                 if (v == null || v.mainBody == null || v.packed && v.LandedOrSplashed) return null;
                 var body = v.mainBody;
                 var name = body.bodyName;
-                if (UnderPower(v)) return v.LandedOrSplashed || v.situation == Vessel.Situations.PRELAUNCH ? "engines lit on the ground of " + name : "under power (a burn) near " + name;
-                if (v.LandedOrSplashed || v.situation == Vessel.Situations.PRELAUNCH) return null;
+                var onGround = v.LandedOrSplashed || v.situation == Vessel.Situations.PRELAUNCH;
+                // (in the air first: an ascent reads "in the air" from lift-off to the top of the air, burning or coasting; test-14 H1)
+                if (!onGround && body.atmosphere && v.altitude < body.atmosphereDepth) return "in the air of " + name;
+                if (UnderPower(v)) return onGround ? "engines lit on the ground of " + name : "under power (a burn) near " + name;
+                if (onGround) return null;
                 if (body.atmosphere)
                 {
-                    if (v.altitude < body.atmosphereDepth) return "in the air of " + name;
                     if (v.orbit != null && v.orbit.PeA < body.atmosphereDepth && AirWithin(v, body)) return "coming down into the air of " + name;
                     return null;
                 }
