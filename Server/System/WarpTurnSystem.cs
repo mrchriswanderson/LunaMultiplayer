@@ -107,7 +107,7 @@ namespace Server.System
                 owners = Holds.Keys.ToArray();
                 reasons = owners.Select(o => Holds[o].Reason).ToArray();
                 secondsLeft = owners.Select(o => -1.0).ToArray();
-                turnPaused = _owner.Length > 0 && Holds.Count > 0;
+                turnPaused = _owner.Length > 0 && (Holds.Count > 0 || WarpPauseSystem.On); // FORK: lmp-cs41 (33) -- R12: a pause too
             }
         }
 
@@ -334,6 +334,8 @@ namespace Server.System
 
         private static void Tick()
         {
+            WarpPauseSystem.Tick(); // FORK: lmp-cs41 (33) -- R12: a pause ends by itself (outside the turn's lock)
+            var paused = WarpPauseSystem.On;
             var active = WarpGateSystem.Active;
             var warping = WarpGateSystem.WarpingPlayer;
             var connected = ConnectedNames();
@@ -352,7 +354,7 @@ namespace Server.System
                     o.Announce.Add(stale + "'s flight hold ended (no word from its game).");
                     o.Changed = true;
                 }
-                if (_lastTick != DateTime.MinValue && Holds.Count > 0 && _owner.Length > 0)
+                if (_lastTick != DateTime.MinValue && (Holds.Count > 0 || paused) && _owner.Length > 0) // FORK: lmp-cs41 (33) -- R12: a pause too
                 {
                     var stood = now - _lastTick;
                     if (stood.TotalSeconds > 0 && stood.TotalSeconds < 30) { _start += stood; _lastWarp += stood; }
@@ -535,7 +537,9 @@ namespace Server.System
             else if (first.Length == 0) reply = StatusFor(client.PlayerName);
             else if (first == "turn") reply = Request(client);
             else if (first == "done") reply = Done(client.PlayerName);
-            else reply = "Usage: /warp (your turn or place) | /warp turn (ask for the turn) | /warp done (end your turn or leave the queue)";
+            // FORK: lmp-cs41 (33) -- R12: pause the warp under way, and let it go on
+            else if (first == "go" || first == "pause" || first.StartsWith("pause ")) reply = WarpPauseSystem.FromChat(client, first == "go" ? "go" : "pause", (args ?? string.Empty).Trim().Length > 5 ? (args ?? string.Empty).Trim().Substring(5).Trim() : string.Empty);
+            else reply = "Usage: /warp (your turn or place) | /warp turn (ask for the turn) | /warp done (end your turn or leave the queue) | /warp pause [reason] (stop the warp under way for up to 5 minutes) | /warp go (end your pause)";
             if (reply != null) WarpGateSystem.Tell(client, reply);
         }
 

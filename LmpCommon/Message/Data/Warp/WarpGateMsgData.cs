@@ -52,6 +52,13 @@ namespace LmpCommon.Message.Data.Warp
         public string[] AlarmOwners = new string[0];
         public string[] AlarmNames = new string[0];
 
+        // FORK: lmp-cs41 (33) -- R12: the pause of the warp under way, appended after the alarms (read only when sent)
+        /// <summary>Who paused the warp (empty: no pause), why, whose warp it was, and the seconds left at most (-1: none).</summary>
+        public string PauseBy = string.Empty;
+        public string PauseReason = string.Empty;
+        public string PauseWarper = string.Empty;
+        public double PauseSecondsLeft = -1;
+
         /// <summary>Not sent: true when the message carried the block above (a server with warp turns, lmp-cs41 or newer).</summary>
         public bool HasTurns;
 
@@ -93,6 +100,11 @@ namespace LmpCommon.Message.Data.Warp
                 lidgrenMsg.Write(AlarmOwners[i] ?? string.Empty);
                 lidgrenMsg.Write(AlarmNames[i] ?? string.Empty);
             }
+            // FORK: lmp-cs41 (33)
+            lidgrenMsg.Write(PauseBy ?? string.Empty);
+            lidgrenMsg.Write(PauseReason ?? string.Empty);
+            lidgrenMsg.Write(PauseWarper ?? string.Empty);
+            lidgrenMsg.Write(PauseSecondsLeft);
         }
 
         internal override void InternalDeserialize(NetIncomingMessage lidgrenMsg)
@@ -124,6 +136,8 @@ namespace LmpCommon.Message.Data.Warp
                 QueueCount = HoldCount = AlarmCount = 0;
                 Queue = HoldOwners = HoldReasons = AlarmOwners = AlarmNames = new string[0];
                 HoldSecondsLeft = AlarmUts = new double[0];
+                PauseBy = PauseReason = PauseWarper = string.Empty; // FORK: lmp-cs41 (33)
+                PauseSecondsLeft = -1;
                 return;
             }
             TurnOwner = lidgrenMsg.ReadString();
@@ -153,6 +167,19 @@ namespace LmpCommon.Message.Data.Warp
                 AlarmOwners[i] = lidgrenMsg.ReadString();
                 AlarmNames[i] = lidgrenMsg.ReadString();
             }
+            // FORK: lmp-cs41 (33) -- R12: the pause, from a server that sends it (an older one ends here)
+            if (lidgrenMsg.Position < lidgrenMsg.LengthBits)
+            {
+                PauseBy = lidgrenMsg.ReadString();
+                PauseReason = lidgrenMsg.ReadString();
+                PauseWarper = lidgrenMsg.ReadString();
+                PauseSecondsLeft = lidgrenMsg.ReadDouble();
+            }
+            else
+            {
+                PauseBy = PauseReason = PauseWarper = string.Empty;
+                PauseSecondsLeft = -1;
+            }
         }
 
         internal override int InternalGetMessageSize()
@@ -169,6 +196,8 @@ namespace LmpCommon.Message.Data.Warp
                 size += (HoldOwners[i] ?? string.Empty).GetByteCount() + (HoldReasons[i] ?? string.Empty).GetByteCount() + sizeof(double);
             for (var i = 0; i < AlarmCount; i++)
                 size += sizeof(double) + (AlarmOwners[i] ?? string.Empty).GetByteCount() + (AlarmNames[i] ?? string.Empty).GetByteCount();
+            // FORK: lmp-cs41 (33)
+            size += (PauseBy ?? string.Empty).GetByteCount() + (PauseReason ?? string.Empty).GetByteCount() + (PauseWarper ?? string.Empty).GetByteCount() + sizeof(double);
             return size;
         }
     }
@@ -193,5 +222,8 @@ namespace LmpCommon.Message.Data.Warp
 //   either side of lmp-cs41 still read each other's gate (an older game stops reading
 //   before the block; from an older server the block comes back empty and HasTurns is
 //   false). Later phases append after this block in the same way.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (33): R12, the pause of the warp under way (who, why, whose warp,
+//   the seconds left at most), appended after the alarms and read only when sent.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

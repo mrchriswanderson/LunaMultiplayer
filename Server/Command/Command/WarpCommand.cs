@@ -36,6 +36,13 @@ namespace Server.Command.Command
                                                 TimeKeeperSystem.Keeper + " is warping toward it).");
                     return true;
                 }
+                // FORK: lmp-cs41 (33) -- R12: the console pauses the warp under way, or ends a pause (anyone's), always
+                case "pause":
+                    why = WarpPauseSystem.Pause(WarpPauseSystem.Console, rest, true) ?? "Paused.";
+                    break;
+                case "go":
+                    why = WarpPauseSystem.Go(WarpPauseSystem.Console, true) ?? "The pause ended.";
+                    break;
                 case "keeper":
                     if (rest.Length == 0) LunaLog.Normal("Time keeper: " + TimeKeeperSystem.Keeper);
                     else TimeKeeperSystem.SetKeeper(rest);
@@ -54,7 +61,7 @@ namespace Server.Command.Command
                 {
                     if ((why = WarpGateSystem.WhyNoWarp()) != null) { why = "Warp refused: " + why; break; } // FORK: lmp-cs27 (11), lmp-cs41 (15) (R9)
                     if (!double.TryParse(first.TrimEnd('s'), NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) || seconds <= 0)
-                    { why = "Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp"; break; }
+                    { why = "Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp pause [reason] | /warp go | /warp"; break; }
                     why = TimeKeeperSystem.Request(AlarmCut(TimeKeeperSystem.LatestUt() + seconds), rest); // FORK: lmp-cs41 (28)
                     break;
                 }

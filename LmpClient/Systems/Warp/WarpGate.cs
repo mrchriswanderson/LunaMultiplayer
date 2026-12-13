@@ -43,6 +43,38 @@ namespace LmpClient.Systems.Warp
         public static bool HoldOn { get; private set; }
         public static string HoldReason { get; private set; } = string.Empty;
         public static string WarpingPlayer { get; private set; } = string.Empty;
+
+        // FORK: lmp-cs41 (33) -- R12: the pause of the warp under way (who, why, whose warp, until when at most); empty: none
+        public static string PauseBy { get; private set; } = string.Empty;
+        public static string PauseReason { get; private set; } = string.Empty;
+        public static string PauseWarper { get; private set; } = string.Empty;
+        private static DateTime _pauseUntil = DateTime.MinValue;
+
+        /// <summary>The pause's seconds left at most (-1: no pause).</summary>
+        public static double PauseSecondsLeft { get { lock (Gate) return string.IsNullOrEmpty(PauseBy) ? -1 : Math.Max(0, (_pauseUntil - DateTime.UtcNow).TotalSeconds); } }
+
+        /// <summary>From the message handler: the pause as the server sent it (empty from a server without R12).</summary>
+        public static void ToldPause(string by, string reason, string warper, double secondsLeft)
+        {
+            lock (Gate)
+            {
+                PauseBy = by ?? string.Empty;
+                PauseReason = reason ?? string.Empty;
+                PauseWarper = warper ?? string.Empty;
+                _pauseUntil = PauseBy.Length == 0 || secondsLeft < 0 ? DateTime.MinValue : DateTime.UtcNow.AddSeconds(secondsLeft);
+            }
+        }
+
+        /// <summary>Why no warp may go on while a pause stands (for everyone, the warper too), or null; ends by this game's clock too.</summary>
+        public static string Paused()
+        {
+            lock (Gate)
+            {
+                if (PauseBy.Length == 0 || DateTime.UtcNow >= _pauseUntil) return null;
+                return "the warp is paused by " + PauseBy + (PauseReason.Length > 0 ? " (" + PauseReason + ")" : string.Empty) + ", "
+                       + Math.Ceiling((_pauseUntil - DateTime.UtcNow).TotalSeconds) + " s left at most";
+            }
+        }
         /// <summary>When the gate was last told (UTC); MinValue: never (a server without the gate).</summary>
         public static DateTime ToldAt { get; private set; } = DateTime.MinValue;
 
@@ -181,6 +213,8 @@ namespace LmpClient.Systems.Warp
                 _queue = new string[0];
                 _holds = new FlightHold[0];
                 _alarms = new Alarm[0];
+                PauseBy = PauseReason = PauseWarper = string.Empty; // FORK: lmp-cs41 (33)
+                _pauseUntil = DateTime.MinValue;
             }
         }
 
@@ -188,6 +222,8 @@ namespace LmpClient.Systems.Warp
         public static string Shut()
         {
             if (HoldOn) return "the server's incident hold is on" + (HoldReason.Length > 0 ? " (" + HoldReason + ")" : string.Empty);
+            var paused = Paused(); // FORK: lmp-cs41 (33) -- R12
+            if (paused != null) return paused;
             var w = Windows;
             if (w.Length == 0) return null;
             return Describe(w[0]) + (w.Length > 1 ? $" (and {w.Length - 1} more)" : string.Empty);
@@ -198,6 +234,8 @@ namespace LmpClient.Systems.Warp
         public static string ShutFor(string me)
         {
             if (HoldOn) return "the server's incident hold is on" + (HoldReason.Length > 0 ? " (" + HoldReason + ")" : string.Empty);
+            var paused = Paused(); // FORK: lmp-cs41 (33) -- R12: for everyone, the warper too
+            if (paused != null) return paused;
             // FORK: lmp-cs41 (17) -- only a server that keeps turns lets a window's owner warp inside it (an older server's guard
             // still refuses the time that warp gains, leaving this game's clock ahead of its subspace)
             var w = Windows.Where(x => x.Owner != me || !ServerKeepsTurns).ToArray();

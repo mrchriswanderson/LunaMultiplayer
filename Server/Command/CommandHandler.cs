@@ -34,7 +34,7 @@ namespace Server.Command
             RegisterCommand("stay", new StayCommand().Execute, "No-warp windows: nobody warps while one is open. Usage: /stay | /stay <minutes> [reason] | /stay open [reason] | /stay <minutes> for <player> [reason] | /stay off [player|all]"); // FORK: lmp-cs27
             // FORK: lmp-cs41 (28) -- phase 2: shared alarms at the console (removes any player's)
             RegisterCommand("alarm", a => { LunaLog.Normal(WarpAlarmSystem.Command("server console", a, true)); return true; }, "Shared alarms: every warp stops 60 s before one. Usage: /alarm | /alarm <UT or +seconds> <name> | /alarm off <id|name|all>");
-            RegisterCommand("warp", new WarpCommand().Execute, "The time keeper's warp request: its AI Bridge (the master by default) warps the universe ahead; the others sync. Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp"); // FORK: lmp-cs26
+            RegisterCommand("warp", new WarpCommand().Execute, "The time keeper's warp request: its AI Bridge (the master by default) warps the universe ahead; the others sync. Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp pause [reason] | /warp go | /warp"); // FORK: lmp-cs26, lmp-cs41 (33)
             // FORK: lmp-cs41 (14) -- the warp turn and its queue, the time, the warp log (players type the same in LMP's chat)
             RegisterCommand("queue", new QueueCommand().Execute, "The warp turn and its queue (players: /queue in LMP's chat). Usage: /queue");
             RegisterCommand("time", new TimeCommand().Execute, "The newest time, the warp gate, the warp turn and its queue (players: /time in LMP's chat). Usage: /time");

@@ -90,6 +90,10 @@ namespace LmpClient.Systems.Warp
                         var placeWas = WarpGate.QueuePlace;
                         WarpGate.ToldTurn(data.HasTurns, data.TurnOwner, data.TurnSecondsLeft, data.TurnPaused, data.Queue,
                             data.HoldOwners, data.HoldReasons, data.HoldSecondsLeft, data.AlarmUts, data.AlarmOwners, data.AlarmNames);
+                        var pauseWas = WarpGate.PauseBy;
+                        WarpGate.ToldPause(data.PauseBy, data.PauseReason, data.PauseWarper, data.PauseSecondsLeft); // FORK: lmp-cs41 (33) -- R12
+                        if (WarpGate.PauseBy != pauseWas)
+                            LunaLog.Log(string.IsNullOrEmpty(WarpGate.PauseBy) ? "[LMP]: Warp pause ended: warps may go on" : $"[LMP]: Warp paused by {WarpGate.PauseBy} ({WarpGate.PauseWarper}'s warp)");
                         if (WarpGate.TurnOwner != turnWas)
                             LunaLog.Log(string.IsNullOrEmpty(WarpGate.TurnOwner) ? $"[LMP]: Warp turn: nobody ({turnWas}'s ended)" : $"[LMP]: Warp turn: {WarpGate.TurnOwner} ({WarpGate.TurnSecondsLeft:F0} s left)");
                         if (WarpGate.QueuePlace != placeWas)

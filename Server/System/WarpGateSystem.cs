@@ -70,6 +70,8 @@ namespace Server.System
         public static string WhyNoWarp()
         {
             if (HoldSystem.On) return "the incident hold is on (" + HoldSystem.Reason + ")";
+            var paused = WarpPauseSystem.Why(); // FORK: lmp-cs41 (33) -- R12: a pause stops every warp
+            if (paused != null) return paused;
             var w = Current();
             if (w.Length > 0) return Describe(w[0]) + (w.Length > 1 ? " (and " + (w.Length - 1) + " more)" : string.Empty);
             var held = WarpTurnSystem.HeldFor(null); // FORK: lmp-cs41 (25) -- phase 3: any flight hold
@@ -82,6 +84,8 @@ namespace Server.System
         public static string ShutFor(string player)
         {
             if (HoldSystem.On) return "the incident hold is on (" + HoldSystem.Reason + ")";
+            var paused = WarpPauseSystem.Why(); // FORK: lmp-cs41 (33) -- R12: for everyone, the warper too
+            if (paused != null) return paused;
             var w = Current().Where(x => x.Owner != player).ToArray();
             if (w.Length > 0) return Describe(w[0]) + (w.Length > 1 ? " (and " + (w.Length - 1) + " more)" : string.Empty);
             // FORK: lmp-cs41 (25) -- phase 3: another player's flight hold shuts the gate as a window does (its own does not: H1)
@@ -317,6 +321,12 @@ namespace Server.System
             msg.AlarmUts = alarms.Select(a => a.Ut).ToArray();
             msg.AlarmOwners = alarms.Select(a => a.Owner).ToArray();
             msg.AlarmNames = alarms.Select(a => a.Name).ToArray();
+            // FORK: lmp-cs41 (33) -- R12: the pause
+            WarpPauseSystem.Snapshot(out var pauseBy, out var pauseReason, out var pauseWarper, out var pauseLeft);
+            msg.PauseBy = pauseBy;
+            msg.PauseReason = pauseReason;
+            msg.PauseWarper = pauseWarper;
+            msg.PauseSecondsLeft = pauseLeft;
             MessageQueuer.SendToClient<WarpSrvMsg>(client, msg);
         }
 
