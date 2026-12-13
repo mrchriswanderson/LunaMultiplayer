@@ -65,10 +65,13 @@ namespace Server.System
                 {
                     if (!VesselStoreSystem.CurrentVessels.TryGetValue(lockDef.VesselId, out var vessel)) continue;
                     var sit = vessel.Fields.GetSingle("sit")?.Value ?? string.Empty;
-                    if (sit != "FLYING" && sit != "SUB_ORBITAL") continue;
+                    // FORK: R4-235 (r4) test fix -- also a closed orbit whose periapsis lies in a stock body's air (ORBITING: a planned
+                    // test with a crewed craft at 45 x 124 km would have rejoined at the newest time and been carried through the air)
+                    var air = sit == "ORBITING" ? PeriapsisInAir(vessel) : null;
+                    if (sit != "FLYING" && sit != "SUB_ORBITAL" && air == null) continue;
                     var crew = vessel.Parts.GetAllValues().Sum(p => p.Fields.GetAll().Count(f => f.Key == "crew"));
                     if (crew == 0) continue;
-                    craft.Add($"{vessel.Fields.GetSingle("name")?.Value ?? lockDef.VesselId.ToString()} ({crew} crew, {sit})");
+                    craft.Add($"{vessel.Fields.GetSingle("name")?.Value ?? lockDef.VesselId.ToString()} ({crew} crew, {sit}{(air != null ? ", " + air : string.Empty)})");
                 }
                 if (craft.Count == 0) return;
 
@@ -131,6 +134,34 @@ namespace Server.System
             }
         }
 
+        // FORK: R4-235 (r4) test fix -- the stock bodies with air, by their index (the stored orbit's REF): name, radius and top of
+        // the air in metres (a server does not load KSP's bodies; other bodies are not judged)
+        private static readonly Dictionary<int, Tuple<string, double, double>> StockAir = new Dictionary<int, Tuple<string, double, double>>
+        {
+            { 1, Tuple.Create("Kerbin", 600000d, 70000d) },
+            { 5, Tuple.Create("Eve", 700000d, 90000d) },
+            { 6, Tuple.Create("Duna", 320000d, 50000d) },
+            { 8, Tuple.Create("Jool", 6000000d, 200000d) },
+            { 9, Tuple.Create("Laythe", 500000d, 50000d) },
+        };
+
+        /// <summary>FORK: R4-235 (r4) test fix -- "periapsis in Kerbin's air (45 km)" when the stored closed orbit's periapsis lies inside
+        /// a stock body's air, else null.</summary>
+        private static string PeriapsisInAir(Vessel.Classes.Vessel vessel)
+        {
+            try
+            {
+                if (!int.TryParse(vessel.Orbit.GetSingle("REF")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) ||
+                    !StockAir.TryGetValue(index, out var body)) return null;
+                if (!double.TryParse(vessel.Orbit.GetSingle("SMA")?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var sma) ||
+                    !double.TryParse(vessel.Orbit.GetSingle("ECC")?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var ecc)) return null;
+                if (ecc >= 1 || sma <= 0) return null;
+                var pe = sma * (1 - ecc) - body.Item2;
+                return pe < body.Item3 ? $"periapsis in {body.Item1}'s air ({pe / 1000:0.0} km)" : null;
+            }
+            catch (Exception) { return null; }
+        }
+
         private static string Fmt(double v) => v.ToString("0.0", CultureInfo.InvariantCulture);
     }
 }
@@ -149,5 +180,9 @@ namespace Server.System
 //   from its last warping-time report) and RejoinSubspace (at the next join, a subspace at
 //   that time, told to the others; the subspace list lists the player in it). In memory
 //   only; the forced sync then waits for the client's safe moment.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-235 test fix: a crewed craft in a closed orbit whose periapsis lies inside a
+//   stock body's air (ORBITING, from the stored orbit's REF, SMA and ECC: Kerbin, Eve, Duna,
+//   Jool, Laythe) counts too; a planned test with a crewed craft at 45 x 124 km found it.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
