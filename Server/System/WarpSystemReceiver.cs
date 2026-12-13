@@ -45,7 +45,13 @@ namespace Server.System
                 if (WarpGateSystem.Active)
                 {
                     var clock = TimeKeeperSystem.LatestUt() - previousLatestSubspaceTime;
-                    var cutUt = WarpAlarmSystem.CutAt(clock + previousLatestSubspaceTime, clock + message.ServerTimeDifference, out var alarm);
+                    // FORK: R4-245 (r4) -- not to an alarm this warp had already passed when it was set (no jump back in time)
+                    var cutUt = WarpAlarmSystem.CutAt(clock + previousLatestSubspaceTime, clock + message.ServerTimeDifference, client.PlayerName, out var alarm, out var skipped);
+                    foreach (var s in skipped)
+                    {
+                        LunaLog.Warning($"Warp alarm: {client.PlayerName}'s warp is not held back to {WarpAlarmSystem.Describe(s)}: its game had passed it when it was set");
+                        WarpTurnSystem.Log("alarm", client.PlayerName, "warp not held back to " + WarpAlarmSystem.Describe(s) + ": its game had passed it when it was set");
+                    }
                     if (alarm != null)
                     {
                         LunaLog.Warning($"Warp alarm: {client.PlayerName}'s warp is held to UT {TimeKeeperSystem.Fmt(cutUt)}, {WarpAlarmSystem.LeadSeconds} s before {WarpAlarmSystem.Describe(alarm)}");
@@ -119,6 +125,7 @@ namespace Server.System
 
                 // FORK: lmp-cs27 (8) -- a warp starting (-1) or ending: one warp at a time
                 WarpGateSystem.SubspaceChanged(client, newSubspace);
+                WarpAlarmSystem.WarpChanged(client.PlayerName); // FORK: R4-245 (r4) -- its reported times and passed alarms go
 
                 if (newSubspace != -1)
                 {
@@ -152,6 +159,7 @@ namespace Server.System
             msgData.ServerTimeDifference = message.ServerTimeDifference;
             WarpCheckpointSystem.WarpingTime(message.PlayerName, message.ServerTimeDifference); // FORK: lmp-cs41 (34) -- R11b: game time gained
             RejoinTimeSystem.Warping(message.PlayerName, message.ServerTimeDifference); // FORK: R4-235 (r4) -- a warping game's time, for a leave
+            WarpAlarmSystem.WarpingTime(message.PlayerName, TimeKeeperSystem.ServerClock() + message.ServerTimeDifference); // FORK: R4-245 (r4) -- its UT now
 
             MessageQueuer.RelayMessage<WarpSrvMsg>(client, msgData);
         }
@@ -218,5 +226,9 @@ namespace Server.System
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-13 - R4-235: a warping game's reported time is kept for a leave
 //   (RejoinTimeSystem.Warping), dropped when it is in a subspace again (InSubspace).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-245: a warping game's reported time also goes to WarpAlarmSystem (as a UT:
+//   the server clock plus its difference), a subspace change drops it, and the alarm guard of a
+//   new subspace skips an alarm the creator's warp had already passed when it was set (logged).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

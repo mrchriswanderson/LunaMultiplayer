@@ -23,9 +23,13 @@ namespace Server.System
         /// <summary>The universe's latest time: the furthest subspace (as the universe query's latest_ut).</summary>
         public static double LatestUt()
         {
-            var serverClock = TimeUtil.TicksToSeconds(LunaNetworkTime.UtcNow.Ticks - TimeContext.StartTime.Ticks);
-            return serverClock + WarpContext.Subspaces.Values.Select(s => s.Time).DefaultIfEmpty(0).Max();
+            return ServerClock() + WarpContext.Subspaces.Values.Select(s => s.Time).DefaultIfEmpty(0).Max();
         }
+
+        // FORK: R4-245 (r4) -- the server clock on its own: a game's UT is this plus its time difference (a subspace's, or a
+        // warping game's reported one)
+        /// <summary>The server clock in seconds (a subspace's UT is this plus its time difference).</summary>
+        public static double ServerClock() => TimeUtil.TicksToSeconds(LunaNetworkTime.UtcNow.Ticks - TimeContext.StartTime.Ticks);
 
         public static string Keeper { get { Load(); return _keeper; } }
         public static bool Pending { get { Load(); CheckDone(); return !double.IsNaN(_toUt); } }
@@ -146,5 +150,8 @@ namespace Server.System
 //   "Master" as before (a keeper set with /warp keeper, kept in TimeKeeper.txt, still
 //   wins).
 //   (12) Requests, their end (cancelled or done) and a new keeper go to the warp log.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-245: ServerClock() on its own (LatestUt uses it), for a warping game's UT
+//   (the server clock plus its reported time difference) in WarpAlarmSystem.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

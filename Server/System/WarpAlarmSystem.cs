@@ -40,6 +40,19 @@ namespace Server.System
         private static int _nextId = 1;
         private static string FilePath => Path.Combine(ServerContext.UniverseDirectory, "Alarms.txt");
 
+        // FORK: R4-245 (r4) -- an alarm set when another game's warp had already passed it is not applied to that warp. Its end was
+        // held back to the alarm: a jump back in game time by the whole overshoot (a test: 19,138 s), not safe for a craft that
+        // crossed a sphere of influence or the air in it (the reverse of the forced sync's sphere rule). Each warping game's time
+        // comes every second (WarpingTime); when an alarm is set, that game's time now is estimated from its last two reports, plus
+        // ReactSeconds at its rate (the alarm's way to the game and the game's next check: a warp that close cannot stop before it
+        // either). The alarm stays for every other warp; games behind it are moved past it by the forced sync, at their own safe
+        // moment (a mod may hold that move, as the AI Bridge does while it waits for a node).
+        private const double ReactSeconds = 0.5;
+        private const double ReportStaleSeconds = 5;
+        private class Report { public DateTime At = DateTime.MinValue, PrevAt = DateTime.MinValue; public double Ut = double.NaN, PrevUt = double.NaN; }
+        private static readonly Dictionary<string, Report> WarpingGames = new Dictionary<string, Report>();
+        private static readonly Dictionary<string, HashSet<int>> PassedBy = new Dictionary<string, HashSet<int>>();
+
         /// <summary>The alarms not yet dropped, earliest first.</summary>
         public static Alarm[] Current()
         {
@@ -53,10 +66,73 @@ namespace Server.System
 
         /// <summary>The UT a warp from fromUt toward toUt must end at for the alarms (LeadSeconds before the first one it would
         /// pass), and that alarm; toUt and null when none is in the way.</summary>
-        public static double CutAt(double fromUt, double toUt, out Alarm by)
+        public static double CutAt(double fromUt, double toUt, out Alarm by) => CutAt(fromUt, toUt, null, out by, out _);
+
+        // FORK: R4-245 (r4) -- warper: the player whose warp ends here; an alarm its warp had passed when it was set is skipped
+        /// <summary>As CutAt; the alarms in the way that warper's warp had already passed when they were set are skipped (and
+        /// returned, those before the cut).</summary>
+        public static double CutAt(double fromUt, double toUt, string warper, out Alarm by, out Alarm[] skipped)
         {
-            by = Current().FirstOrDefault(a => a.Ut - LeadSeconds > fromUt && a.Ut - LeadSeconds < toUt);
+            HashSet<int> passed = null;
+            if (!string.IsNullOrEmpty(warper))
+                lock (Lock)
+                    if (PassedBy.TryGetValue(warper, out var marked)) passed = new HashSet<int>(marked);
+            var skip = new List<Alarm>();
+            by = null;
+            foreach (var a in Current().Where(a => a.Ut - LeadSeconds > fromUt && a.Ut - LeadSeconds < toUt))
+            {
+                if (passed != null && passed.Contains(a.Id)) { skip.Add(a); continue; }
+                by = a;
+                break;
+            }
+            skipped = skip.ToArray();
             return by == null ? toUt : by.Ut - LeadSeconds;
+        }
+
+        // FORK: R4-245 (r4) -- the warping games' times
+        /// <summary>A warping game's time (WarpingTimeMsgData, every second): its game UT now.</summary>
+        public static void WarpingTime(string player, double ut)
+        {
+            if (string.IsNullOrEmpty(player) || double.IsNaN(ut) || double.IsInfinity(ut)) return;
+            lock (Lock)
+            {
+                if (!WarpingGames.TryGetValue(player, out var r)) WarpingGames[player] = r = new Report();
+                r.PrevAt = r.At;
+                r.PrevUt = r.Ut;
+                r.At = DateTime.UtcNow;
+                r.Ut = ut;
+            }
+        }
+
+        /// <summary>A game's warp began or ended (its subspace changed): its reports, and the alarms its warp had passed, go.</summary>
+        public static void WarpChanged(string player)
+        {
+            if (string.IsNullOrEmpty(player)) return;
+            lock (Lock)
+            {
+                WarpingGames.Remove(player);
+                PassedBy.Remove(player);
+            }
+        }
+
+        /// <summary>(under Lock) The warping games (but the one named) whose time now, estimated, is at or past this UT, or would
+        /// be within ReactSeconds at its rate; with that estimate.</summary>
+        private static List<KeyValuePair<string, double>> WarpsPast(double ut, string but)
+        {
+            var now = DateTime.UtcNow;
+            var past = new List<KeyValuePair<string, double>>();
+            foreach (var kv in WarpingGames)
+            {
+                var r = kv.Value;
+                if (kv.Key == but || double.IsNaN(r.Ut)) continue;
+                var age = (now - r.At).TotalSeconds;
+                if (age > ReportStaleSeconds) continue;   // (no longer warping, or its reports stopped)
+                var gap = (r.At - r.PrevAt).TotalSeconds;
+                var rate = !double.IsNaN(r.PrevUt) && gap > 0.05 && gap < ReportStaleSeconds ? Math.Max(0, (r.Ut - r.PrevUt) / gap) : 0;
+                var at = r.Ut + rate * Math.Max(0, age);
+                if (at + rate * ReactSeconds >= ut) past.Add(new KeyValuePair<string, double>(kv.Key, at));
+            }
+            return past;
         }
 
         public static string Describe(Alarm a) => "alarm " + a.Id + " '" + a.Name + "' by " + a.Owner + " at UT " + TimeKeeperSystem.Fmt(a.Ut);
@@ -71,6 +147,7 @@ namespace Server.System
             if (double.IsNaN(ut) || double.IsInfinity(ut)) return "Give the alarm's time: a UT, or +seconds from the newest time.";
             if (ut <= latest + LeadSeconds) return "UT " + TimeKeeperSystem.Fmt(ut) + " is not ahead of the newest time (UT " + TimeKeeperSystem.Fmt(latest) + ") by more than " + LeadSeconds + " s: no warp could stop before it.";
             Alarm added;
+            List<KeyValuePair<string, double>> past;
             Load();
             lock (Lock)
             {
@@ -78,11 +155,29 @@ namespace Server.System
                 var same = _alarms.FirstOrDefault(a => a.Owner == owner && string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
                 if (same != null) { same.Ut = ut; same.Set = DateTime.UtcNow; added = same; }
                 else { added = new Alarm { Id = _nextId++, Ut = ut, Owner = owner, Name = name, Set = DateTime.UtcNow }; _alarms.Add(added); }
+                // FORK: R4-245 (r4) -- the warps already past its stop (a moved alarm is judged again; the owner's own warp never: a game
+                // sets an alarm ahead of its own time)
+                foreach (var marked in PassedBy.Values) marked.Remove(added.Id);
+                past = WarpsPast(added.Ut - LeadSeconds, owner);
+                foreach (var p in past)
+                {
+                    if (!PassedBy.TryGetValue(p.Key, out var marked)) PassedBy[p.Key] = marked = new HashSet<int>();
+                    marked.Add(added.Id);
+                }
                 Save();
             }
             WarpTurnSystem.Log("alarm", owner, "set: " + Describe(added) + " (+" + TimeKeeperSystem.Fmt(ut - latest) + " s from the newest time)");
+            // FORK: R4-245 (r4) -- said to the setter, the server log and the warp log
+            var passed = string.Join("; ", past.Select(p => p.Key + "'s warp is already past it (its game at about UT " + TimeKeeperSystem.Fmt(p.Value) + ")"));
+            if (past.Count > 0)
+            {
+                LunaLog.Warning("Warp alarm: " + Describe(added) + " is not applied to the warp now running: " + passed);
+                WarpTurnSystem.Log("alarm", owner, "not applied to the warp now running: " + passed);
+            }
             WarpGateSystem.Broadcast();
-            return "Set " + Describe(added) + ": every warp stops " + LeadSeconds + " s before it.";
+            return "Set " + Describe(added) + ": every warp stops " + LeadSeconds + " s before it." +
+                   (past.Count == 0 ? string.Empty : " But " + passed + ": that warp is not held back to it (a jump back in time is not safe); when it ends, " +
+                                                     "every game behind is told to move past it at its own safe moment.");
         }
 
         /// <summary>Removes the alarm named (id, or name; "all" for all of the asker's), by its owner or the console.</summary>
@@ -207,5 +302,14 @@ namespace Server.System
 //   (28) WarpAlarmSystem: Add (any player; its own alarm of the same name moves), Remove
 //   (owner or console; "all"), the list, Universe/Alarms.txt, dropped 10 min of game
 //   time after passing, CutAt for the subspace guard and the time keeper, the warp log.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-245: an alarm set when another game's warp had already passed its stop is
+//   not applied to that warp. The server held that warp's end back to it: a test's game jumped
+//   back 19,138 s of game time, which is not safe for a craft that crossed a sphere of
+//   influence or the air in the overshoot. WarpingTime keeps each warping game's last two
+//   reported times; Add estimates each one's time now (plus ReactSeconds at its rate) and marks
+//   the alarm passed by those already past its stop (never the owner's own warp), tells the
+//   setter, the server log and the warp log; CutAt(.., warper, ..) skips the marked alarms for
+//   that warp; WarpChanged drops a game's reports and marks when its warp begins or ends.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
