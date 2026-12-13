@@ -290,7 +290,7 @@ namespace LmpClient.Systems.KerbalSys
                 var refreshDialog = false;
                 while (KerbalsToRemove.TryDequeue(out var kerbalNameToRemove))
                 {
-                    var kerbalToRemove = HighLogic.CurrentGame.CrewRoster.Crew.FirstOrDefault(k => k.name == kerbalNameToRemove);
+                    var kerbalToRemove = FindInRoster(kerbalNameToRemove);   // FORK: R4-233 (r4) -- the whole roster, not only Crew
                     if (kerbalToRemove != null)
                     {
                         HighLogic.CurrentGame.CrewRoster.Remove(kerbalToRemove);
@@ -392,6 +392,15 @@ namespace LmpClient.Systems.KerbalSys
 
         private static int FirstNameLength(ConfigNode node) => FirstName(node?.GetValue("name")).Length;
 
+        // FORK: R4-233 (r4) -- a kerbal by name in the whole roster (Crew, Applicants, Tourist, Unowned). Only Crew was looked in: a server
+        // update to an existing applicant, tourist or unowned kerbal went to AddCrewMember (refused: already there) and a removal of one
+        // was never applied (a game kept unowned kerbals the server had removed)
+        private static ProtoCrewMember FindInRoster(string name)
+        {
+            var roster = HighLogic.CurrentGame.CrewRoster;
+            return roster.Crew.Concat(roster.Applicants).Concat(roster.Tourist).Concat(roster.Unowned).FirstOrDefault(k => k != null && k.name == name);
+        }
+
         // FORK: R4-232 (r4) -- the kerbals already in the roster whose names hold this one's first name (the likely reason for a refusal)
         private static string NamesHolding(string name)
         {
@@ -415,7 +424,7 @@ namespace LmpClient.Systems.KerbalSys
                 return;
             }
 
-            var existingKerbal = HighLogic.CurrentGame.CrewRoster.Crew.FirstOrDefault(k => k.name == protoCrew.name);
+            var existingKerbal = FindInRoster(protoCrew.name);   // FORK: R4-233 (r4) -- the whole roster, not only Crew
 
             if (existingKerbal == null)
             {
@@ -563,5 +572,10 @@ namespace LmpClient.Systems.KerbalSys
 //   first names first (stable); LoadKerbal checks AddCrewMember's result and logs a
 //   refused kerbal with the kerbals whose names hold its first name. A test game joining
 //   after "Bob Kerman"'s file was rewritten (so sent after "Bobuki Kerman") had no Bob.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-233: kerbals are found by name in the whole roster (FindInRoster: Crew,
+//   Applicants, Tourist, Unowned) for a removal and for an update; only Crew was looked in, so a
+//   server update to an existing applicant, tourist or unowned kerbal was refused as a new one and a
+//   removal of one was never applied.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
