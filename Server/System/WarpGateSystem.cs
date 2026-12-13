@@ -311,10 +311,12 @@ namespace Server.System
             msg.HoldOwners = holdOwners;
             msg.HoldReasons = holdReasons;
             msg.HoldSecondsLeft = holdLeft;
-            msg.AlarmCount = 0;
-            msg.AlarmUts = new double[0];
-            msg.AlarmOwners = new string[0];
-            msg.AlarmNames = new string[0];
+            // FORK: lmp-cs41 (28) -- phase 2: the shared alarms
+            var alarms = WarpAlarmSystem.Current();
+            msg.AlarmCount = alarms.Length;
+            msg.AlarmUts = alarms.Select(a => a.Ut).ToArray();
+            msg.AlarmOwners = alarms.Select(a => a.Owner).ToArray();
+            msg.AlarmNames = alarms.Select(a => a.Name).ToArray();
             MessageQueuer.SendToClient<WarpSrvMsg>(client, msg);
         }
 
@@ -467,5 +469,8 @@ namespace Server.System
 //   (25) ShutFor(player) and WhyNoWarp() add another player's (any, for everyone) flight
 //   hold, so the subspace guard, the turn taking and the time keeper's /warp all see it;
 //   SendTo fills the gate message's hold block and TurnPaused.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 2): SendTo fills the gate message's alarm block.
+//   Change set lmp-cs41 (28).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

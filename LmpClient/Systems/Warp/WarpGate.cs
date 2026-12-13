@@ -204,12 +204,25 @@ namespace LmpClient.Systems.Warp
             return null;
         }
 
+        // FORK: lmp-cs41 (29) -- phase 2: every warp ends this long before a shared alarm (the server's WarpAlarmSystem.LeadSeconds)
+        public const double AlarmLead = 60;
+
+        /// <summary>The first shared alarm a warp from this UT would have to stop before (its stop not yet passed), or null.</summary>
+        public static Alarm NextAlarm(double ut) => Alarms.FirstOrDefault(a => a.Ut > ut);
+
+        public static string DescribeAlarm(Alarm a) => a.Owner + "'s alarm '" + a.Name + "' at UT " + a.Ut.ToString("F0");
+
         /// <summary>Why this game may not start a warp now, or null.</summary>
         public static string WhyNoWarp()
         {
             var me = SettingsSystem.CurrentSettings.PlayerName;
             var shut = ShutFor(me); // FORK: lmp-cs41 (17) -- R4-126 (was Shut(): this game's own window refused its warps)
             if (shut != null) return shut;
+            // FORK: lmp-cs41 (29) -- phase 2: no warp inside the last 60 s before a shared alarm (it starts again once the alarm has passed)
+            var now = Planetarium.fetch != null ? Planetarium.GetUniversalTime() : double.NaN;
+            var alarm = double.IsNaN(now) ? null : NextAlarm(now);
+            if (alarm != null && alarm.Ut - AlarmLead <= now)
+                return DescribeAlarm(alarm) + " is " + (alarm.Ut - now).ToString("F0") + " s away: no warp until it has passed (its owner may remove it: /alarm off " + alarm.Name + ")";
             // FORK: lmp-cs41 (17) -- another player's warp turn
             var turn = TurnRefusal(me);
             if (turn != null) return turn;
@@ -271,5 +284,8 @@ namespace LmpClient.Systems.Warp
 // 2026-12-13 - lmp-cs41 (phase 3): ShutFor(me) adds another player's flight hold (not
 //   this game's own: review H1), so a warp is refused and a warp under way stops for it.
 //   Change set lmp-cs41 (27).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 2): AlarmLead, NextAlarm, DescribeAlarm; WhyNoWarp refuses a
+//   warp within 60 s of the next shared alarm. Change set lmp-cs41 (29).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -22,7 +22,10 @@ namespace Server.Message
                 ["/warp"] = WarpTurnSystem.WarpFromChat,
                 ["/queue"] = WarpTurnSystem.QueueFromChat,
                 ["/time"] = WarpTurnSystem.TimeFromChat,
-                ["/warplog"] = WarpTurnSystem.LogFromChat
+                ["/warplog"] = WarpTurnSystem.LogFromChat,
+                // FORK: lmp-cs41 (28) -- phase 2: shared alarms
+                ["/alarm"] = WarpAlarmSystem.FromChat,
+                ["/alarms"] = WarpAlarmSystem.ListFromChat
             };
 
         public override void HandleMessage(ClientStructure client, IClientMessageBase message)
@@ -73,5 +76,8 @@ namespace Server.Message
 //   ask for the turn; "done": end it or leave the queue), /queue, /time and /warplog [n].
 //   Each answers the asker in the chat and is not relayed. The time keeper's /warp stays
 //   a console command (WarpCommand).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 2): /alarm and /alarms in the chat's warp commands
+//   (WarpAlarmSystem). Change set lmp-cs41 (28).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

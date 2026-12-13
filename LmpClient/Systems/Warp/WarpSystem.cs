@@ -259,9 +259,37 @@ namespace LmpClient.Systems.Warp
                 if (!string.IsNullOrEmpty(warping) && warping != me)
                     why = warping + " started warping first: one warp at a time";
             }
-            if (why == null) return;
+            if (why == null)
+            {
+                EaseForAlarm(); // FORK: lmp-cs41 (29) -- phase 2
+                return;
+            }
             TimeWarp.SetRate(0, true);
             TellGate("Warp stopped: " + why);
+        }
+
+        // FORK: lmp-cs41 (29) -- phase 2: a warp eases down so that it ends 60 s of game time before the next shared alarm, whoever
+        // warps (R8), the keys and other mods included: each check (every 250 ms) the rate steps down while two real seconds at it
+        // would pass the stop; at the stop it ends, and the game says for which alarm (the server's guard holds the time there too)
+        private void EaseForAlarm()
+        {
+            var now = Planetarium.GetUniversalTime();
+            var alarm = WarpGate.NextAlarm(now);
+            if (alarm == null) return;
+            var left = alarm.Ut - WarpGate.AlarmLead - now;
+            if (left <= 0)
+            {
+                TimeWarp.SetRate(0, true);
+                TellGate("Warp stopped " + WarpGate.AlarmLead.ToString("F0") + " s before " + WarpGate.DescribeAlarm(alarm));
+                return;
+            }
+            var rates = TimeWarp.WarpMode == TimeWarp.Modes.HIGH ? TimeWarp.fetch.warpRates : TimeWarp.fetch.physicsWarpRates;
+            var index = TimeWarp.CurrentRateIndex;
+            var to = index;
+            while (to > 0 && rates[to] * 2.0 > left) to--;
+            if (to == index) return;
+            TimeWarp.SetRate(to, false);
+            LunaLog.Log("[LMP]: Warp eases down to " + rates[to] + "x for " + WarpGate.DescribeAlarm(alarm) + " (" + left.ToString("F0") + " s to the stop)");
         }
 
         /// <summary>For the SetRate patch: may a warp start now? Tells the player why not.</summary>
@@ -616,5 +644,9 @@ namespace LmpClient.Systems.Warp
 // 2026-12-13 - lmp-cs41 (phase 3): ReportWarpTurnBusy also sends the flight hold
 //   (WarpFlightHold.Step), on a change of busy or hold and every 60 s while either stands.
 //   Change set lmp-cs41 (26).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 2): EaseForAlarm, from EnforceWarpGate: the rate steps down
+//   while two real seconds at it would pass the stop 60 s before the next shared alarm,
+//   and the warp ends there with a line on screen. Change set lmp-cs41 (29).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

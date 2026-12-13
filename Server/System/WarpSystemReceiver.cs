@@ -40,6 +40,21 @@ namespace Server.System
                     message.ServerTimeDifference = previousLatestSubspaceTime;
                 }
 
+                // FORK: lmp-cs41 (28) -- phase 2: no warp passes a shared alarm: its new time is held to 60 s before the first alarm
+                // it would pass (every warp, its owner's too: R8; a client of this phase eases down before it by itself)
+                if (WarpGateSystem.Active)
+                {
+                    var clock = TimeKeeperSystem.LatestUt() - previousLatestSubspaceTime;
+                    var cutUt = WarpAlarmSystem.CutAt(clock + previousLatestSubspaceTime, clock + message.ServerTimeDifference, out var alarm);
+                    if (alarm != null)
+                    {
+                        LunaLog.Warning($"Warp alarm: {client.PlayerName}'s warp is held to UT {TimeKeeperSystem.Fmt(cutUt)}, {WarpAlarmSystem.LeadSeconds} s before {WarpAlarmSystem.Describe(alarm)}");
+                        WarpTurnSystem.Log("clamp", client.PlayerName, "warp held to " + WarpAlarmSystem.LeadSeconds + " s before " + WarpAlarmSystem.Describe(alarm) + ": " +
+                                           TimeKeeperSystem.Fmt(clock + message.ServerTimeDifference - cutUt) + " s refused");
+                        message.ServerTimeDifference = cutUt - clock;
+                    }
+                }
+
                 //Create Subspace
                 WarpContext.Subspaces.TryAdd(WarpContext.NextSubspaceId, new Subspace(WarpContext.NextSubspaceId, message.ServerTimeDifference, client.PlayerName));
 
@@ -176,5 +191,9 @@ namespace Server.System
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-13 - lmp-cs41 (phase 3): HandleState passes the flight hold to
 //   WarpTurnSystem.SetHold (never a spectator's). Change set lmp-cs41 (25).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 2): the subspace guard holds a warp's new time to 60 s
+//   before the first shared alarm it would pass (every warp, its owner's too: R8).
+//   Change set lmp-cs41 (28).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

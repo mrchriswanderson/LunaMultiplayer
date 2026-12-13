@@ -47,7 +47,7 @@ namespace Server.Command.Command
                     if ((why = WarpGateSystem.WhyNoWarp()) != null) { why = "Warp refused: " + why; break; }
                     var p = rest.Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries);
                     if (p.Length == 0 || !double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var ut)) { why = "Usage: /warp ut <UT> [reason]"; break; }
-                    why = TimeKeeperSystem.Request(ut, p.Length > 1 ? p[1] : string.Empty);
+                    why = TimeKeeperSystem.Request(AlarmCut(ut), p.Length > 1 ? p[1] : string.Empty); // FORK: lmp-cs41 (28)
                     break;
                 }
                 default:
@@ -55,12 +55,23 @@ namespace Server.Command.Command
                     if ((why = WarpGateSystem.WhyNoWarp()) != null) { why = "Warp refused: " + why; break; } // FORK: lmp-cs27 (11), lmp-cs41 (15) (R9)
                     if (!double.TryParse(first.TrimEnd('s'), NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) || seconds <= 0)
                     { why = "Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp"; break; }
-                    why = TimeKeeperSystem.Request(TimeKeeperSystem.LatestUt() + seconds, rest);
+                    why = TimeKeeperSystem.Request(AlarmCut(TimeKeeperSystem.LatestUt() + seconds), rest); // FORK: lmp-cs41 (28)
                     break;
                 }
             }
             if (why != null) LunaLog.Normal(why);
             return true;
+        }
+
+        // FORK: lmp-cs41 (28) -- phase 2: the time keeper's target cut to 60 s before the first alarm on the way (R8: every warp)
+        private static double AlarmCut(double ut)
+        {
+            var cut = WarpAlarmSystem.CutAt(TimeKeeperSystem.LatestUt(), ut, out var by);
+            if (by == null) return ut;
+            var line = "Warp target UT " + TimeKeeperSystem.Fmt(ut) + " cut to UT " + TimeKeeperSystem.Fmt(cut) + ", " + WarpAlarmSystem.LeadSeconds + " s before " + WarpAlarmSystem.Describe(by);
+            LunaLog.Normal(line);
+            WarpTurnSystem.Log("alarm", "server console", line);
+            return cut;
         }
     }
 }
@@ -88,5 +99,8 @@ namespace Server.Command.Command
 //   everyone-WhyNoWarp). /warp off while the keeper is warping toward its request also
 //   says so in every game's chat. The chat's /warp is the players' turn command
 //   (WarpTurnSystem); this console /warp keeps its meaning.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 2): the time keeper's target cut to 60 s before the first
+//   shared alarm on the way (AlarmCut), in the log and the warp log. Change set lmp-cs41 (28).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

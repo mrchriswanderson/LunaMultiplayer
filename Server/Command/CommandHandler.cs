@@ -1,4 +1,5 @@
-﻿using Server.Command.Command;
+﻿using Server.System;
+using Server.Command.Command;
 using Server.Context;
 using Server.Log;
 using System;
@@ -31,6 +32,8 @@ namespace Server.Command
             RegisterCommand("universe", new UniverseCommand().Execute, "Prints the server's record of the universe as JSON. Usage: /universe [subspaces,players,vessels,kerbals,locks]"); // FORK: lmp-cs24
             RegisterCommand("hold", new HoldCommand().Execute, "The incident hold: every game's AI Bridge refuses changing commands while it is on. Usage: /hold [reason | off]"); // FORK: lmp-cs25
             RegisterCommand("stay", new StayCommand().Execute, "No-warp windows: nobody warps while one is open. Usage: /stay | /stay <minutes> [reason] | /stay open [reason] | /stay <minutes> for <player> [reason] | /stay off [player|all]"); // FORK: lmp-cs27
+            // FORK: lmp-cs41 (28) -- phase 2: shared alarms at the console (removes any player's)
+            RegisterCommand("alarm", a => { LunaLog.Normal(WarpAlarmSystem.Command("server console", a, true)); return true; }, "Shared alarms: every warp stops 60 s before one. Usage: /alarm | /alarm <UT or +seconds> <name> | /alarm off <id|name|all>");
             RegisterCommand("warp", new WarpCommand().Execute, "The time keeper's warp request: its AI Bridge (the master by default) warps the universe ahead; the others sync. Usage: /warp <seconds> [reason] | /warp ut <UT> [reason] | /warp off | /warp keeper <player> | /warp"); // FORK: lmp-cs26
             // FORK: lmp-cs41 (14) -- the warp turn and its queue, the time, the warp log (players type the same in LMP's chat)
             RegisterCommand("queue", new QueueCommand().Execute, "The warp turn and its queue (players: /queue in LMP's chat). Usage: /queue");
@@ -155,5 +158,8 @@ namespace Server.Command
 //   Change set lmp-cs41
 //   (14) "queue", "time" and "warplog" registered (QueueCommand, TimeCommand,
 //   WarpLogCommand): the texts a player gets from /queue, /time and /warplog in the chat.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 2): the console's /alarm (removes any player's alarm).
+//   Change set lmp-cs41 (28).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
