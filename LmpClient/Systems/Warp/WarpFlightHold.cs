@@ -61,13 +61,15 @@ namespace LmpClient.Systems.Warp
                 // (a craft destroyed in flight stays the game's active vessel until the scene changes, its situation frozen: no parts,
                 // no root, or dead, it holds nothing; test-14 H2: a lob burnt up in the entry held every warp for minutes)
                 if (v.rootPart == null || v.parts == null || v.parts.Count == 0 || v.state == Vessel.State.DEAD) return null;
-                if (Frozen(v)) return null;
+                // (the frozen guard only where no engine pushes: a lander hovering still keeps its hold; test-14 review)
+                var power = UnderPower(v);
+                if (Frozen(v) && !power) return null;
                 var body = v.mainBody;
                 var name = body.bodyName;
                 var onGround = v.LandedOrSplashed || v.situation == Vessel.Situations.PRELAUNCH;
                 // (in the air first: an ascent reads "in the air" from lift-off to the top of the air, burning or coasting; test-14 H1)
                 if (!onGround && body.atmosphere && v.altitude < body.atmosphereDepth) return "in the air of " + name;
-                if (UnderPower(v)) return onGround ? "engines lit on the ground of " + name : "under power (a burn) near " + name;
+                if (power) return onGround ? "engines lit on the ground of " + name : "under power (a burn) near " + name;
                 if (onGround) return null;
                 if (body.atmosphere)
                 {
