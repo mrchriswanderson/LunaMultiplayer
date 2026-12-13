@@ -332,7 +332,12 @@ namespace LmpClient.Systems.KerbalSys
         private void ProcessKerbalQueue()
         {
             var refreshDialog = false;
-            while (KerbalsToProcess.TryDequeue(out var kerbalUpdate))
+            // FORK: R4-232 (r4) -- the queue taken whole and loaded shorter first names first (a stable order: one kerbal's updates keep
+            // theirs). KSP's roster refused "Bob Kerman" when "Bobuki Kerman" was loaded before him, with no word: the server sends its
+            // kerbal files oldest first, Bob's file was rewritten at a recovery, and every game that joined after it had no Bob
+            var batch = new List<KerbalUpdate>();
+            while (KerbalsToProcess.TryDequeue(out var queued)) batch.Add(queued);
+            foreach (var kerbalUpdate in batch.OrderBy(k => FirstNameLength(k.Node)))
             {
                 var kerbalNode = kerbalUpdate.Node;  // FORK: lmp-cs21 (d)
                 try
@@ -377,6 +382,27 @@ namespace LmpClient.Systems.KerbalSys
             }
         }
 
+        // FORK: R4-232 (r4) -- a kerbal's first name (its name without the last word), for the load order
+        private static string FirstName(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return string.Empty;
+            var space = name.LastIndexOf(' ');
+            return space > 0 ? name.Substring(0, space) : name;
+        }
+
+        private static int FirstNameLength(ConfigNode node) => FirstName(node?.GetValue("name")).Length;
+
+        // FORK: R4-232 (r4) -- the kerbals already in the roster whose names hold this one's first name (the likely reason for a refusal)
+        private static string NamesHolding(string name)
+        {
+            var first = FirstName(name);
+            if (first.Length == 0) return "none";
+            var roster = HighLogic.CurrentGame.CrewRoster;
+            var all = roster.Crew.Concat(roster.Applicants).Concat(roster.Tourist).Concat(roster.Unowned);
+            var names = all.Where(k => k != null && k.name != name && k.name.Contains(first)).Select(k => k.name).ToArray();
+            return names.Length > 0 ? string.Join(", ", names) : "none";
+        }
+
         /// <summary>
         /// Creates or updates a kerbal
         /// </summary>
@@ -393,7 +419,13 @@ namespace LmpClient.Systems.KerbalSys
 
             if (existingKerbal == null)
             {
-                HighLogic.CurrentGame.CrewRoster.AddCrewMember(protoCrew);
+                // FORK: R4-232 (r4) -- a kerbal KSP's roster refuses is said, not lost without a word
+                if (!HighLogic.CurrentGame.CrewRoster.AddCrewMember(protoCrew))
+                {
+                    LunaLog.LogWarning($"[LMP]: KSP's roster refused kerbal '{protoCrew.name}' ({protoCrew.type}, {protoCrew.rosterStatus}): it is not in this game. " +
+                                       $"Kerbals whose names hold its first name: {NamesHolding(protoCrew.name)}");
+                    return;
+                }
                 LastKnownServerStatus[protoCrew.name] = protoCrew.rosterStatus;  // FORK: lmp-cs21 (b)
             }
             else
@@ -526,5 +558,10 @@ namespace LmpClient.Systems.KerbalSys
 //   does not run while this game warps when the server has a rule (its clock is then
 //   ahead of the server's, which would refuse the kerbal as early and send it back). The
 //   received-status log line carries a missing kerbal's return time (UT).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-232 (r4): ProcessKerbalQueue takes the queue whole and loads shorter
+//   first names first (stable); LoadKerbal checks AddCrewMember's result and logs a
+//   refused kerbal with the kerbals whose names hold its first name. A test game joining
+//   after "Bob Kerman"'s file was rewritten (so sent after "Bobuki Kerman") had no Bob.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
