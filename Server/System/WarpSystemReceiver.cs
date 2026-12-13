@@ -55,6 +55,19 @@ namespace Server.System
                     }
                 }
 
+                // FORK: lmp-cs41 (35) -- R11b's guard: no game gains time past a missed checkpoint (its limit has slack for a checkpoint's
+                // delay; time gained with nobody else online is never refused)
+                var ceiling = WarpCheckpointSystem.Ceiling(client.PlayerName);
+                if (!double.IsNaN(ceiling) && message.ServerTimeDifference > global::System.Math.Max(ceiling, previousLatestSubspaceTime))
+                {
+                    var heldTo = global::System.Math.Max(ceiling, previousLatestSubspaceTime);
+                    LunaLog.Warning($"Warp checkpoint: {client.PlayerName}'s warp went past a checkpoint: its new subspace is held to " +
+                                    $"{TimeKeeperSystem.Fmt(heldTo)} ({TimeKeeperSystem.Fmt(message.ServerTimeDifference - heldTo)} s refused)");
+                    WarpTurnSystem.Log("clamp", client.PlayerName, "warp went past a checkpoint: " +
+                                       TimeKeeperSystem.Fmt(message.ServerTimeDifference - heldTo) + " s refused");
+                    message.ServerTimeDifference = heldTo;
+                }
+
                 //Create Subspace
                 WarpContext.Subspaces.TryAdd(WarpContext.NextSubspaceId, new Subspace(WarpContext.NextSubspaceId, message.ServerTimeDifference, client.PlayerName));
 
@@ -196,5 +209,9 @@ namespace Server.System
 // 2026-12-13 - lmp-cs41 (phase 2): the subspace guard holds a warp's new time to 60 s
 //   before the first shared alarm it would pass (every warp, its owner's too: R8).
 //   Change set lmp-cs41 (28).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (35): R11b's guard: a new subspace is held to
+//   WarpCheckpointSystem.Ceiling (a checkpoint's limit plus slack, only while another game
+//   is online), with a warning and a warp-log "clamp" line.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

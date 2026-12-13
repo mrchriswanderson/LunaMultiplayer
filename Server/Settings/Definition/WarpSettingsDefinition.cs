@@ -38,6 +38,12 @@ namespace Server.Settings.Definition
         [XmlComment(Value = "With MasterPlayerName set: a checkpoint also comes after this many Kerbin days (6 hours each) of game time " +
                             "gained in one warp, whichever comes first with WarpCheckpointMinutes. 0 = no ceiling in game time")]
         public double WarpCheckpointGameDays { get; set; } = 30;
+
+        // FORK: lmp-cs41 (35) -- R11b's guard: its slack
+        [XmlComment(Value = "With WarpCheckpointGameDays set and another game online: the game time (seconds) a warp may gain past its " +
+                            "checkpoint's game-time limit before the server refuses the rest (a checkpoint can come about 3 s late at " +
+                            "100,000x). Default 500000 (5 s at 100,000x); lower it only to test the guard")]
+        public double WarpCheckpointSlackSeconds { get; set; } = 500000;
     }
 }// 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
 //   Change set lmp-cs16
@@ -51,5 +57,8 @@ namespace Server.Settings.Definition
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-13 - lmp-cs41 (34): WarpCheckpointMinutes (60) and WarpCheckpointGameDays (30),
 //   R11 and R11b: checkpoints in a long warp (Server/System/WarpCheckpointSystem.cs).
+//   Change set lmp-cs41
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (35): WarpCheckpointSlackSeconds (500000), R11b's guard's slack.
 //   Change set lmp-cs41
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
