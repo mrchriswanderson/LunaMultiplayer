@@ -239,6 +239,7 @@ namespace LmpClient.Systems.Warp
             var shutNow = WarpGate.Shut() != null;
             if (_gateWasShut && !shutNow) LunaLog.Log("[LMP]: Warp gate open");
             _gateWasShut = shutNow;
+            ResumeAfterPause(); // FORK: lmp-cs41 (34) -- R11
 
             if (TimeWarp.fetch == null || TimeWarp.CurrentRateIndex == 0) return;
             var me = SettingsSystem.CurrentSettings.PlayerName;
@@ -264,8 +265,53 @@ namespace LmpClient.Systems.Warp
                 EaseForAlarm(); // FORK: lmp-cs41 (29) -- phase 2
                 return;
             }
+            RememberForResume(); // FORK: lmp-cs41 (34) -- R11
             TimeWarp.SetRate(0, true);
             TellGate("Warp stopped: " + why);
+        }
+
+        // FORK: lmp-cs41 (34) -- R11: a warp stopped by a pause (the server's checkpoint in a long warp, or a player's /warp pause) goes on
+        // by itself at the rate it had, once the gate opens for this game again, within the pause's time and 30 s: a player need not press
+        // warp again after each checkpoint. Not in a game the AI Bridge drives (it hooks WarpTurnBusy): the bridge resumes its own
+        // programs' warps to their ends, and a warp with no end of its own must not go on there unasked. A warp the player starts or stops
+        // by hand meanwhile, a change of warp mode, or the time running out forgets it.
+        private int _resumeIndex = -1;
+        private TimeWarp.Modes _resumeMode;
+        private DateTime _resumeUntil;
+
+        private void RememberForResume()
+        {
+            _resumeIndex = -1;
+            if (WarpGate.Paused() == null || WarpGate.WarpTurnBusy != null || TimeWarp.CurrentRateIndex <= 0) return;
+            _resumeIndex = TimeWarp.CurrentRateIndex;
+            _resumeMode = TimeWarp.WarpMode;
+            _resumeUntil = DateTime.UtcNow.AddSeconds(Math.Max(30, WarpGate.PauseSecondsLeft) + 30);
+        }
+
+        private void ResumeAfterPause()
+        {
+            if (_resumeIndex <= 0 || TimeWarp.fetch == null) return;
+            if (DateTime.UtcNow > _resumeUntil || TimeWarp.WarpMode != _resumeMode || TimeWarp.CurrentRateIndex != 0 || SpectatorRole.Active)
+            {
+                _resumeIndex = -1;
+                return;
+            }
+            // (still paused, or another reason holds this game's warp: wait, without telling the player each time)
+            if (WarpGate.Paused() != null || WarpGate.WhyNoWarp() != null) return;
+            var index = _resumeIndex;
+            _resumeIndex = -1;
+            var rates = TimeWarp.WarpMode == TimeWarp.Modes.HIGH ? TimeWarp.fetch.warpRates : TimeWarp.fetch.physicsWarpRates;
+            if (index >= rates.Length) return;
+            // (through the SetRate patch, as a key press: the gate is asked again and the server hears of the warp)
+            TimeWarp.SetRate(index, false);
+            if (TimeWarp.CurrentRateIndex == 0)
+            {
+                // (the gate or the game refused it: the patch has told the player why)
+                LunaLog.Log("[LMP]: Warp not resumed after the pause: refused");
+                return;
+            }
+            DisplayMessage("Warp goes on after the pause (" + rates[index] + "x)", 6f);
+            LunaLog.Log("[LMP]: Warp resumed after the pause at " + rates[index] + "x");
         }
 
         // FORK: lmp-cs41 (29) -- phase 2: a warp eases down so that it ends 60 s of game time before the next shared alarm, whoever
@@ -650,5 +696,11 @@ namespace LmpClient.Systems.Warp
 // 2026-12-13 - lmp-cs41 (phase 2): EaseForAlarm, from EnforceWarpGate: the rate steps down
 //   while two real seconds at it would pass the stop 60 s before the next shared alarm,
 //   and the warp ends there with a line on screen. Change set lmp-cs41 (29).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (34): R11, a warp stopped by a pause (the server's checkpoint, or
+//   a player's /warp pause) goes on by itself at its rate once the gate opens for this
+//   game again (RememberForResume at the stop, ResumeAfterPause every check), through the
+//   SetRate patch; not where the AI Bridge hooks WarpTurnBusy (it resumes its programs'
+//   warps itself). Change set lmp-cs41 (34).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
