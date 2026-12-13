@@ -40,9 +40,12 @@ namespace LmpClient.Systems.Warp
 
         /// <summary>A pilot's sample older than this (real seconds) is no warp to follow.</summary>
         private const double FreshS = 2.5;
-        /// <summary>The pilot's time is run on from its last sample for at most this long: a pause or checkpoint stops the samples,
-        /// and the follower must not run on past the pilot.</summary>
-        private const double AgeCapS = 1.5;
+        /// <summary>The pilot's time is run on from its last sample for at most this long (the samples come every second).</summary>
+        private const double AgeCapS = 1.0;
+        /// <summary>The follower aims this many real seconds of the pilot's warp behind it: with AgeCapS, never past the pilot's last
+        /// sample, so a sudden stop (a pause, a checkpoint) leaves it behind, and the join moves its clock forward, not back (at
+        /// 100,000x one real second is about a Kerbin day).</summary>
+        private const double TrailS = 1.0;
         /// <summary>The lag is caught up over about this many real seconds.</summary>
         private const double CatchUpS = 2.0;
         /// <summary>No word of the pilot's warp: held at 1x this long, waiting for its new subspace, then let go.</summary>
@@ -144,10 +147,10 @@ namespace LmpClient.Systems.Warp
             }
             _quietSince = DateTime.MinValue;
 
-            // The pilot's time now: its last sample run on at its rate (not past AgeCapS), against this game's
+            // The pilot's time now: its last sample run on at its rate (not past AgeCapS), less the trail, against this game's
             var age = Math.Min(AgeCapS, (now - s.At).TotalSeconds);
             var pilotUT = TimeSyncSystem.ServerClockSec + s.Offset + (s.Rate - 1) * age;
-            var lag = pilotUT - Planetarium.GetUniversalTime();
+            var lag = pilotUT - s.Rate * TrailS - Planetarium.GetUniversalTime();
             SetIndex(IndexFor(s.Rate + lag / CatchUpS));
         }
 
@@ -234,7 +237,8 @@ namespace LmpClient.Systems.Warp
 //   half a second or more apart); Step, every 250 ms from WarpSystem: while a spectator
 //   watches a craft whose pilot warps on rails (subspace -1, a fresh sample, 5x or more),
 //   it sets this game's rails rate to the largest at or below the pilot's rate plus the lag
-//   over 2 s (the pilot's time run on from its last sample for 1.5 s at most), joins the
+//   over 2 s (aiming a second of the pilot's warp behind the pilot's time run on from its
+//   last sample for 1 s at most: never past its last sample, so the join moves forward), joins the
 //   pilot's new subspace when it stops, holds at 1x without word for 15 s then lets go.
 //   Following is read by the warp guards and the clock sync (lmp-cs42 (4)).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
