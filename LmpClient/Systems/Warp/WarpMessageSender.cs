@@ -61,13 +61,14 @@ namespace LmpClient.Systems.Warp
 
         // FORK: lmp-cs41 (19) -- this game's warp state for the server's warp turns: busy and why (empty: not busy); the flight
         // hold fields stay off until their phase
-        public void SendWarpStateMsg(string busy)
+        // FORK: lmp-cs41 (26) -- phase 3: the flight hold (empty: none)
+        public void SendWarpStateMsg(string busy, string hold = "")
         {
             var msgData = NetworkMain.CliMsgFactory.CreateNewMessageData<WarpStateMsgData>();
             msgData.PlayerName = SettingsSystem.CurrentSettings.PlayerName;
             msgData.Busy = busy ?? string.Empty;
-            msgData.HoldOn = false;
-            msgData.HoldReason = string.Empty;
+            msgData.HoldOn = !string.IsNullOrEmpty(hold);
+            msgData.HoldReason = hold ?? string.Empty;
 
             SendMessage(msgData);
         }
@@ -83,5 +84,8 @@ namespace LmpClient.Systems.Warp
 //   Change set lmp-cs41
 //   (19) SendWarpStateMsg: the State message (busy and why; the flight hold off), for
 //   WarpSystem's busy reporter.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 3): SendWarpStateMsg takes the flight hold (HoldOn,
+//   HoldReason). Change set lmp-cs41 (26).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -196,8 +196,12 @@ namespace LmpClient.Systems.Warp
             // FORK: lmp-cs41 (17) -- only a server that keeps turns lets a window's owner warp inside it (an older server's guard
             // still refuses the time that warp gains, leaving this game's clock ahead of its subspace)
             var w = Windows.Where(x => x.Owner != me || !ServerKeepsTurns).ToArray();
-            if (w.Length == 0) return null;
-            return Describe(w[0]) + (w.Length > 1 ? $" (and {w.Length - 1} more)" : string.Empty);
+            if (w.Length > 0) return Describe(w[0]) + (w.Length > 1 ? $" (and {w.Length - 1} more)" : string.Empty);
+            // FORK: lmp-cs41 (27) -- phase 3: another player's flight hold shuts the gate (this game's own does not: review H1); a
+            // warp under way stops for it
+            var h = Holds.Where(x => x.Owner != me).ToArray();
+            if (h.Length > 0) return "held by " + h[0].Owner + "'s flight (" + h[0].Reason + ")" + (h.Length > 1 ? $" and {h.Length - 1} more" : string.Empty) + ": no warp until it ends";
+            return null;
         }
 
         /// <summary>Why this game may not start a warp now, or null.</summary>
@@ -263,5 +267,9 @@ namespace LmpClient.Systems.Warp
 //   properties TurnOwner, TurnSecondsLeft, TurnPaused, Queue, QueuePlace, Holds, Alarms,
 //   ServerKeepsTurns, and the static field WarpTurnBusy (Func<string>: why this game is
 //   busy, or null), which an autopilot sets so its owner's turn is not ended idle.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 3): ShutFor(me) adds another player's flight hold (not
+//   this game's own: review H1), so a warp is refused and a warp under way stops for it.
+//   Change set lmp-cs41 (27).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

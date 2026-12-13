@@ -131,6 +131,8 @@ namespace Server.System
         {
             if (message.PlayerName != client.PlayerName) return;
             WarpTurnSystem.SetBusy(client.PlayerName, message.Busy);
+            // FORK: lmp-cs41 (25) -- phase 3: the flight hold the game reports for the craft it flies (never from a spectator)
+            WarpTurnSystem.SetHold(client.PlayerName, message.HoldOn && !client.IsSpectator, message.HoldReason);
         }
 
         public void HandleSubspaceRequest(ClientStructure client)
@@ -171,5 +173,8 @@ namespace Server.System
 //   keeps the time of its own warp (R4-126). Only where the games are told the gate.
 //   (12) The warp log: each clamp, and each time the newest time moves forward.
 //   (16) HandleState: a game's busy report goes to WarpTurnSystem.SetBusy.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 3): HandleState passes the flight hold to
+//   WarpTurnSystem.SetHold (never a spectator's). Change set lmp-cs41 (25).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

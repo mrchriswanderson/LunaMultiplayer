@@ -72,6 +72,8 @@ namespace Server.System
             if (HoldSystem.On) return "the incident hold is on (" + HoldSystem.Reason + ")";
             var w = Current();
             if (w.Length > 0) return Describe(w[0]) + (w.Length > 1 ? " (and " + (w.Length - 1) + " more)" : string.Empty);
+            var held = WarpTurnSystem.HeldFor(null); // FORK: lmp-cs41 (25) -- phase 3: any flight hold
+            if (held != null) return held;
             return WarpTurnSystem.InProgress();
         }
 
@@ -82,7 +84,8 @@ namespace Server.System
             if (HoldSystem.On) return "the incident hold is on (" + HoldSystem.Reason + ")";
             var w = Current().Where(x => x.Owner != player).ToArray();
             if (w.Length > 0) return Describe(w[0]) + (w.Length > 1 ? " (and " + (w.Length - 1) + " more)" : string.Empty);
-            return null;
+            // FORK: lmp-cs41 (25) -- phase 3: another player's flight hold shuts the gate as a window does (its own does not: H1)
+            return WarpTurnSystem.HeldFor(player);
         }
 
         // FORK: lmp-cs41 (7) -- per player (the server's guard and the warp turns): the hold, another's window, another's
@@ -299,13 +302,15 @@ namespace Server.System
             WarpTurnSystem.Snapshot(out var turnOwner, out var turnLeft, out var queue);
             msg.TurnOwner = turnOwner;
             msg.TurnSecondsLeft = turnLeft;
-            msg.TurnPaused = false;
+            // FORK: lmp-cs41 (25) -- phase 3: the flight holds, and the turn's clock standing still while one stands
+            WarpTurnSystem.HoldSnapshot(out var holdOwners, out var holdReasons, out var holdLeft, out var turnPaused);
+            msg.TurnPaused = turnPaused;
             msg.QueueCount = queue.Length;
             msg.Queue = queue;
-            msg.HoldCount = 0;
-            msg.HoldOwners = new string[0];
-            msg.HoldReasons = new string[0];
-            msg.HoldSecondsLeft = new double[0];
+            msg.HoldCount = holdOwners.Length;
+            msg.HoldOwners = holdOwners;
+            msg.HoldReasons = holdReasons;
+            msg.HoldSecondsLeft = holdLeft;
             msg.AlarmCount = 0;
             msg.AlarmUts = new double[0];
             msg.AlarmOwners = new string[0];
@@ -456,5 +461,11 @@ namespace Server.System
 //   (12) Windows opened and ended go to the warp log. A window's announcement says its
 //   owner may still warp (R4-126).
 //   (13) FromChat takes the words after "/stay" (the chat's command table splits them).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 3): flight holds in the gate.
+//   Change set lmp-cs41
+//   (25) ShutFor(player) and WhyNoWarp() add another player's (any, for everyone) flight
+//   hold, so the subspace guard, the turn taking and the time keeper's /warp all see it;
+//   SendTo fills the gate message's hold block and TurnPaused.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

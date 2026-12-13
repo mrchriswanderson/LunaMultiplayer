@@ -53,6 +53,13 @@ namespace Server.System
             public DateTime At;
         }
 
+        // FORK: lmp-cs41 (25) -- phase 3: a flight hold, as the player's game reports it (WarpStateMsgData HoldOn, HoldReason)
+        private class FlightHold
+        {
+            public string Reason;
+            public DateTime Since, At;
+        }
+
         /// <summary>What a change has to say, delivered once the lock is released.</summary>
         private class Outcome
         {
@@ -68,6 +75,10 @@ namespace Server.System
         private static DateTime _start, _lastWarp, _toldAt;
         private static readonly List<Waiting> Queue = new List<Waiting>();
         private static readonly Dictionary<string, Report> Busy = new Dictionary<string, Report>();
+        // FORK: lmp-cs41 (25) -- the flight holds, by player; dropped when not renewed for HoldStaleSeconds (a game renews every 60 s)
+        private static readonly Dictionary<string, FlightHold> Holds = new Dictionary<string, FlightHold>();
+        private const int HoldStaleSeconds = 150;
+        private static DateTime _lastTick = DateTime.MinValue;
 
         private static string LogFile => Path.Combine(ServerContext.UniverseDirectory, "WarpLog.txt");
         private static readonly object LogLock = new object();
@@ -84,6 +95,33 @@ namespace Server.System
                 owner = _owner;
                 secondsLeft = _owner.Length == 0 ? -1 : LeftSeconds();
                 queue = Queue.Select(q => q.Name).ToArray();
+            }
+        }
+
+        // FORK: lmp-cs41 (25) -- phase 3: the flight holds for the gate message, and whether the turn's clock stands still
+        /// <summary>The flight holds (owner, reason, -1: while it lasts) and whether a turn is paused by them.</summary>
+        public static void HoldSnapshot(out string[] owners, out string[] reasons, out double[] secondsLeft, out bool turnPaused)
+        {
+            lock (Turn)
+            {
+                owners = Holds.Keys.ToArray();
+                reasons = owners.Select(o => Holds[o].Reason).ToArray();
+                secondsLeft = owners.Select(o => -1.0).ToArray();
+                turnPaused = _owner.Length > 0 && Holds.Count > 0;
+            }
+        }
+
+        /// <summary>Another player's flight hold that keeps this player from warping (never its own: review H1), or null; with player
+        /// null, any hold (the time keeper's skip, the announcements).</summary>
+        public static string HeldFor(string player)
+        {
+            lock (Turn)
+            {
+                var others = Holds.Where(h => h.Key != player).ToList();
+                if (others.Count == 0) return null;
+                var first = others[0];
+                return "held by " + first.Key + "'s flight (" + first.Value.Reason + ", " + Span((DateTime.UtcNow - first.Value.Since).TotalSeconds) + " so far)"
+                       + (others.Count > 1 ? " and " + (others.Count - 1) + " more" : string.Empty) + ": no warp until it ends";
             }
         }
 
@@ -210,6 +248,47 @@ namespace Server.System
                 LunaLog.Normal("Warp turn: " + player + (why.Length == 0 ? " is no longer busy" : " is busy: " + why));
         }
 
+        // FORK: lmp-cs41 (25) -- phase 3: a game's flight hold (the craft it flies is in the air, coming down into it, coming down
+        // to an airless ground, or under power): the gate shuts for every other player, a turn's clock stands still; told to all
+        /// <summary>A game's flight hold report (WarpStateMsgData): on with its reason, renewed every 60 s, or off.</summary>
+        public static void SetHold(string player, bool on, string reason)
+        {
+            reason = (reason ?? string.Empty).Trim();
+            if (reason.Length > 120) reason = reason.Substring(0, 120);
+            if (on && reason.Length == 0) reason = "a flight";
+            var o = new Outcome();
+            var now = DateTime.UtcNow;
+            lock (Turn)
+            {
+                Holds.TryGetValue(player, out var was);
+                if (on && was == null)
+                {
+                    Holds[player] = new FlightHold { Reason = reason, Since = now, At = now };
+                    Log("hold", player, "began: " + reason);
+                    o.Announce.Add(player + "'s flight holds the warp: " + reason + ".");
+                    o.Changed = true;
+                }
+                else if (on)
+                {
+                    was.At = now;
+                    if (was.Reason != reason)
+                    {
+                        Log("hold", player, "now: " + reason);
+                        was.Reason = reason;
+                        o.Changed = true;
+                    }
+                }
+                else if (was != null)
+                {
+                    Holds.Remove(player);
+                    Log("hold", player, "ended after " + Span((now - was.Since).TotalSeconds));
+                    o.Announce.Add(player + "'s flight hold ended" + (Holds.Count == 0 ? ": the warp is open again." : "."));
+                    o.Changed = true;
+                }
+            }
+            Deliver(o);
+        }
+
         /// <summary>A player left: out of the queue; its turn passes on.</summary>
         public static void Disconnected(string player)
         {
@@ -217,6 +296,8 @@ namespace Server.System
             lock (Turn)
             {
                 Busy.Remove(player);
+                // FORK: lmp-cs41 (25) -- its flight hold ends with it
+                if (Holds.Remove(player)) { Log("hold", player, "ended: the player left"); o.Announce.Add(player + "'s flight hold ended (left the server)."); o.Changed = true; }
                 if (PlaceOf(player) > 0) Dequeue(player, "left the queue (left the server)", o);
                 if (_owner == player) EndTurn("ended: its owner left", o);
             }
@@ -246,6 +327,21 @@ namespace Server.System
             {
                 foreach (var stale in Busy.Where(b => (now - b.Value.At).TotalSeconds > BusyStaleSeconds || !connected.Contains(b.Key)).Select(b => b.Key).ToList())
                     Busy.Remove(stale);
+                // FORK: lmp-cs41 (25) -- a hold not renewed (its game stopped saying) ends; while any hold stands, a turn's clock and
+                // its idle clock stand still (the turn is paused, not used up)
+                foreach (var stale in Holds.Where(h => (now - h.Value.At).TotalSeconds > HoldStaleSeconds || !connected.Contains(h.Key)).Select(h => h.Key).ToList())
+                {
+                    Holds.Remove(stale);
+                    Log("hold", stale, "ended: no word from its game for " + HoldStaleSeconds + " s");
+                    o.Announce.Add(stale + "'s flight hold ended (no word from its game).");
+                    o.Changed = true;
+                }
+                if (_lastTick != DateTime.MinValue && Holds.Count > 0 && _owner.Length > 0)
+                {
+                    var stood = now - _lastTick;
+                    if (stood.TotalSeconds > 0 && stood.TotalSeconds < 30) { _start += stood; _lastWarp += stood; }
+                }
+                _lastTick = now;
 
                 if (!active)
                 {
@@ -589,5 +685,13 @@ namespace Server.System
 //   time, the guard's clamps, windows, the incident hold and the time keeper. The chat's
 //   and the console's /warp, /queue, /time and /warplog texts are here. Turns and the
 //   queue are not kept across a restart (every game joins again).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 3): flight holds.
+//   Change set lmp-cs41
+//   (25) SetHold (from a game's State message): a flight hold on, renewed, changed or
+//   off, logged ("hold") and announced; HeldFor(player): another player's hold (never
+//   the player's own: review H1), HeldFor(null) any; HoldSnapshot for the gate message.
+//   A hold not renewed for 150 s, or whose player left, ends. While any hold stands the
+//   turn's clock and its idle clock stand still (TurnPaused).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

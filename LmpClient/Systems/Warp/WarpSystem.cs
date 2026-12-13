@@ -295,6 +295,7 @@ namespace LmpClient.Systems.Warp
         private string _busySent = string.Empty;
         private DateTime _busySentAt = DateTime.MinValue;
         private bool _busyFailed;
+        private string _holdSent = string.Empty; // FORK: lmp-cs41 (26) -- phase 3
 
         private void ReportWarpTurnBusy()
         {
@@ -316,11 +317,17 @@ namespace LmpClient.Systems.Warp
                 }
             }
             if (busy.Length > 200) busy = busy.Substring(0, 200);
-            if (busy == _busySent && (busy.Length == 0 || (LunaComputerTime.UtcNow - _busySentAt).TotalSeconds < 60)) return;
+            // FORK: lmp-cs41 (26) -- phase 3: the flight hold of the craft flown, sent with the busy state: on a change of either,
+            // and every 60 s while either stands
+            var hold = WarpFlightHold.Step();
+            var same = busy == _busySent && hold == _holdSent;
+            if (same && ((busy.Length == 0 && hold.Length == 0) || (LunaComputerTime.UtcNow - _busySentAt).TotalSeconds < 60)) return;
             if (busy != _busySent) LunaLog.Log("[LMP]: Warp turn: " + (busy.Length == 0 ? "no longer busy" : "busy (" + busy + ")"));
+            if (hold != _holdSent) LunaLog.Log("[LMP]: Flight hold: " + (hold.Length == 0 ? "off" : "on (" + hold + ")"));
             _busySent = busy;
+            _holdSent = hold;
             _busySentAt = LunaComputerTime.UtcNow;
-            MessageSender.SendWarpStateMsg(busy);
+            MessageSender.SendWarpStateMsg(busy, hold);
         }
 
         // FORK: lmp-cs20 (15)
@@ -605,5 +612,9 @@ namespace LmpClient.Systems.Warp
 //   (19) ReportWarpTurnBusy, every second: WarpGate.WarpTurnBusy (set by another mod)
 //   asked safely; the State message sent when it changes and every 60 s while busy, only
 //   to a server that keeps turns and never from a spectator.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 3): ReportWarpTurnBusy also sends the flight hold
+//   (WarpFlightHold.Step), on a change of busy or hold and every 60 s while either stands.
+//   Change set lmp-cs41 (26).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
