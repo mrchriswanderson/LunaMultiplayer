@@ -439,6 +439,23 @@ namespace LmpClient.Systems.Warp
             }
             else
             {
+                // FORK: R4-235 (r4) -- not forward past the moment another craft (crewed, or this game's) would go into the air
+                // or down to the ground on rails: the active craft is SafeToSync's to judge
+                if (subspaceId > 0 && !SettingsSystem.CurrentSettings.IgnoreSyncChecks && Subspaces.TryGetValue(subspaceId, out var targetDifference))
+                {
+                    var forward = targetDifference - CurrentSubspaceTimeDifference;
+                    if (forward > 0.5)
+                    {
+                        var active = HighLogic.LoadedScene == GameScenes.FLIGHT && FlightGlobals.ActiveVessel != null ? FlightGlobals.ActiveVessel.id : Guid.Empty;
+                        var trap = ForcedSync.OtherCraftReason(forward, active);
+                        if (trap != null)
+                        {
+                            DisplayMessage($"Not synced ({forward:F0} s forward): {trap}", 8f);
+                            LunaLog.Log($"[LMP]: Sync to subspace {subspaceId} ({forward:F1} s) refused: {trap}");
+                            return;
+                        }
+                    }
+                }
                 CurrentSubspace = subspaceId;
             }
         }
@@ -718,5 +735,9 @@ namespace LmpClient.Systems.Warp
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-13 - lmp-cs41 (36): R4-234, a flight warps inside its own hold past another
 //   player's turn. EnforceWarpGate stops a warp for another's turn only when TurnRefusal says so.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-235: the manual Sync button does not move forward past the moment another
+//   craft (crewed, or this game's) would go into the air or down to the ground on rails
+//   (ForcedSync.OtherCraftReason, the active craft left to SafeToSync); IgnoreSyncChecks skips it.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

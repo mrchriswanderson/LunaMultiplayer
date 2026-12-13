@@ -1,4 +1,6 @@
 ﻿using LmpClient.Network;
+using LmpClient.Systems.Lock;
+using LmpClient.Systems.SettingsSys;
 using LmpClient.VesselUtilities;
 using System;
 using System.Collections.Generic;
@@ -81,7 +83,9 @@ namespace LmpClient.Systems.Warp
             if (TimeWarp.CurrentRate > 1.01f) return "time warp is on";
             // FORK: lmp-cs16 (10) -- never in the middle of a scene change (Launch pressed in the editor, a flight ending)
             if (HighLogic.LoadedScene == GameScenes.LOADING || HighLogic.LoadedScene == GameScenes.LOADINGBUFFER) return "a scene is loading";
-            if (HighLogic.LoadedScene != GameScenes.FLIGHT) return null;
+            // FORK: R4-235 (r4) -- outside the flight (Space Center, Tracking Station, editors) the craft left in flight still move
+            // with the clock: a jump carries them along their paths on rails
+            if (HighLogic.LoadedScene != GameScenes.FLIGHT) return OtherCraftReason(jumpSeconds, Guid.Empty);
             if (!FlightGlobals.ready) return "the flight is still loading";
             var v = FlightGlobals.ActiveVessel;
             if (v == null) return "the flight is still loading";
@@ -138,7 +142,127 @@ namespace LmpClient.Systems.Warp
                 if (distance < 2300 && closing > 0.2) return $"{other.vesselName} is {distance:F0} m away at {closing:F1} m/s";
             }
 
-            return null;
+            // FORK: R4-235 (r4) -- and every other craft that counts (a capsule left behind after a switch)
+            return OtherCraftReason(jumpSeconds, v.id);
+        }
+
+        /// <summary>
+        /// FORK: R4-235 (r4) -- why a jump of <paramref name="jumpSeconds"/> would carry a craft other than
+        /// <paramref name="skipId"/> along its path on rails into the air or down to the ground, or null. Counted: crewed craft
+        /// (a kerbal on EVA too) that no other player flies, and uncrewed craft this game holds a control or update lock on;
+        /// in flight only (not landed, splashed or on the pad). Not counted: debris, flags, asteroids and comets, parts set
+        /// down on the ground. A crewed craft is named before an uncrewed one. The ground of a body without air is taken as
+        /// its highest terrain (a periapsis below it counts).
+        /// </summary>
+        public static string OtherCraftReason(double jumpSeconds, Guid skipId)
+        {
+            var vessels = FlightGlobals.Vessels;
+            if (vessels == null || vessels.Count == 0) return null;
+            var me = SettingsSystem.CurrentSettings.PlayerName;
+            var now = Planetarium.GetUniversalTime();
+            var until = now + Math.Max(0, jumpSeconds) + 60;
+            string uncrewed = null;
+            foreach (var v in vessels.ToArray())
+            {
+                try
+                {
+                    if (v == null || v.id == skipId || v.state == Vessel.State.DEAD || !Counts(v.vesselType)) continue;
+                    if (v.LandedOrSplashed || v.situation == Vessel.Situations.PRELAUNCH) continue;
+                    if (LockSystem.LockQuery.ControlLockExists(v.id) && !LockSystem.LockQuery.ControlLockBelongsToPlayer(v.id, me)) continue;
+                    var crewed = v.isEVA || CrewCount(v) > 0;
+                    if (!crewed && !LockSystem.LockQuery.ControlLockBelongsToPlayer(v.id, me) && !LockSystem.LockQuery.UpdateLockBelongsToPlayer(v.id, me)) continue;
+                    var path = PathTrap(v.orbit, now, until);
+                    if (path == null) continue;
+                    var why = $"{v.vesselName}{(crewed ? " (crewed)" : string.Empty)} would be carried on rails {path}, inside the jump: switch to it and fly it, or raise its periapsis";
+                    if (crewed) return why;
+                    if (uncrewed == null) uncrewed = why;
+                }
+                catch (Exception) { }
+            }
+            return uncrewed;
+        }
+
+        private static bool Counts(VesselType type)
+        {
+            switch (type)
+            {
+                case VesselType.Debris:
+                case VesselType.Flag:
+                case VesselType.SpaceObject:
+                case VesselType.Unknown:
+                case VesselType.DroppedPart:
+                case VesselType.DeployedScienceController:
+                case VesselType.DeployedSciencePart:
+                case VesselType.DeployedGroundPart:
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
+        private static int CrewCount(Vessel v)
+        {
+            if (v.loaded) return v.GetCrewCount();
+            return v.protoVessel != null ? v.protoVessel.GetVesselCrew().Count : 0;
+        }
+
+        /// <summary>
+        /// FORK: R4-235 (r4) -- where this orbit patch goes into the air, or below the highest ground of a body without air,
+        /// between now and <paramref name="until"/> (cut at a change of sphere), in words; null when it stays above.
+        /// </summary>
+        private static string PathTrap(Orbit o, double now, double until)
+        {
+            var b = o?.referenceBody;
+            if (b == null) return null;
+            var t = o.patchEndTransition;
+            if ((t == Orbit.PatchTransitionType.ENCOUNTER || t == Orbit.PatchTransitionType.ESCAPE) && o.EndUT > now && o.EndUT < until) until = o.EndUT;
+            double top;
+            string into;
+            if (b.atmosphere)
+            {
+                top = b.Radius + b.atmosphereDepth;
+                into = "into " + b.bodyName + "'s air";
+            }
+            else if (b.hasSolidSurface)
+            {
+                var highest = 0d;
+                try { if (b.pqsController != null) highest = Math.Max(0, b.pqsController.radiusMax - b.Radius); } catch (Exception) { }
+                top = b.Radius + highest;
+                into = $"below {b.bodyName}'s highest ground ({highest:F0} m)";
+            }
+            else return null;
+
+            var at = FirstBelowUT(o, top, now, until);
+            if (double.IsNaN(at)) return null;
+            return at - now < 1 ? into + " now (it is there)" : $"{into} in {at - now:F0} s";
+        }
+
+        /// <summary>
+        /// FORK: R4-235 (r4) -- the first time in [now, until] at which the orbit's radius is below <paramref name="top"/>,
+        /// or NaN: now, if it is below already; else on the inbound leg to the next periapsis (from the apoapsis when
+        /// outbound now), where the radius only falls, found by halving (as the AI Bridge's air-entry search).
+        /// </summary>
+        private static double FirstBelowUT(Orbit o, double top, double now, double until)
+        {
+            if (o.PeR >= top) return double.NaN;
+            if (o.getRelativePositionAtUT(now).magnitude < top) return now;
+            var pe = o.eccentricity < 1.0 ? o.GetNextPeriapsisTime(now) : now + o.timeToPe;
+            if (double.IsNaN(pe) || pe <= now) return double.NaN;
+            var lo = now;
+            if (o.eccentricity < 1.0)
+            {
+                var ap = o.GetNextApoapsisTime(now);
+                if (ap < pe) lo = ap;
+            }
+            if (lo >= until) return double.NaN;
+            var hi = pe;
+            for (var i = 0; i < 60; i++)
+            {
+                var mid = 0.5 * (lo + hi);
+                if (o.getRelativePositionAtUT(mid).magnitude > top) lo = mid;
+                else hi = mid;
+            }
+            return hi <= until ? hi : double.NaN;
         }
 
         // FORK: R4-120 (r4) -- the body the active craft was last seen around, and when (real time) that changed
@@ -221,5 +345,21 @@ namespace LmpClient.Systems.Warp
 //   at Kerbin to one at the Mun read as "the craft just entered the sphere of Mun" and held
 //   a forced sync 15 s for nothing. The body is now noted per craft: a new active craft only
 //   sets it; a change of body under the same craft still counts as an entry.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-235: no jump that carries a craft left in flight into the air or the ground.
+//   A crewed capsule was suborbital at Kerbin 164,859 s behind the newest time. The forced
+//   sync was held only while that capsule was the active craft in the flight scene: at the
+//   Space Center, the Tracking Station or an editor UnsafeReason said safe, and in flight it
+//   read the active craft only, so a switch to a safe craft or leaving the flight would have
+//   let the jump carry the capsule along its path on rails past its periapsis. (At the Space
+//   Center this game holds no locks, so a craft killed there is also reported to the server
+//   as destroyed.) OtherCraftReason now checks every craft that counts, in every scene:
+//   crewed craft (EVA kerbals too) that no other player flies, and uncrewed craft this game
+//   holds a control or update lock on, in flight; not debris, flags, asteroids or parts set
+//   down. Unsafe when the craft's path goes into the air (a body with air) or below the
+//   highest terrain (a body without) before the jump ends plus a minute, cut at a change of
+//   sphere; the reason names the craft. The manual Sync button (WarpSystem.SyncToSubspace)
+//   refuses such a move forward too. A join still goes to the newest time (the server drops
+//   a leaver's empty subspace): that part stays open.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
