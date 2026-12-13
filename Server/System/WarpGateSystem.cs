@@ -280,6 +280,7 @@ namespace Server.System
             // player leaves the queue or its turn passes on
             ForcedSyncSystem.Forget(playerName);
             WarpTurnSystem.Disconnected(playerName);
+            WarpCheckpointSystem.Disconnected(playerName); // FORK: lmp-cs41 (34)
         }
 
         /// <summary>Every game is told the gate's state.</summary>

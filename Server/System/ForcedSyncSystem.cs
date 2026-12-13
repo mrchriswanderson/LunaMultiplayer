@@ -75,6 +75,23 @@ namespace Server.System
 
         public static void Forget(string playerName) => LastSent.TryRemove(playerName, out _);
 
+        // FORK: lmp-cs41 (34) -- R11: a checkpoint ends once nobody is behind
+        /// <summary>The games behind the newest subspace that PushLagging would tell to move (the same rules); 0 when inactive or held.</summary>
+        public static int CountLagging()
+        {
+            if (!Active || WarpContext.Subspaces.IsEmpty || HoldSystem.On) return 0;
+            var latest = WarpContext.LatestSubspace;
+            var n = 0;
+            foreach (var client in ClientRetriever.GetAuthenticatedClients())
+            {
+                if (client.Subspace < 0 || WarpGateSystem.OwnsWindow(client.PlayerName)) continue;
+                if (client.PlayerName == WarpGateSystem.WarpingPlayer || client.PlayerName == latest.Creator || client.Subspace == latest.Id) continue;
+                if (!WarpContext.Subspaces.TryGetValue(client.Subspace, out var own)) continue;
+                if (latest.Time - own.Time >= InStepSeconds) n++;
+            }
+            return n;
+        }
+
         /// <summary>The reminders, every 15 s (each client at most every ForceSyncRepeatSeconds).</summary>
         public static async Task RemindAsync(CancellationToken token)
         {

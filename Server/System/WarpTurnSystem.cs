@@ -335,6 +335,7 @@ namespace Server.System
         private static void Tick()
         {
             WarpPauseSystem.Tick(); // FORK: lmp-cs41 (33) -- R12: a pause ends by itself (outside the turn's lock)
+            WarpCheckpointSystem.Tick(); // FORK: lmp-cs41 (34) -- R11: a checkpoint in a long warp, and its end
             var paused = WarpPauseSystem.On;
             var active = WarpGateSystem.Active;
             var warping = WarpGateSystem.WarpingPlayer;

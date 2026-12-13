@@ -27,6 +27,17 @@ namespace Server.Settings.Definition
                             "(\"the master is not online; try again shortly\"), since the master keeps time and verifies the career. " +
                             "false = players may join without it (for repairs)")]
         public bool RefuseJoinWithoutMaster { get; set; } = true;
+
+        // FORK: lmp-cs41 (34) -- R11: checkpoints in a long warp
+        [XmlComment(Value = "With MasterPlayerName set: while another player or a spectator is online, a warp under way stops at a " +
+                            "checkpoint after this many minutes of real time; every game behind moves forward to the warper's time, then " +
+                            "the warp may go on (an AI Bridge program resumes its own warp). 0 = no checkpoints by real time")]
+        public int WarpCheckpointMinutes { get; set; } = 60;
+
+        // FORK: lmp-cs41 (34) -- R11b: and a ceiling in game time, whichever comes first
+        [XmlComment(Value = "With MasterPlayerName set: a checkpoint also comes after this many Kerbin days (6 hours each) of game time " +
+                            "gained in one warp, whichever comes first with WarpCheckpointMinutes. 0 = no ceiling in game time")]
+        public double WarpCheckpointGameDays { get; set; } = 30;
     }
 }// 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
 //   Change set lmp-cs16
@@ -37,4 +48,8 @@ namespace Server.Settings.Definition
 //   Change set lmp-cs15
 //   The master should never be offline when a client connects: the join is refused,
 //   saying why.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (34): WarpCheckpointMinutes (60) and WarpCheckpointGameDays (30),
+//   R11 and R11b: checkpoints in a long warp (Server/System/WarpCheckpointSystem.cs).
+//   Change set lmp-cs41
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

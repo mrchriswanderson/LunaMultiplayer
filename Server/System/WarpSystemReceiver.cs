@@ -136,6 +136,7 @@ namespace Server.System
             var msgData = ServerContext.ServerMessageFactory.CreateNewMessageData<WarpingTimeMsgData>();
             msgData.PlayerName = message.PlayerName;
             msgData.ServerTimeDifference = message.ServerTimeDifference;
+            WarpCheckpointSystem.WarpingTime(message.PlayerName, message.ServerTimeDifference); // FORK: lmp-cs41 (34) -- R11b: game time gained
 
             MessageQueuer.RelayMessage<WarpSrvMsg>(client, msgData);
         }
