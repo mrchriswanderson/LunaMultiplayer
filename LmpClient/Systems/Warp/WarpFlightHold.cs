@@ -69,10 +69,11 @@ namespace LmpClient.Systems.Warp
                 var onGround = v.LandedOrSplashed || v.situation == Vessel.Situations.PRELAUNCH;
                 // (in the air first: an ascent reads "in the air" from lift-off to the top of the air, burning or coasting; test-14 H1)
                 if (!onGround && body.atmosphere && v.altitude < body.atmosphereDepth) return "in the air of " + name;
-                if (power) return onGround ? "engines lit on the ground of " + name : "under power (a burn) in " + name + "'s sphere";
-                // FORK: lmp-cs41 (31) -- a hold another mod reports (AI Bridge: a landing under way over a world without air)
+                // FORK: lmp-cs41 (31) -- a hold another mod reports (AI Bridge: a landing under way over a world without air), before the
+                // power rule so a landing reads one steady reason through its burns (test-14 H3b: it alternated with "under power")
                 var extra = Extra();
                 if (extra != null) return extra;
+                if (power) return onGround ? "engines lit on the ground of " + name : "under power (a burn) in " + name + "'s sphere";
                 if (onGround) return null;
                 if (body.atmosphere)
                 {
@@ -80,7 +81,9 @@ namespace LmpClient.Systems.Warp
                     return null;
                 }
                 // (a world without air: the whole descent, the ground met on the path)
-                if (v.situation == Vessel.Situations.SUB_ORBITAL) return "coming down to the ground of " + name;
+                // (not a craft standing on the ground that reads sub-orbital for a moment after a load or a switch: test-14, 6 s)
+                if (v.situation == Vessel.Situations.SUB_ORBITAL && !(v.heightFromTerrain >= 0 && v.heightFromTerrain < 3 && v.srfSpeed < 1))
+                    return "coming down to the ground of " + name;
                 return null;
             }
             catch (Exception)
