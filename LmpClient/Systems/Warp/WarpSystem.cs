@@ -223,6 +223,7 @@ namespace LmpClient.Systems.Warp
         // FORK: lmp-cs16 (14) -- the server's order (ForcedSync) applied at the first safe moment; never in an unsafe one
         private DateTime _forcedSyncToldAt;
         private string _forcedSyncToldWhy = string.Empty;
+        private static readonly global::System.Text.RegularExpressions.Regex DigitsOut = new global::System.Text.RegularExpressions.Regex("[0-9]+([.,][0-9]+)?"); // FORK: R4-241 (r4)
 
         private void ApplyForcedSync()
         {
@@ -247,9 +248,12 @@ namespace LmpClient.Systems.Warp
             if (why != null)
             {
                 ForcedSync.DeferredBecause = why;
-                if (why != _forcedSyncToldWhy || (LunaComputerTime.UtcNow - _forcedSyncToldAt).TotalSeconds > 60)
+                // FORK: R4-241 (r4) -- told once per reason, its numbers left out of the comparison: a reason with a countdown ("into
+                // Kerbin's air in 511 s", "into the sphere of Mun in N s", "N m away") was logged and shown every second
+                var whyKey = DigitsOut.Replace(why, "#");
+                if (whyKey != _forcedSyncToldWhy || (LunaComputerTime.UtcNow - _forcedSyncToldAt).TotalSeconds > 60)
                 {
-                    _forcedSyncToldWhy = why;
+                    _forcedSyncToldWhy = whyKey;
                     _forcedSyncToldAt = LunaComputerTime.UtcNow;
                     DisplayMessage($"The newest time is {gap:F0} s ahead: moving forward at the next safe moment (now: {why})", 6f);
                     LunaLog.Log($"[LMP]: Forced sync to subspace {target} ({gap:F1} s) waits: {why}");
@@ -785,6 +789,12 @@ namespace LmpClient.Systems.Warp
 //   239,876 s past the pass. CheckWarpStopped notes when this game's own warp ends (a follower's
 //   never passes there); ApplyForcedSync waits OwnWarpGraceSeconds (180) after it, saying so on
 //   screen and in the log with the time it waits until.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-241: a waiting forced sync is told once per reason again. Reasons with a
+//   countdown (R4-235's "into Kerbin's air in 511 s", R4-120's sphere change "in N s", a craft
+//   "N m away") differed every second, so the log line and the screen message came every second
+//   (a test log: 60 lines a minute). The comparison leaves the numbers out; a reason is still
+//   told again after 60 s, with its numbers then.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-13 - R4-235: after a join the forced sync waits while a craft from the server is
 //   still queued to load at this game's time (ServerCraftLoading, the first 60 s after the
