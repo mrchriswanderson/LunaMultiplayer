@@ -104,7 +104,17 @@ namespace LmpClient.Systems.VesselRemoveSys
                 RemovedVessels.TryAdd(vesselId, LunaNetworkTime.UtcNow);
             }
 
-            KillVessel(FlightGlobals.FindVessel(vesselId), reason);
+            var vessel = FlightGlobals.FindVessel(vesselId);
+            // FORK: R4-244 (r4) -- a craft not in this scene (the editor, before LMP has loaded the craft into it) is still taken out of
+            // the game's saved state: it stayed there, and the next flight loaded from that state brought it back (a probe another
+            // player had recovered from the pad was flown on in this game while the server no longer had it)
+            if (vessel == null)
+            {
+                var removed = HighLogic.CurrentGame?.flightState?.protoVessels?.RemoveAll(p => p != null && p.vesselID == vesselId) ?? 0;
+                if (removed > 0) LunaLog.Log($"[LMP]: Removed vessel {vesselId} from the game's saved state (not in this scene). Reason: {reason}");
+            }
+
+            KillVessel(vessel, reason);
         }
 
         /// <summary>
@@ -192,3 +202,17 @@ namespace LmpClient.Systems.VesselRemoveSys
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-13 - R4-244: a removal received while the craft is not in this scene (the editor,
+//   before LMP has loaded the server's craft into it) still takes the craft out of the game's
+//   saved state (flightState.protoVessels). KillVessel returned early when FlightGlobals had no
+//   such craft, so the saved state kept it and the next flight loaded from it brought it back:
+//   a probe another player had recovered from the pad stayed in this game for 25 minutes (flown
+//   at times) while the server no longer had it.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
