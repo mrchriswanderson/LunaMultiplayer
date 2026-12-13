@@ -69,7 +69,10 @@ namespace LmpClient.Systems.Warp
                 var onGround = v.LandedOrSplashed || v.situation == Vessel.Situations.PRELAUNCH;
                 // (in the air first: an ascent reads "in the air" from lift-off to the top of the air, burning or coasting; test-14 H1)
                 if (!onGround && body.atmosphere && v.altitude < body.atmosphereDepth) return "in the air of " + name;
-                if (power) return onGround ? "engines lit on the ground of " + name : "under power (a burn) near " + name;
+                if (power) return onGround ? "engines lit on the ground of " + name : "under power (a burn) in " + name + "'s sphere";
+                // FORK: lmp-cs41 (31) -- a hold another mod reports (AI Bridge: a landing under way over a world without air)
+                var extra = Extra();
+                if (extra != null) return extra;
                 if (onGround) return null;
                 if (body.atmosphere)
                 {
@@ -98,6 +101,26 @@ namespace LmpClient.Systems.Warp
                 return false;
             }
             return ut - _frozenSinceUt >= FrozenAfterS;
+        }
+
+        private static bool _extraFailed;
+
+        private static string Extra()
+        {
+            var ask = WarpGate.FlightHoldExtra;
+            if (ask == null) return null;
+            try
+            {
+                var s = (ask() ?? string.Empty).Trim();
+                _extraFailed = false;
+                return s.Length == 0 ? null : s.Length > 120 ? s.Substring(0, 120) : s;
+            }
+            catch (Exception e)
+            {
+                if (!_extraFailed) LunaLog.LogWarning("[LMP]: WarpGate.FlightHoldExtra threw (no hold from it): " + e.Message);
+                _extraFailed = true;
+                return null;
+            }
         }
 
         /// <summary>An engine of the craft pushing now (lit, throttle above 0, thrust).</summary>
@@ -135,5 +158,9 @@ namespace LmpClient.Systems.Warp
 //   rule the flown craft meets (in the air; above it, the air within 10 minutes on the
 //   present orbit; a world without air, sub-orbital; any engine pushing, on the ground
 //   or not), on after 2 s, off after 5 s; never for a spectator.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 3 test fixes): "in the air" before "under power"; no hold from
+//   a destroyed or frozen craft (the frozen guard only without thrust); "in X's sphere" for a
+//   burn; FlightHoldExtra after the power rule (31).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

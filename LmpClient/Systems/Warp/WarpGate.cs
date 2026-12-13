@@ -94,6 +94,11 @@ namespace LmpClient.Systems.Warp
         /// </summary>
         public static Func<string> WarpTurnBusy;
 
+        // FORK: lmp-cs41 (31) -- phase 3: a flight hold another mod knows of and the craft's path does not show: AI Bridge says "landing
+        // under way on Minmus" while its landing program runs over a world without air (the de-orbit coast passes above the ground, so
+        // the craft is in orbit until its braking). Null or empty: none. Called once a second on Unity's thread.
+        public static Func<string> FlightHoldExtra;
+
         public static Window[] Windows
         {
             get
@@ -291,5 +296,8 @@ namespace LmpClient.Systems.Warp
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-13 - lmp-cs41 (phase 2): AlarmLead, NextAlarm, DescribeAlarm; WhyNoWarp refuses a
 //   warp within 60 s of the next shared alarm. Change set lmp-cs41 (29).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (phase 3): FlightHoldExtra (Func<string>): a flight hold another mod
+//   reports (AI Bridge: a landing under way over a world without air). Change set lmp-cs41 (31).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
