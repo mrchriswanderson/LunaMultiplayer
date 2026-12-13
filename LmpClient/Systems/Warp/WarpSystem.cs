@@ -286,9 +286,11 @@ namespace LmpClient.Systems.Warp
             var rates = TimeWarp.WarpMode == TimeWarp.Modes.HIGH ? TimeWarp.fetch.warpRates : TimeWarp.fetch.physicsWarpRates;
             var index = TimeWarp.CurrentRateIndex;
             var to = index;
-            while (to > 0 && rates[to] * 2.0 > left) to--;
+            // (test-14: smooth steps at two seconds' lead stopped a warp 38 s before the alarm instead of 60: a smooth change lags behind the
+            // 250 ms checks; the steps are instant now, with three seconds' lead, so the last rate before the stop is a slow one)
+            while (to > 0 && rates[to] * 3.0 > left) to--;
             if (to == index) return;
-            TimeWarp.SetRate(to, false);
+            TimeWarp.SetRate(to, true);
             LunaLog.Log("[LMP]: Warp eases down to " + rates[to] + "x for " + WarpGate.DescribeAlarm(alarm) + " (" + left.ToString("F0") + " s to the stop)");
         }
 
