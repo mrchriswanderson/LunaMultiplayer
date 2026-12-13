@@ -255,7 +255,8 @@ namespace LmpClient.Systems.Warp
                 // FORK: lmp-cs41 (18) -- another player holds the warp turn (it was given while this warp ran, or this
                 // warp began before this game heard of the turn)
                 var owner = WarpGate.TurnOwner;
-                if (!string.IsNullOrEmpty(owner) && owner != me && !WarpGate.TurnSpent()) // FORK: lmp-cs41 (30)
+                // FORK: lmp-cs41 (30); lmp-cs41 (36) -- R4-234: TurnRefusal (spent turn, own flight hold) decides
+                if (!string.IsNullOrEmpty(owner) && WarpGate.TurnRefusal(me) != null)
                     why = owner + " has the warp turn";
             }
             if (why == null)
@@ -714,5 +715,8 @@ namespace LmpClient.Systems.Warp
 //   WarpFollow.Step every 250 ms; cleared on disable, a player forgotten when it leaves;
 //   while following: WarpIfSpectatingToController, ApplyForcedSync and EnforceWarpGate
 //   leave the follower alone (its warp ends in the pilot's subspace).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (36): R4-234, a flight warps inside its own hold past another
+//   player's turn. EnforceWarpGate stops a warp for another's turn only when TurnRefusal says so.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

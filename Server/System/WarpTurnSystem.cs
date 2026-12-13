@@ -132,6 +132,10 @@ namespace Server.System
             {
                 if (_owner.Length == 0 || _owner == player) return null;
                 if (Spent()) return null; // FORK: lmp-cs41 (30) -- a spent turn gives way at once
+                // FORK: lmp-cs41 (36) -- R4-234: a player with a flight hold of its own warps inside it past another's turn: the hold
+                // keeps the turn's owner from warping anyway (one warp at a time stands) and stands its clock still, so the turn never
+                // ran out and the holding flight (a lander's coast to its burn) could not warp either: nobody could
+                if (Holds.ContainsKey(player)) return null;
                 var place = PlaceOf(player);
                 return _owner + " has the warp turn (" + Span(LeftSeconds()) + " left): " + (place > 0 ? "you are queued " + Ordinal(place) : "/warp turn queues you");
             }
@@ -172,6 +176,10 @@ namespace Server.System
                     EndTurn("ended: its " + TurnSeconds / 60 + " minutes are up", o);
                     Grant(player, "took it by warping", o);
                     o.Announce.Add(player + " has the warp turn (" + Span(TurnSeconds) + ").");
+                }
+                else if (Holds.ContainsKey(player))
+                {
+                    // FORK: lmp-cs41 (36) -- R4-234: a flight warping inside its own hold: the turn stays with its owner, not queued
                 }
                 else
                 {
@@ -723,5 +731,9 @@ namespace Server.System
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-13 - lmp-cs41 (30): a spent turn (time up, nobody queued, no hold) gives way
 //   at once to the next player who warps or asks (test-14: it sat at 0 s until a queue).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (36): R4-234, a flight warps inside its own hold past another
+//   player's turn. WhyNoWarpFor: no turn refusal for a player that holds; WarpStarted:
+//   such a warp neither takes the turn nor queues (the owner keeps it, its clock still).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

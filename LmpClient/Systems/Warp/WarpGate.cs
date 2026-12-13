@@ -281,6 +281,8 @@ namespace LmpClient.Systems.Warp
             var owner = TurnOwner;
             if (string.IsNullOrEmpty(owner) || owner == me) return null;
             if (TurnSpent()) return null; // FORK: lmp-cs41 (30) -- a spent turn gives way (the server hands it over at the warp)
+            // FORK: lmp-cs41 (36) -- R4-234: this game's own flight hold lets it warp past another's turn (the hold stops the owner)
+            if (Holds.Any(h => h.Owner == me)) return null;
             var place = Array.IndexOf(Queue, me) + 1;
             return owner + " has the warp turn (" + Span(TurnSecondsLeft) + " left): " +
                    (place > 0 ? "you are queued " + Ordinal(place) : "asked for a turn for you");
@@ -337,5 +339,8 @@ namespace LmpClient.Systems.Warp
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-13 - lmp-cs41 (phase 3): FlightHoldExtra (Func<string>): a flight hold another mod
 //   reports (AI Bridge: a landing under way over a world without air). Change set lmp-cs41 (31).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs41 (36): R4-234, a flight warps inside its own hold past another
+//   player's turn. TurnRefusal: none while this game holds the warp with its own flight.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
