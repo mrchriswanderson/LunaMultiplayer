@@ -167,6 +167,9 @@ namespace LmpClient.Systems.Warp
             //That's the reason why we check the TimeWarp.CurrentRate aswell!
             if (TimeWarp.CurrentRateIndex == 0 && Math.Abs(TimeWarp.CurrentRate - 1) < 0.1f && CurrentSubspace == -1 && !WaitingSubspaceIdFromServer)
             {
+                // FORK: R4-237 (r4) -- this game's own warp ended here: the moment it was warped to is the player's to use
+                _ownWarpEndedAt = LunaComputerTime.UtcNow;
+                _ownWarpEndedUt = TimeSyncSystem.UniversalTime;
                 WarpEvent.onTimeWarpStopped.Fire();
                 RequestNewSubspace();
             }
@@ -182,6 +185,21 @@ namespace LmpClient.Systems.Warp
 
             WarpingSubspaceTime = TimeSyncSystem.UniversalTime - TimeSyncSystem.ServerClockSec;
             MessageSender.SendWarpingTimeMsg(WarpingSubspaceTime);
+        }
+
+        // FORK: R4-237 (r4) -- a game that warps itself to a moment (30 s before a Mun pass, to take a reading there) was jumped
+        //   239,876 s on by a waiting forced sync one second after its warp ended. The jump now waits this long after this game's
+        //   own warp ends (an AI takes 30-90 s a call; a warp under way again ends the wait the same way).
+        private const double OwnWarpGraceSeconds = 180;
+        private DateTime _ownWarpEndedAt = DateTime.MinValue;
+        private double _ownWarpEndedUt;
+
+        /// <summary>FORK: R4-237 (r4) -- why the forced sync waits for this game's own warp's end moment, or null.</summary>
+        private string OwnWarpGrace()
+        {
+            var since = (LunaComputerTime.UtcNow - _ownWarpEndedAt).TotalSeconds;
+            if (since < 0 || since >= OwnWarpGraceSeconds) return null;
+            return $"your own warp ended at UT {_ownWarpEndedUt:F0}: {OwnWarpGraceSeconds:F0} s to act there first (until {_ownWarpEndedAt.AddSeconds(OwnWarpGraceSeconds):HH:mm:ss} UTC)";
         }
 
         // FORK: lmp-cs16 (14) -- the server's order (ForcedSync) applied at the first safe moment; never in an unsafe one
@@ -204,7 +222,8 @@ namespace LmpClient.Systems.Warp
             }
 
             // FORK: lmp-cs27 (17) -- no move under the incident hold, nor inside this player's own no-warp window
-            var why = WarpGate.HoldOn ? "the server's incident hold is on" : WarpGate.OwnWindow() ? "your own no-warp window is open (/stay off ends it)" : ForcedSync.UnsafeReason(gap);
+            // FORK: R4-237 (r4) -- nor in the first OwnWarpGraceSeconds after this game's own warp ended
+            var why = WarpGate.HoldOn ? "the server's incident hold is on" : WarpGate.OwnWindow() ? "your own no-warp window is open (/stay off ends it)" : OwnWarpGrace() ?? ForcedSync.UnsafeReason(gap);
             if (why != null)
             {
                 ForcedSync.DeferredBecause = why;
@@ -739,5 +758,12 @@ namespace LmpClient.Systems.Warp
 // 2026-12-13 - R4-235: the manual Sync button does not move forward past the moment another
 //   craft (crewed, or this game's) would go into the air or down to the ground on rails
 //   (ForcedSync.OtherCraftReason, the active craft left to SafeToSync); IgnoreSyncChecks skips it.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-237: a game's own warp's end moment is the player's. A game warped itself to
+//   30 s before its first Mun pass to take a reading there; its forced sync, waiting through the
+//   burn and the sphere entry, was applied one second after that warp ended and carried it
+//   239,876 s past the pass. CheckWarpStopped notes when this game's own warp ends (a follower's
+//   never passes there); ApplyForcedSync waits OwnWarpGraceSeconds (180) after it, saying so on
+//   screen and in the log with the time it waits until.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
