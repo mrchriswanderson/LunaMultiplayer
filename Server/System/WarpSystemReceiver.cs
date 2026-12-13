@@ -123,6 +123,7 @@ namespace Server.System
                 if (newSubspace != -1)
                 {
                     client.Subspace = newSubspace;
+                    RejoinTimeSystem.InSubspace(client.PlayerName); // FORK: R4-235 (r4) -- no longer warping
 
                     //Try to remove their old subspace
                     WarpSystem.RemoveSubspace(oldSubspace);
@@ -150,6 +151,7 @@ namespace Server.System
             msgData.PlayerName = message.PlayerName;
             msgData.ServerTimeDifference = message.ServerTimeDifference;
             WarpCheckpointSystem.WarpingTime(message.PlayerName, message.ServerTimeDifference); // FORK: lmp-cs41 (34) -- R11b: game time gained
+            RejoinTimeSystem.Warping(message.PlayerName, message.ServerTimeDifference); // FORK: R4-235 (r4) -- a warping game's time, for a leave
 
             MessageQueuer.RelayMessage<WarpSrvMsg>(client, msgData);
         }
@@ -213,5 +215,8 @@ namespace Server.System
 // 2026-12-13 - lmp-cs41 (35): R11b's guard: a new subspace is held to
 //   WarpCheckpointSystem.Ceiling (a checkpoint's limit plus slack, only while another game
 //   is online), with a warning and a warp-log "clamp" line.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-235: a warping game's reported time is kept for a leave
+//   (RejoinTimeSystem.Warping), dropped when it is in a subspace again (InSubspace).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

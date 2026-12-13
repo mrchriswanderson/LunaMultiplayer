@@ -45,6 +45,7 @@ namespace Server.Client
                     msgData.PlayerName = client.PlayerName;
 
                     MessageQueuer.RelayMessage<PlayerConnectionSrvMsg>(client, msgData);
+                    RejoinTimeSystem.NoteLeave(client); // FORK: R4-235 (r4) -- a crewed craft left in flight: the time, before the locks go
                     LockSystem.ReleasePlayerLocks(client);
                     WarpSystem.RemoveSubspace(client.Subspace);
                     WarpGateSystem.Disconnected(client.PlayerName); // FORK: lmp-cs27 (9) -- a warper gone frees the gate
@@ -77,5 +78,9 @@ namespace Server.Client
 // 2026-12-06 - lmp-cs27: the warp gate.
 //   Change set lmp-cs27
 //   (9) A player who disconnects while warping frees the gate (its windows stay: no limit).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-235: at a disconnect, before the player's locks are released,
+//   RejoinTimeSystem.NoteLeave notes a crewed craft it flew in the air or on a suborbital
+//   path, and the game time then (its next join starts at that time).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

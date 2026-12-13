@@ -202,6 +202,24 @@ namespace LmpClient.Systems.Warp
             return $"your own warp ended at UT {_ownWarpEndedUt:F0}: {OwnWarpGraceSeconds:F0} s to act there first (until {_ownWarpEndedAt.AddSeconds(OwnWarpGraceSeconds):HH:mm:ss} UTC)";
         }
 
+        /// <summary>FORK: R4-235 (r4) -- when this connection's first game scene set the subspace (a join), UTC.</summary>
+        public DateTime FirstSceneAt { get; set; } = DateTime.MinValue;
+        private const double JoinLoadSeconds = 60;
+
+        /// <summary>
+        /// FORK: R4-235 (r4) -- in the first JoinLoadSeconds after a join: a craft from the server still queued to load at this
+        /// game's time (protos from later times wait for the clock and do not count), or null.
+        /// </summary>
+        private string ServerCraftLoading()
+        {
+            var since = (LunaComputerTime.UtcNow - FirstSceneAt).TotalSeconds;
+            if (since < 0 || since >= JoinLoadSeconds) return null;
+            var ut = TimeSyncSystem.UniversalTime;
+            foreach (var queue in VesselProtoSys.VesselProtoSystem.Singleton.VesselProtos.Values)
+                if (queue.TryPeek(out var proto) && proto.GameTime <= ut) return "craft from the server are still loading after the join";
+            return null;
+        }
+
         // FORK: lmp-cs16 (14) -- the server's order (ForcedSync) applied at the first safe moment; never in an unsafe one
         private DateTime _forcedSyncToldAt;
         private string _forcedSyncToldWhy = string.Empty;
@@ -223,7 +241,9 @@ namespace LmpClient.Systems.Warp
 
             // FORK: lmp-cs27 (17) -- no move under the incident hold, nor inside this player's own no-warp window
             // FORK: R4-237 (r4) -- nor in the first OwnWarpGraceSeconds after this game's own warp ended
-            var why = WarpGate.HoldOn ? "the server's incident hold is on" : WarpGate.OwnWindow() ? "your own no-warp window is open (/stay off ends it)" : OwnWarpGrace() ?? ForcedSync.UnsafeReason(gap);
+            // FORK: R4-235 (r4) -- nor while the server's craft are still being loaded after a join (a crewed craft not yet in the
+            // game would not be seen by the safe test)
+            var why = WarpGate.HoldOn ? "the server's incident hold is on" : WarpGate.OwnWindow() ? "your own no-warp window is open (/stay off ends it)" : OwnWarpGrace() ?? ServerCraftLoading() ?? ForcedSync.UnsafeReason(gap);
             if (why != null)
             {
                 ForcedSync.DeferredBecause = why;
@@ -765,5 +785,9 @@ namespace LmpClient.Systems.Warp
 //   239,876 s past the pass. CheckWarpStopped notes when this game's own warp ends (a follower's
 //   never passes there); ApplyForcedSync waits OwnWarpGraceSeconds (180) after it, saying so on
 //   screen and in the log with the time it waits until.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - R4-235: after a join the forced sync waits while a craft from the server is
+//   still queued to load at this game's time (ServerCraftLoading, the first 60 s after the
+//   first scene): a crewed craft not yet in the game would not be seen by the safe test.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
