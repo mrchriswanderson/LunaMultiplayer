@@ -152,7 +152,8 @@ namespace LmpClient.Systems.TimeSync
         {
             Profiler.BeginSample(nameof(CheckGameTime));
 
-            if (Enabled && !CurrentlyWarping && CanSyncTime && !WarpSystem.Singleton.WaitingSubspaceIdFromServer)
+            // FORK: lmp-cs42 (4) -- not while following a pilot's warp: the follower's clock runs ahead of its subspace (B1)
+            if (Enabled && !CurrentlyWarping && !WarpFollow.Following && CanSyncTime && !WarpSystem.Singleton.WaitingSubspaceIdFromServer)
             {
                 var targetTime = WarpSystem.Singleton.CurrentSubspaceTime;
                 var currentError = TimeUtil.SecondsToMilliseconds(CurrentErrorSec);
@@ -212,7 +213,7 @@ namespace LmpClient.Systems.TimeSync
         /// </summary>
         public void ForceTimeSync()
         {
-            if (Enabled && !CurrentlyWarping && CanSyncTime && !WarpSystem.Singleton.WaitingSubspaceIdFromServer)
+            if (Enabled && !CurrentlyWarping && !WarpFollow.Following && CanSyncTime && !WarpSystem.Singleton.WaitingSubspaceIdFromServer) // FORK: lmp-cs42 (4)
             {
                 var targetTime = WarpSystem.Singleton.CurrentSubspaceTime;
                 LunaLog.LogWarning($"FORCING a time sync from: {UniversalTime} to: {targetTime}. Error: {TimeUtil.SecondsToMilliseconds(CurrentErrorSec)}");
@@ -302,5 +303,9 @@ namespace LmpClient.Systems.TimeSync
 //   autopilot program running...), the clock is run faster or slower (0.85-1.2x, as for
 //   small errors) and the jump waits for a safe moment; past 120 s off it jumps anyway.
 //   Tested: (pending) a bot's powered hop while its game is behind its time group.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs42 (4): B1, a spectator following a pilot's warp (WarpFollow).
+//   Change set lmp-cs42
+//   CheckGameTime and ForceTimeSync leave a follower's clock alone.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

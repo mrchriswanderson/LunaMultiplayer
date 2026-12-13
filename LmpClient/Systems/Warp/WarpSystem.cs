@@ -95,6 +95,7 @@ namespace LmpClient.Systems.Warp
             SyncedToLastSubspace = false;
             ForcedSync.Clear(); // FORK: lmp-cs16 (13)
             WarpGate.Clear(); // FORK: lmp-cs27 (17)
+            WarpFollow.Clear(); // FORK: lmp-cs42 (4)
             // FORK: lmp-cs41 (19) -- a new connection reports busy afresh; a turn may be asked again at once
             _busySent = string.Empty;
             _busySentAt = DateTime.MinValue;
@@ -118,6 +119,8 @@ namespace LmpClient.Systems.Warp
                 SetupRoutine(new RoutineDefinition(250, RoutineExecution.Update, EnforceWarpGate));
                 // FORK: lmp-cs41 (19) -- this game's busy state (WarpGate.WarpTurnBusy) told to the server's warp turns
                 SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, ReportWarpTurnBusy));
+                // FORK: lmp-cs42 (4) -- B1: a spectator warps along with the pilot it watches
+                SetupRoutine(new RoutineDefinition(250, RoutineExecution.Update, WarpFollow.Step));
             }
         }
 
@@ -130,7 +133,7 @@ namespace LmpClient.Systems.Warp
         /// </summary>
         private void WarpIfSpectatingToController()
         {
-            if (VesselCommon.IsSpectating)
+            if (VesselCommon.IsSpectating && !WarpFollow.Following) // FORK: lmp-cs42 (4) -- a follower joins the pilot's subspace itself
             {
                 var owner = LockSystem.LockQuery.GetControlLockOwner(FlightGlobals.ActiveVessel.id);
                 if (!string.IsNullOrEmpty(owner))
@@ -192,6 +195,7 @@ namespace LmpClient.Systems.Warp
             if (!Subspaces.ContainsKey(target)) Subspaces.TryAdd(target, ForcedSync.PendingTimeDifference);
             // Our own warp, or a subspace still being made for us, comes first: it ends in the newest subspace or is pushed again.
             if (CurrentlyWarping || WaitingSubspaceIdFromServer || CurrentSubspace == int.MinValue) return;
+            if (WarpFollow.Following) return; // FORK: lmp-cs42 (4) -- a follower's warp ends in the pilot's subspace first
             var gap = Subspaces[target] - CurrentSubspaceTimeDifference;
             if (CurrentSubspace == target || gap < 0.5)
             {
@@ -242,6 +246,7 @@ namespace LmpClient.Systems.Warp
             ResumeAfterPause(); // FORK: lmp-cs41 (34) -- R11
 
             if (TimeWarp.fetch == null || TimeWarp.CurrentRateIndex == 0) return;
+            if (WarpFollow.Following) return; // FORK: lmp-cs42 (4) -- a follower's rate is the pilot's: the pilot's warp obeys the gate
             var me = SettingsSystem.CurrentSettings.PlayerName;
             // FORK: lmp-cs41 (18) -- R4-126: this player's own window does not stop its warp (ShutFor, was Shut)
             var why = SpectatorRole.Active ? SpectatorNoWarp : WarpGate.ShutFor(me); // FORK: lmp-cs20 (15) -- a warp under way stops
@@ -555,6 +560,7 @@ namespace LmpClient.Systems.Warp
         {
             if (ClientSubspaceList.ContainsKey(playerName))
                 ClientSubspaceList.TryRemove(playerName, out _);
+            WarpFollow.Forget(playerName); // FORK: lmp-cs42 (4)
         }
 
         /// <summary>
@@ -702,5 +708,11 @@ namespace LmpClient.Systems.Warp
 //   game again (RememberForResume at the stop, ResumeAfterPause every check), through the
 //   SetRate patch; not where the AI Bridge hooks WarpTurnBusy (it resumes its programs'
 //   warps itself). Change set lmp-cs41 (34).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs42 (4): B1, a spectator following a pilot's warp (WarpFollow).
+//   Change set lmp-cs42
+//   WarpFollow.Step every 250 ms; cleared on disable, a player forgotten when it leaves;
+//   while following: WarpIfSpectatingToController, ApplyForcedSync and EnforceWarpGate
+//   leave the follower alone (its warp ends in the pilot's subspace).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

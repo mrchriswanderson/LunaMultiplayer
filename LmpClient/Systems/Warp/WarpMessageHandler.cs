@@ -69,6 +69,9 @@ namespace LmpClient.Systems.Warp
                         var data = (WarpingTimeMsgData)msgData;
                         if (data.PlayerName != SettingsSystem.CurrentSettings.PlayerName && !System.CurrentlyWarping)
                             System.WarpingSubspaceTime = data.ServerTimeDifference;
+                        // FORK: lmp-cs42 (4) -- every player's warping time kept apart, whatever this game does (B1)
+                        if (data.PlayerName != SettingsSystem.CurrentSettings.PlayerName)
+                            WarpFollow.Heard(data.PlayerName, data.ServerTimeDifference);
                     }
                     break;
                 // FORK: lmp-cs16 (11) -- the server's order to move forward, held until a safe moment (WarpSystem.ApplyForcedSync)
@@ -139,5 +142,9 @@ namespace LmpClient.Systems.Warp
 //   (20) Gate received: its turn block (the turn, the queue, holds and alarms, and
 //   whether the server sent it) goes to WarpGate.ToldTurn before Told; a log line when the
 //   turn changes hands or this player's place in the queue moves.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs42 (4): B1, a spectator following a pilot's warp (WarpFollow).
+//   Change set lmp-cs42
+//   WarpingTime received: also kept per player in WarpFollow.Heard (B1).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

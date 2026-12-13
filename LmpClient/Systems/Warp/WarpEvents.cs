@@ -15,6 +15,9 @@ namespace LmpClient.Systems.Warp
         {
             if (TimeWarp.CurrentRateIndex > 0)
             {
+                // FORK: lmp-cs42 (4) -- a follower's own rate change (WarpFollow): allowed, and no warping subspace (nothing on the wire)
+                if (WarpFollow.Following) return;
+
                 // FORK: lmp-cs27 (18) -- the game's warp keys call TimeWarp's private setRate, not the public SetRate
                 // that the SetRate patch guards: refuse here, under a shut warp gate, before this game is marked as
                 // warping (subspace -1), so no subspace is made (seen in a test, 2026-12-06: 17 subspaces from key presses)
@@ -67,5 +70,9 @@ namespace LmpClient.Systems.Warp
 //   the public SetRate that the Harmony prefix guards (in a test each key press made a
 //   new subspace before EnforceWarpGate stopped the warp).
 //   Change set lmp-cs27
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs42 (4): B1, a spectator following a pilot's warp (WarpFollow).
+//   Change set lmp-cs42
+//   OnTimeWarpChanged: a follower's rate change passes and keeps its subspace (no -1).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

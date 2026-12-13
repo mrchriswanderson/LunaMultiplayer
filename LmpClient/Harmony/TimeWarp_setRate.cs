@@ -18,6 +18,7 @@ namespace LmpClient.Harmony
         private static bool PrefixSetRate(ref int rate_index, ref bool instant, ref bool postScreenMessage)
         {
             if (MainSystem.NetworkState < ClientState.Connected) return true;
+            if (WarpFollow.Following) return true; // FORK: lmp-cs42 (4) -- a follower's rate is set by WarpFollow (B1)
 
             // FORK: lmp-cs27 (16) -- a warp (not a stop) refused while the server's warp gate is shut
             return WarpSystem.Singleton.WarpValidation() && (rate_index == 0 || WarpSystem.Singleton.GateAllowsWarp());
@@ -34,5 +35,9 @@ namespace LmpClient.Harmony
 //   Change set lmp-cs27
 //   (16) SetRate to a rate above 1x refused while the warp gate is shut (WarpGate); a
 //   stop (rate 0) always passes. The game's keys and buttons and every mod's warp come here.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs42 (4): B1, a spectator following a pilot's warp (WarpFollow).
+//   Change set lmp-cs42
+//   The SetRate patch lets a follower's rate through.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

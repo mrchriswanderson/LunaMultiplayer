@@ -593,6 +593,7 @@
     <Compile Include="Systems\Warp\ForcedSync.cs" />
     <Compile Include="Systems\Warp\WarpGate.cs" />
     <Compile Include="Systems\Warp\WarpFlightHold.cs" />
+    <Compile Include="Systems\Warp\WarpFollow.cs" />
     <Compile Include="Systems\Warp\WarpSystem.cs" />
     <Compile Include="Windows\Debug\DebugDrawer.cs" />
     <Compile Include="Windows\Debug\DebugWindow.cs" />
