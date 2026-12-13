@@ -22,6 +22,10 @@ namespace LmpClient.Systems.Warp
 
         private static int _onCount, _offCount;
         private static string _held = string.Empty;
+        // (a craft whose altitude stands still in the air while the clock runs is a wreck the game has not let go of)
+        private static Guid _frozenId;
+        private static double _frozenAlt = double.NaN, _frozenSinceUt = double.NaN;
+        private const double FrozenAfterS = 10;
 
         /// <summary>The hold this game reports now (empty: none), debounced; called once a second.</summary>
         public static string Step()
@@ -54,6 +58,10 @@ namespace LmpClient.Systems.Warp
                 if (HighLogic.LoadedScene != GameScenes.FLIGHT || !FlightGlobals.ready || SpectatorRole.Active || VesselCommon.IsSpectating) return null;
                 var v = FlightGlobals.ActiveVessel;
                 if (v == null || v.mainBody == null || v.packed && v.LandedOrSplashed) return null;
+                // (a craft destroyed in flight stays the game's active vessel until the scene changes, its situation frozen: no parts,
+                // no root, or dead, it holds nothing; test-14 H2: a lob burnt up in the entry held every warp for minutes)
+                if (v.rootPart == null || v.parts == null || v.parts.Count == 0 || v.state == Vessel.State.DEAD) return null;
+                if (Frozen(v)) return null;
                 var body = v.mainBody;
                 var name = body.bodyName;
                 var onGround = v.LandedOrSplashed || v.situation == Vessel.Situations.PRELAUNCH;
@@ -74,6 +82,20 @@ namespace LmpClient.Systems.Warp
             {
                 return null;
             }
+        }
+
+        /// <summary>Off the ground and not on rails, its altitude unchanged (within 1 cm) for FrozenAfterS of game time: a wreck.</summary>
+        private static bool Frozen(Vessel v)
+        {
+            var ut = Planetarium.GetUniversalTime();
+            if (v.LandedOrSplashed || v.packed || v.id != _frozenId || double.IsNaN(_frozenAlt) || Math.Abs(v.altitude - _frozenAlt) > 0.01)
+            {
+                _frozenId = v.id;
+                _frozenAlt = v.altitude;
+                _frozenSinceUt = ut;
+                return false;
+            }
+            return ut - _frozenSinceUt >= FrozenAfterS;
         }
 
         /// <summary>An engine of the craft pushing now (lit, throttle above 0, thrust).</summary>
