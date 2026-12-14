@@ -32,6 +32,11 @@ namespace LmpClient.Systems.VesselPositionSys
 
         public CelestialBody Body => GetBody(BodyIndex);
 
+        // FORK: R4-249 (r4) -- what this game last set the copy's orbit to, to see whether the game changed it before the next frame
+        private double _setPeA = double.NaN;
+        private CelestialBody _setBody;
+        private float _saidAt = -100f;
+
         public VesselPositionUpdate Target { get; set; }
 
         #region Message Fields
@@ -139,6 +144,8 @@ namespace LmpClient.Systems.VesselPositionSys
         {
             if (Body == null) return;
 
+            SayIfOrbitChangedBetweenFrames();   // FORK: R4-249 (r4)
+
             if (InterpolationFinished && VesselPositionSystem.TargetVesselUpdateQueue.TryGetValue(VesselId, out var queue) && queue.TryDequeue(out var targetUpdate))
             {
                 if (Target == null)
@@ -174,6 +181,49 @@ namespace LmpClient.Systems.VesselPositionSys
 
             //ALWAYS set the position of the vessel even if we don't have anything in the queue. Otherwise its position will shake
             Vessel.SetVesselPosition(this, Target, LerpPercentage);
+
+            // FORK: R4-249 (r4)
+            if (Vessel != null && Vessel.orbit != null)
+            {
+                _setPeA = Vessel.orbit.PeA;
+                _setBody = Vessel.orbit.referenceBody;
+            }
+        }
+
+        /// <summary>
+        /// FORK: R4-249 (r4) -- diagnostic, said in KSP.log at most every 10 s per craft: the game moved a copy's periapsis more than
+        /// 1 km between this game setting the copy's orbit and the next frame (as when the game rebuilds an unpacked craft's orbit from
+        /// its rigidbody's velocity).
+        /// </summary>
+        private void SayIfOrbitChangedBetweenFrames()
+        {
+            var vessel = Vessel;
+            if (vessel == null || vessel.orbit == null || double.IsNaN(_setPeA) || vessel.orbit.referenceBody != _setBody) return;
+            if (vessel.situation < Vessel.Situations.SUB_ORBITAL) return;
+            var moved = vessel.orbit.PeA - _setPeA;
+            if (Math.Abs(moved) > 1000)
+                Say($"the game moved the copy's periapsis {moved:F0} m between frames (set {_setPeA:F0} m, now {vessel.orbit.PeA:F0} m; packed {vessel.packed}, loaded {vessel.loaded}, {vessel.situation}, blend {LerpPercentage:F3})");
+        }
+
+        /// <summary>
+        /// FORK: R4-249 (r4) -- diagnostic, said in KSP.log at most every 10 s per craft: the two updates this game blends between put the
+        /// copy more than 1 km apart at this game's time (orbits of one craft on rails agree at any time, so a blend between them should
+        /// change nothing).
+        /// </summary>
+        private void SayIfOrbitsDisagree()
+        {
+            if (Target == null || Body == null || Target.Body != Body) return;
+            var ut = TimeSyncSystem.UniversalTime;
+            var apart = (KspOrbit.getRelativePositionAtUT(ut) - Target.KspOrbit.getRelativePositionAtUT(ut)).magnitude;
+            if (apart > 1000)
+                Say($"two updates put the copy {apart:F0} m apart at this time (periapsis {KspOrbit.PeA:F0} / {Target.KspOrbit.PeA:F0} m; sent at {GameTimeStamp:F1} / {Target.GameTimeStamp:F1} in subspace {SubspaceId} / {Target.SubspaceId}; this game {ut:F1}; blend over {NumFrames} frames; {(Vessel ? Vessel.situation.ToString() : "no craft")})");
+        }
+
+        private void Say(string what)
+        {
+            if (Time.realtimeSinceStartup - _saidAt < 10f) return;
+            _saidAt = Time.realtimeSinceStartup;
+            LunaLog.Log($"[LMP]: Position of {(Vessel ? Vessel.vesselName : VesselId.ToString())}: {what}");
         }
 
         /// <summary>
@@ -210,6 +260,8 @@ namespace LmpClient.Systems.VesselPositionSys
 
             meanAnomalyFixFactor = GetMeanAnomalyFixFactor(Target.GameTimeStamp, Target.SubspaceId, Vessel, Target.KspOrbit);
             Target.KspOrbit.SetOrbit(Target.Orbit[0], Target.Orbit[1], Target.Orbit[2], Target.Orbit[3] + lanFixFactor, Target.Orbit[4], Target.Orbit[5] + meanAnomalyFixFactor, Target.Orbit[6], Target.Body);
+
+            SayIfOrbitsDisagree();   // FORK: R4-249 (r4)
         }
 
         private double CalculateTargetEpochTime(double targetEpoch)
@@ -397,3 +449,17 @@ namespace LmpClient.Systems.VesselPositionSys
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: <id> (r4)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-14 - R4-249 (r4): diagnostic lines for an orbiting copy that sinks while
+//   its pilot warps (seen from a game following the pilot's warp: periapsis 125 km
+//   down to below the ground, back to normal after the warp). KSP.log, at most every
+//   10 s per craft: when the two updates blended put the copy more than 1 km apart
+//   at this game's time, and when the game moved the copy's periapsis more than
+//   1 km between frames. Changes nothing else.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
