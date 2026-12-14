@@ -74,6 +74,10 @@ namespace LmpCommon.Message.Data.Settings
         //   game time a lost kerbal stays missing. Written last, read only when present, so an older server's reply
         //   still reads (as null)
         public int? CrewRespawnSeconds;
+        // FORK: R4-312 (r4) -- the advanced fields (G-limits, pressure limits, kerbal experience, ...) are the server's in every
+        //   difficulty, not only in Custom. Written after CrewRespawnSeconds; an older server's reply reads false (its padding
+        //   bits are 0), and the client then keeps the old way (advanced settings only in Custom)
+        public bool AdvancedInEveryDifficulty;
 
         public override string ClassName { get; } = nameof(SettingsReplyMsgData);
 
@@ -141,6 +145,7 @@ namespace LmpCommon.Message.Data.Settings
             lidgrenMsg.Write(PrintMotdInChat);
             lidgrenMsg.Write(CrewRespawnSeconds.HasValue); // FORK: R4-43 (r4)
             if (CrewRespawnSeconds.HasValue) lidgrenMsg.Write(CrewRespawnSeconds.Value);
+            lidgrenMsg.Write(AdvancedInEveryDifficulty); // FORK: R4-312 (r4)
         }
 
         internal override void InternalDeserialize(NetIncomingMessage lidgrenMsg)
@@ -206,14 +211,19 @@ namespace LmpCommon.Message.Data.Settings
             MinCraftLibraryRequestIntervalMs = lidgrenMsg.ReadInt32();
             PrintMotdInChat = lidgrenMsg.ReadBoolean();
             // FORK: R4-43 (r4) -- set only with the flag and the 32 bits there (an older server's reply has neither)
-            CrewRespawnSeconds = lidgrenMsg.LengthBits - lidgrenMsg.Position >= 33 && lidgrenMsg.ReadBoolean() ? lidgrenMsg.ReadInt32() : (int?)null;
+            // FORK: R4-312 (r4) -- R4-43's flag is read here also when it is false, so the next bit is AdvancedInEveryDifficulty
+            long left = lidgrenMsg.LengthBits - lidgrenMsg.Position;
+            if (left >= 33) CrewRespawnSeconds = lidgrenMsg.ReadBoolean() ? lidgrenMsg.ReadInt32() : (int?)null;
+            else { CrewRespawnSeconds = null; if (left >= 1) lidgrenMsg.ReadBoolean(); }
+            AdvancedInEveryDifficulty = lidgrenMsg.LengthBits - lidgrenMsg.Position >= 1 && lidgrenMsg.ReadBoolean();
         }
 
         internal override int InternalGetMessageSize()
         {
             return base.InternalGetMessageSize() + sizeof(WarpMode) + sizeof(GameMode) + sizeof(TerrainQuality) + sizeof(GameDifficulty) +
                 sizeof(bool) * 24 + sizeof(int) * 9 + sizeof(float) * 19 + ConsoleIdentifier.GetByteCount() +
-                sizeof(bool) + sizeof(int); // FORK: R4-43 (r4) -- CrewRespawnSeconds
+                sizeof(bool) + sizeof(int) + // FORK: R4-43 (r4) -- CrewRespawnSeconds
+                sizeof(bool); // FORK: R4-312 (r4) -- AdvancedInEveryDifficulty
         }
     }
 }

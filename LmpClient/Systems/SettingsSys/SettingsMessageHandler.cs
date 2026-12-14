@@ -79,6 +79,24 @@ namespace LmpClient.Systems.SettingsSys
                     }
                 };
 
+                SettingsSystem.ServerSettings.ServerCommNetParameters = new CommNetParams
+                {
+                    requireSignalForControl = msgData.RequireSignalForControl,
+                    DSNModifier = msgData.DsnModifier,
+                    rangeModifier = msgData.RangeModifier,
+                    occlusionMultiplierVac = msgData.OcclusionMultiplierVac,
+                    occlusionMultiplierAtm = msgData.OcclusionMultiplierAtm,
+                    enableGroundStations = msgData.EnableGroundStations,
+                    plasmaBlackout = msgData.PlasmaBlackout
+                };
+            }
+
+            // FORK: R4-312 (r4) -- the server's advanced settings (Kerbal and part G-limits, pressure limits, kerbal experience, ...)
+            // in every difficulty when the server sends them so (AdvancedInEveryDifficulty). Upstream filled them only in Custom: a
+            // Normal server's games got a blank AdvancedParams (Kerbal G-limits off) whatever GameplaySettings.xml said, and
+            // SetAdvancedParams then wrote that blank into every game. An older server fills them only in Custom: kept as it was
+            if (SettingsSystem.ServerSettings.GameDifficulty == GameDifficulty.Custom || msgData.AdvancedInEveryDifficulty)
+            {
                 SettingsSystem.ServerSettings.ServerAdvancedParameters = new GameParameters.AdvancedParams
                 {
                     ActionGroupsAlways = msgData.ActionGroupsAlways,
@@ -95,18 +113,11 @@ namespace LmpClient.Systems.SettingsSys
                     PartUpgradesInSandbox = msgData.PartUpgradesInCareerAndSandbox,
                     EnableFullSASInSandbox = msgData.EnableFullSASInSandbox,
                 };
-
-                SettingsSystem.ServerSettings.ServerCommNetParameters = new CommNetParams
-                {
-                    requireSignalForControl = msgData.RequireSignalForControl,
-                    DSNModifier = msgData.DsnModifier,
-                    rangeModifier = msgData.RangeModifier,
-                    occlusionMultiplierVac = msgData.OcclusionMultiplierVac,
-                    occlusionMultiplierAtm = msgData.OcclusionMultiplierAtm,
-                    enableGroundStations = msgData.EnableGroundStations,
-                    plasmaBlackout = msgData.PlasmaBlackout
-                };
             }
+            else SettingsSystem.ServerSettings.ServerAdvancedParameters = new GameParameters.AdvancedParams();   // a server before: none kept
+            LunaLog.Log("[LMP]: Advanced settings: " + (SettingsSystem.ServerSettings.GameDifficulty == GameDifficulty.Custom || msgData.AdvancedInEveryDifficulty ? "the server's" : "the game's defaults (an older server on a preset)")
+                + $" (Kerbal G-limits {SettingsSystem.ServerSettings.ServerAdvancedParameters.GKerbalLimits}, tolerance x{SettingsSystem.ServerSettings.ServerAdvancedParameters.KerbalGToleranceMult}, part G-limits {SettingsSystem.ServerSettings.ServerAdvancedParameters.GPartLimits}, "
+                + $"pressure limits {SettingsSystem.ServerSettings.ServerAdvancedParameters.PressurePartLimits}, kerbal experience {SettingsSystem.ServerSettings.ServerAdvancedParameters.EnableKerbalExperience})");   // FORK: R4-312 (r4)
 
             //Never allow quickload, it's useless in a multiplayer game
             SettingsSystem.ServerSettings.ServerParameters.Flight.CanQuickLoad = false;
