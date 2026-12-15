@@ -4,6 +4,7 @@ using Server.Settings.Base;
 using Server.Settings.Definition;
 using Server.Settings.Structures;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 
@@ -43,6 +44,26 @@ namespace Server.Settings
             }
         }
 
+        // FORK: R4-312 (r4) -- settings read in every difficulty are no difference from the preset: the crew respawn rule (R4-43)
+        // and the advanced block, which SettingsMsgReader now sends in every difficulty. Before, Kerbal G-limits on in the file made a
+        // Normal server Custom, and Custom also gives every game the file's RespawnTime (2) as its respawn timer: 2 s, not Normal's own
+        private static readonly HashSet<string> ReadInEveryDifficulty = new HashSet<string>
+        {
+            nameof(GameplaySettingsDefinition.CrewRespawnSeconds),
+            nameof(GameplaySettingsDefinition.ActionGroupsAlways),
+            nameof(GameplaySettingsDefinition.GKerbalLimits),
+            nameof(GameplaySettingsDefinition.GPartLimits),
+            nameof(GameplaySettingsDefinition.KerbalGToleranceMult),
+            nameof(GameplaySettingsDefinition.PressurePartLimits),
+            nameof(GameplaySettingsDefinition.KerbalExp),
+            nameof(GameplaySettingsDefinition.ImmediateLevelUp),
+            nameof(GameplaySettingsDefinition.AllowNegativeCurrency),
+            nameof(GameplaySettingsDefinition.ObeyCrossfeedRules),
+            nameof(GameplaySettingsDefinition.BuildingDamageMultiplier),
+            nameof(GameplaySettingsDefinition.PartUpgrades),
+            nameof(GameplaySettingsDefinition.EnableFullSASInSandbox),
+        };
+
         private static bool HasDifferencesAgainstGivenSetting(GameDifficulty difficulty)
         {
             var definition = new GameplaySettingsDefinition();
@@ -63,7 +84,7 @@ namespace Server.Settings
             }
 
             return typeof(GameplaySettingsDefinition).GetProperties()
-                .Where(p => p.Name != nameof(GameplaySettingsDefinition.CrewRespawnSeconds)) // FORK: R4-43 (r4) -- read in every difficulty: not a difference from the preset
+                .Where(p => !ReadInEveryDifficulty.Contains(p.Name)) // FORK: R4-43, R4-312 (r4) -- read in every difficulty: not a difference from the preset
                 .Select(p => new
                 {
                     value = p.GetValue(GameplaySettings.SettingsStore).ToString(),
