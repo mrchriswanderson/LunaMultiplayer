@@ -94,6 +94,9 @@ namespace LmpClient.Systems.Scenario
             var present = missing.Where(s => inGame.Contains(Controller(s))).ToList();
             var waitedOut = Time.realtimeSinceStartup - _sceneReadyAt >= CraftWaitSeconds;
             if (present.Count < missing.Count && !waitedOut) return;   // (some craft are still on their way)
+            // FORK: R4-332 (r4) -- and every part's craft, not only the control station's: put back before an experiment's or a
+            // power source's craft had loaded, KSP found no vessel for it and removed the part from the station half a minute later
+            if (present.Any(s => !PartIds(s).All(inGame.Contains)) && !waitedOut) return;
 
             if (present.Count > 0)
             {
@@ -147,6 +150,30 @@ namespace LmpClient.Systems.Scenario
                         }
                     }
                 }
+
+                // FORK: R4-332 (r4) -- the same for the parts of a station both copies have: a part (an experiment with its
+                // science, a power source) the last known copy has and this game's lacks, whose craft is still in the game, is
+                // kept in what is sent. (A part KSP unlinked on purpose while its craft stays would be kept too; deployed parts
+                // are moved by taking them up, which removes their craft.)
+                var knownStations = Stations(known).GroupBy(Controller).ToDictionary(g => g.Key, g => g.First());
+                HashSet<string> partsInGame = null;
+                foreach (var station in Stations(outgoing))
+                {
+                    if (!knownStations.TryGetValue(Controller(station), out var knownStation)) continue;
+                    var lacking = PartIds(knownStation).Except(PartIds(station)).ToList();
+                    if (lacking.Count == 0) continue;
+                    if (partsInGame == null) partsInGame = ControllerParts();
+                    var parts = station.GetNode(PartsNode) ?? station.AddNode(PartsNode);
+                    foreach (var part in knownStation.GetNode(PartsNode).GetNodes(PartNode).Where(p => lacking.Contains(p.GetValue(PartIdKey)) && partsInGame.Contains(p.GetValue(PartIdKey))))
+                    {
+                        parts.AddNode(part.CreateCopy());
+                        lock (Gate)
+                        {
+                            if (Reported.Add(Controller(station) + ":" + part.GetValue(PartIdKey)))
+                                LunaLog.LogWarning($"[LMP]: DeployedScience: this game's science station {Controller(station)} lacks part {part.GetValue(PartIdKey)}, whose craft is in the game: the part is kept in what is sent (it would be stripped for every player)");
+                        }
+                    }
+                }
             }
             lock (Gate) _lastKnown = outgoing.CreateCopy();
             return true;
@@ -165,6 +192,17 @@ namespace LmpClient.Systems.Scenario
         }
 
         private static string Controller(ConfigNode station) => station.GetValue(ControllerKey);
+
+        // FORK: R4-332 (r4) -- a station's parts: MANNEDSCIENCEPARTS / MANNEDSCIENCEPART { PartId, ..., EXPERIMENT { ... } }
+        private const string PartsNode = "MANNEDSCIENCEPARTS";
+        private const string PartNode = "MANNEDSCIENCEPART";
+        private const string PartIdKey = "PartId";
+
+        private static List<string> PartIds(ConfigNode station)
+        {
+            var parts = station?.GetNode(PartsNode);
+            return parts == null ? new List<string>() : parts.GetNodes(PartNode).Select(p => p.GetValue(PartIdKey)).Where(id => !string.IsNullOrEmpty(id)).ToList();
+        }
 
         /// <summary>The persistent ids of every part in the game, loaded craft or not, as text.</summary>
         private static HashSet<string> ControllerParts()
@@ -191,4 +229,8 @@ namespace LmpClient.Systems.Scenario
 //   whose control-station part is still in the game. Seen on a test server: one join took a deployed Ionographer's
 //   station, its parts' links and its science away for every player.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-15 - R4-332 (r4): the stations are put back only once every part's craft is in the game (not only the control
+//   station's), and a part of a station the last known copy has, whose craft is still in the game, is kept in what is sent.
+//   Seen on a test server: put back before the experiment's and a power source's craft had loaded, the station lost both
+//   parts half a minute later, and the game's copy then stripped them on the server every time it was sent.
 //-------------------------------------------------------------------------------------/
