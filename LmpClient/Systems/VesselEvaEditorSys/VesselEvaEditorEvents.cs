@@ -53,7 +53,7 @@ namespace LmpClient.Systems.VesselEvaEditorSys
 
             VesselProtoSystem.Singleton.MessageSender.SendVesselMessage(vessel, reason: reason);
 
-            // R4-321: the proto above is taken while KSP is still setting the part up. For an Experiment
+            // FORK: R4-321 (r4) -- the proto above is taken while KSP is still setting the part up. For an Experiment
             // Control Station it holds ModuleGroundExpControl canComm = False, and nothing sends the craft
             // again (no crew, part or node changes). Every other game, and this one after a rejoin, then
             // loads a station with no link home: while unloaded it never transmits ("Deployed Science
@@ -87,7 +87,7 @@ namespace LmpClient.Systems.VesselEvaEditorSys
         }
 
         /// <summary>
-        /// True once KSP has finished setting a deployed science craft up: not spawning any more and, on an
+        /// FORK: R4-321 (r4) -- true once KSP has finished setting a deployed science craft up: not spawning any more and, on an
         /// Experiment Control Station, ModuleGroundExpControl's canComm (read by its KSPField name) is True.
         /// </summary>
         private static bool DeployedScienceSettled(Vessel vessel)
