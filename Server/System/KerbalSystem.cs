@@ -28,6 +28,13 @@ namespace Server.System
 
         public static void HandleKerbalProto(ClientStructure client, KerbalProtoMsgData data)
         {
+            // FORK: R4-341 (r4) -- the kerbal's name becomes its file's name: a plain file name only
+            if (!Utilities.PlainFileName.Is(data.Kerbal.KerbalName))
+            {
+                LunaLog.Warning($"A kerbal from {client.PlayerName} refused: its name is not a plain file name");
+                return;
+            }
+
             // FORK: lmp-cs21 (c) -- refuse "Missing" for a kerbal a stored craft lists aboard: it is KSP's roster
             // check in a joining game, run before that game loaded the craft (lmp-F10). The sender gets the stored
             // kerbal back; a real loss (the craft removed just after) is accepted on a second look 2 s later
@@ -220,6 +227,12 @@ namespace Server.System
         public static void HandleKerbalRemove(ClientStructure client, KerbalRemoveMsgData message)
         {
             var kerbalToRemove = message.KerbalName;
+            // FORK: R4-341 (r4) -- a plain file name only
+            if (!Utilities.PlainFileName.Is(kerbalToRemove))
+            {
+                LunaLog.Warning($"A kerbal removal from {client.PlayerName} refused: the name is not a plain file name");
+                return;
+            }
 
             LunaLog.Debug($"Removing kerbal {kerbalToRemove} from {client.PlayerName}");
             FileHandler.FileDelete(Path.Combine(KerbalsPath, $"{kerbalToRemove}.txt"));
@@ -264,4 +277,6 @@ namespace Server.System
 //   server's return time too. IsAboardStoredVessel and SendStoredKerbal are internal for
 //   it. Empty: nothing changes.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-15 - R4-341 (r4): a kerbal (or a kerbal's removal) whose name is not a plain file name
+//   (Utilities.PlainFileName) is refused: the name becomes the file's name.
 //-------------------------------------------------------------------------------------/

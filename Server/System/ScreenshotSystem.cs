@@ -102,6 +102,7 @@ namespace Server.System
         /// </summary>
         public static void SendScreenshotList(ClientStructure client, ScreenshotListRequestMsgData data)
         {
+            if (!Utilities.PlainFileName.Is(data.FolderName)) return;   // FORK: R4-341 (r4) -- a player's folder: a plain name only
             _ = Task.Run(() =>
             {
                 var screenshots = new List<ScreenshotInfo>();
@@ -144,6 +145,7 @@ namespace Server.System
         /// </summary>
         public static void SendScreenshot(ClientStructure client, ScreenshotDownloadRequestMsgData data)
         {
+            if (!Utilities.PlainFileName.Is(data.FolderName)) return;   // FORK: R4-341 (r4)
             _ = Task.Run(() =>
             {
                 var file = Path.Combine(ScreenshotPath, data.FolderName, $"{data.DateTaken}.png");
@@ -276,3 +278,10 @@ namespace Server.System
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK:" comment.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-15 - R4-341 (r4): a folder name from a game must be a plain file name to list or send screenshots.
+//-------------------------------------------------------------------------------------/

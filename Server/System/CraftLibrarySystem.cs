@@ -30,6 +30,7 @@ namespace Server.System
         {
             if (client.PlayerName != data.CraftToDelete.FolderName)
                 return;
+            if (!Utilities.PlainFileName.Is(data.CraftToDelete.CraftName)) return;   // FORK: R4-341 (r4) -- a plain file name only
 
             _ = Task.Run(() =>
             {
@@ -51,6 +52,12 @@ namespace Server.System
         /// </summary>
         public static void SaveCraft(ClientStructure client, CraftLibraryDataMsgData data)
         {
+            // FORK: R4-341 (r4) -- the craft's name becomes its file's name: a plain file name only
+            if (!Utilities.PlainFileName.Is(data.Craft.CraftName))
+            {
+                LunaLog.Warning($"A craft from {client.PlayerName} refused: its name is not a plain file name");
+                return;
+            }
             _ = Task.Run(() =>
             {
                 var playerFolderType = Path.Combine(CraftPath, client.PlayerName, data.Craft.CraftType.ToString());
@@ -127,6 +134,7 @@ namespace Server.System
         /// </summary>
         public static void SendCraftList(ClientStructure client, CraftLibraryListRequestMsgData data)
         {
+            if (!Utilities.PlainFileName.Is(data.FolderName)) return;   // FORK: R4-341 (r4) -- a player's folder: a plain name only
             _ = Task.Run(() =>
             {
                 var crafts = new List<CraftBasicInfo>();
@@ -167,6 +175,7 @@ namespace Server.System
         /// </summary>
         public static void SendCraft(ClientStructure client, CraftLibraryDownloadRequestMsgData data)
         {
+            if (!Utilities.PlainFileName.Is(data.CraftRequested.FolderName) || !Utilities.PlainFileName.Is(data.CraftRequested.CraftName)) return;   // FORK: R4-341 (r4)
             _ = Task.Run(() =>
             {
                 var lastTime = LastRequest.GetOrAdd(client.PlayerName, DateTime.MinValue);
@@ -246,3 +255,10 @@ namespace Server.System
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK:" comment.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-15 - R4-341 (r4): craft and folder names from a game must be plain file names to save, delete, list or send a craft.
+//-------------------------------------------------------------------------------------/
