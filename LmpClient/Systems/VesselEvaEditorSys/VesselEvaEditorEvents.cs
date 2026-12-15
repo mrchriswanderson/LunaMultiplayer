@@ -1,5 +1,8 @@
 ﻿using LmpClient.Base;
 using LmpClient.Systems.Lock;
+using System;
+using System.Collections;
+using UnityEngine;
 using LmpClient.Systems.VesselProtoSys;
 using LmpClient.Systems.VesselRemoveSys;
 using LmpClient.VesselUtilities;
@@ -49,6 +52,59 @@ namespace LmpClient.Systems.VesselEvaEditorSys
                 : "Breaking Ground: deployed science part placed";
 
             VesselProtoSystem.Singleton.MessageSender.SendVesselMessage(vessel, reason: reason);
+
+            // R4-321: the proto above is taken while KSP is still setting the part up. For an Experiment
+            // Control Station it holds ModuleGroundExpControl canComm = False, and nothing sends the craft
+            // again (no crew, part or node changes). Every other game, and this one after a rejoin, then
+            // loads a station with no link home: while unloaded it never transmits ("Deployed Science
+            // Cluster has no CommNet connection to home"). Send it once more when it has settled.
+            if (isDeployableScience)
+                MainSystem.Singleton.StartCoroutine(SendDeployedScienceWhenSettled(vessel.id));
+        }
+
+        private const float DeployedScienceSettleMaxSeconds = 60f;
+
+        private static IEnumerator SendDeployedScienceWhenSettled(Guid vesselId)
+        {
+            var deadline = Time.realtimeSinceStartup + DeployedScienceSettleMaxSeconds;
+            yield return new WaitForSeconds(2f);
+
+            Vessel vessel;
+            while (true)
+            {
+                vessel = FlightGlobals.FindVessel(vesselId);
+                if (vessel == null || vessel.state == Vessel.State.DEAD) yield break;
+                if (!vessel.loaded || DeployedScienceSettled(vessel) || Time.realtimeSinceStartup >= deadline) break;
+                yield return new WaitForSeconds(1f);
+            }
+
+            if (VesselCommon.IsSpectating) yield break;
+
+            var settled = !vessel.loaded || DeployedScienceSettled(vessel);
+            LunaLog.Log($"Breaking Ground: sending {vessel.vesselName} ({vesselId}) again " +
+                        (settled ? "now it has settled" : $"after {DeployedScienceSettleMaxSeconds:0} s (not settled: still spawning or no link home)"));
+            VesselProtoSystem.Singleton.MessageSender.SendVesselMessage(vessel, true, "Breaking Ground: deployed science settled");
+        }
+
+        /// <summary>
+        /// True once KSP has finished setting a deployed science craft up: not spawning any more and, on an
+        /// Experiment Control Station, ModuleGroundExpControl's canComm (read by its KSPField name) is True.
+        /// </summary>
+        private static bool DeployedScienceSettled(Vessel vessel)
+        {
+            if (vessel.vesselSpawning) return false;
+
+            foreach (var part in vessel.parts)
+            {
+                foreach (PartModule module in part.Modules)
+                {
+                    if (module.moduleName != "ModuleGroundExpControl") continue;
+                    var field = module.Fields["canComm"];
+                    if (field != null && field.GetValue(module) is bool canComm && !canComm) return false;
+                }
+            }
+
+            return true;
         }
 
         public void OnDroppingPart()
