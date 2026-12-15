@@ -530,6 +530,7 @@
     <Compile Include="Systems\VesselRemoveSys\VesselRemoveMessageHandler.cs" />
     <Compile Include="Systems\VesselRemoveSys\VesselRemoveMessageSender.cs" />
     <Compile Include="Systems\VesselRemoveSys\VesselRemoveSystem.cs" />
+    <Compile Include="Systems\Scenario\DeployedScienceKeeper.cs" />
     <Compile Include="Systems\Scenario\ScenarioMessageSender.cs" />
     <Compile Include="Systems\SettingsSys\SettingsServerStructure.cs" />
     <Compile Include="Systems\SettingsSys\SettingsMessageHandler.cs" />

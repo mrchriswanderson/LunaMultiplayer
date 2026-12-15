@@ -69,6 +69,8 @@ namespace Server.System.Scenario
                 {
                     // FORK: R4-89 (r4) -- goals the server holds as met or failed for good stay so (ScenarioContractGoals.cs)
                     if (scenarioModule == "ContractSystem") KeepFinalGoalsInScenario(scenario);
+                    // FORK: R4-319 (r4) -- a game's copy never drops a science station whose craft are still on the server (ScenarioDeployedScience.cs)
+                    if (scenarioModule == "DeployedScience") KeepDeployedScienceStations(scenario);
                     ScenarioStoreSystem.CurrentScenarios.AddOrUpdate(scenarioModule, scenario, (key, existingVal) => scenario);
                 }
             });
@@ -87,5 +89,9 @@ namespace Server.System.Scenario
 //   count (upstream wrote each game's total, the last one winning).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-09 - R4-89 (r4): a game's whole ContractSystem keeps the goals the server holds as met or failed for good.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
+// 2026-12-15 - R4-319 (r4): a game's DeployedScience keeps every science station whose craft are still on the
+//   server (ScenarioDeployedScience.cs): a join stripped them in the game and its copy wiped them for every player.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

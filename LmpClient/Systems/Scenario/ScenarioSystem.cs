@@ -56,6 +56,8 @@ namespace LmpClient.Systems.Scenario
 
             //Run it every 30 seconds
             SetupRoutine(new RoutineDefinition(30000, RoutineExecution.Update, SendScenarioModules));
+            // FORK: R4-319 (r4) -- the science stations KSP removed at the scene start are put back once the craft are loaded
+            SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, DeployedScienceKeeper.PutBackWhenCraftLoaded));
         }
 
         protected override void OnDisabled()
@@ -63,6 +65,7 @@ namespace LmpClient.Systems.Scenario
             base.OnDisabled();
             ScenarioSyncDiagnostics.SessionEnded();
             CheckData.Clear();
+            DeployedScienceKeeper.Reset();  // FORK: R4-319 (r4)
             ScenarioQueue = new ConcurrentQueue<ScenarioEntry>();
             AllScenarioTypesInAssemblies.Clear();
         }
@@ -198,6 +201,10 @@ namespace LmpClient.Systems.Scenario
 
                     var configNode = new ConfigNode();
                     scenarioModule.Save(configNode);
+
+                    // FORK: R4-319 (r4) -- not sent before the stations are put back, and never without a station whose craft is in the game
+                    if (scenarioType == "DeployedScience" && !DeployedScienceKeeper.PrepareToSend(configNode))
+                        continue;
 
                     ScenariosConfigNodes.Add(new Tuple<string, ConfigNode>(scenarioType, configNode));
                 }
@@ -342,6 +349,10 @@ namespace LmpClient.Systems.Scenario
                         LunaLog.LogError($"[ShareExperimentalParts]: Error while checking the ExpParts list: {e.Message}. The scenario will be loaded as-is.");
                     }
                 }
+
+                // FORK: R4-319 (r4) -- the server's science stations, kept to put back once the craft are loaded
+                if (scenarioEntry.ScenarioModule == "DeployedScience")
+                    DeployedScienceKeeper.Received(scenarioEntry.ScenarioNode);
 
                 ProtoScenarioModule psm;
                 try
@@ -1004,5 +1015,10 @@ namespace LmpClient.Systems.Scenario
 //   CONTRACTS from its CONTRACT children only (ClearNodes, then re-add), silently dropping
 //   every CONTRACT_FINISHED. Both now keep every child in order; the part and body checks
 //   cover CONTRACT_FINISHED too (seen in a test: a player's rejoin loaded 0 of 3).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
+// 2026-12-15 - R4-319 (r4): a join no longer wipes Breaking Ground science stations (DeployedScienceKeeper.cs): the
+//   server's DeployedScience is kept as it arrives, the stations KSP removed at the scene start are put back once the
+//   craft are loaded, and the periodic send waits for that and keeps every station whose craft is in the game.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
