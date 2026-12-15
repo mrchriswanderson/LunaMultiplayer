@@ -60,6 +60,13 @@ namespace LmpClient.Systems.ShareContracts
         internal HashSet<string> ServerOfferedContractGuids { get; private set; }
             = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>FORK: R4-339 (r4) -- the contract is one the server's last snapshot listed as offered.</summary>
+        internal static bool IsServerOffer(Contract contract)
+        {
+            var guids = Singleton?.ServerOfferedContractGuids;
+            return contract != null && guids != null && guids.Contains(contract.ContractGuid.ToString());
+        }
+
         internal void SetServerOfferedContractGuids(List<string> guids)
         {
             ServerOfferedContractGuids = guids != null

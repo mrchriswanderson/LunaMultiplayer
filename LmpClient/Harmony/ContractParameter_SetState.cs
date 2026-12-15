@@ -1,4 +1,5 @@
 using Contracts;
+using System;
 using HarmonyLib;
 using LmpClient.Systems.ShareContracts;
 using LmpCommon.Enums;
@@ -109,6 +110,29 @@ namespace LmpClient.Harmony
             return false;
         }
     }
+
+    /// <summary>
+    /// FORK: R4-339 (r4) -- an offer the server holds is not withdrawn by this game while the join is held (ContractJoinHold):
+    /// the contract lock holder's game withdrew a valid satellite offer in the first frame after its contracts loaded, while
+    /// it still loaded the server's vessels, and shared the withdrawal, so any restart of that game could drop offers the
+    /// players wanted. A withdrawal received from another game still applies; after the hold the game's checks run as before.
+    /// </summary>
+    [HarmonyPatch(typeof(Contract), "Withdraw", new Type[0])]
+    public class Contract_Withdraw
+    {
+        [HarmonyPrefix]
+        private static bool PrefixWithdraw(Contract __instance)
+        {
+            if (MainSystem.NetworkState < ClientState.Connected || __instance == null) return true;
+            if (ShareContractsSystem.ApplyingReceivedChange) return true;
+            if (__instance.ContractState != Contract.State.Offered) return true;
+            if (!ShareContractsSystem.IsServerOffer(__instance)) return true;
+            if (!ContractJoinHold.Holding) return true;
+
+            ContractJoinHold.LogHeld("withdrawal of the offer", __instance, __instance.Title);
+            return false;
+        }
+    }
 }
 //=====================================================================================\
 // Fork Change Notes
@@ -117,4 +141,6 @@ namespace LmpClient.Harmony
 //   the server's vessels (ContractJoinHold); a vessel goal about to fail while its vessel is here is re-linked instead.
 // 2026-12-09 - R4-89 (r4): postfixes on SetComplete and SetFailed hand a goal whose state changed here to
 //   ContractGoalShare, which shares it when the change is final.
+// 2026-12-15 - R4-339 (r4): Contract_Withdraw: an offer the server holds is not withdrawn here (by this game's own
+//   checks) while the join is held.
 //-------------------------------------------------------------------------------------/

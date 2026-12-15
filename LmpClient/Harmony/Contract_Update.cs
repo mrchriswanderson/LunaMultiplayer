@@ -26,6 +26,8 @@ namespace LmpClient.Harmony
         {
             // FORK: R4-86 (r4) -- an active contract is not checked while a joining game still loads the server's vessels
             if (__instance != null && __instance.ContractState == Contract.State.Active && ContractJoinHold.Holding) return false;
+            // FORK: R4-339 (r4) -- nor an offer the server holds (its expiry and requirement checks wait for the vessels too)
+            if (__instance != null && __instance.ContractState == Contract.State.Offered && ShareContractsSystem.IsServerOffer(__instance) && ContractJoinHold.Holding) return false;
 
             if (MainSystem.NetworkState < ClientState.Running) return true;
             if (__instance == null || __instance.ContractState != Contract.State.Offered) return true;
@@ -44,4 +46,5 @@ namespace LmpClient.Harmony
 //=====================================================================================\
 // Fork Change Notes: see LmpClient/Systems/ShareContracts/ShareContractsMessageHandler.cs, lmp-cs15 (13).
 // 2026-12-09 - R4-86 (r4): active contracts are not updated while the join's contract checks are held (ContractJoinHold).
+// 2026-12-15 - R4-339 (r4): nor offers the server holds (a lock holder's restart withdrew one in its first frame).
 //-------------------------------------------------------------------------------------/
