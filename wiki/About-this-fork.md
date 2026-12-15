@@ -45,7 +45,7 @@ The client's settings add `PhysicsTraceEnabled` (default true): a physics trace 
 | Players | The spectator role; one player id per game, not per machine; the fork's release checked at the join; the fork's version in LMP's window and in the server lists. |
 | Kerbals | Kerbal status kept right across joins; crew respawn and each kerbal's lock held by the server; an EVA or a boarding sent once, after the craft. |
 | Craft | Docking to a vessel another player flies; manoeuvre nodes sync again; parts lent for a part-test contract no longer break joins. |
-| Joining | A joining game holds its contract checks until every craft the server sent has loaded; science shared by another game reaches the archive. |
+| Joining | A joining game holds its contract checks until every craft the server sent has loaded; science shared by another game reaches the archive. What a join does step by step, and what the server checks: [How joining works](./How-joining-works). |
 | Server | `lmp-runner`; the debris sweep can keep what is in orbit; no call home unless asked; a master server of your own; the server's universe as a query point; the incident hold. |
 
 The full list, release by release: `FORK-CHANGES.md` in the repository.

@@ -3,6 +3,8 @@
 ### This fork
 * [About this fork](./About-this-fork)
 * [Installing this fork](./Installing-this-fork)
+* [How joining works](./How-joining-works)
+  * [Technical details](./Joining-a-server-technical)
 
 ### Main
 * [Troubleshooting](./Troubleshooting)
