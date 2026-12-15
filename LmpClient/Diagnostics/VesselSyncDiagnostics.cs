@@ -215,6 +215,7 @@ namespace LmpClient.Diagnostics
                 case LmpClient.VesselUtilities.VesselLoadOutcome.FreshlyLoaded: tag = "LOADED"; break;
                 case LmpClient.VesselUtilities.VesselLoadOutcome.Reloaded: tag = "RELOADED"; break;
                 case LmpClient.VesselUtilities.VesselLoadOutcome.UnchangedEarlyOut: tag = "UNCHANGED"; break;
+                case LmpClient.VesselUtilities.VesselLoadOutcome.OrbitTaken: tag = "ORBIT"; break;   // FORK: R4-324 (r4)
                 case LmpClient.VesselUtilities.VesselLoadOutcome.Failed: tag = "FAILED"; break;
                 default: tag = outcome.ToString().ToUpperInvariant(); break;
             }
@@ -347,6 +348,7 @@ namespace LmpClient.Diagnostics
                 _writer.WriteLine("#   RELOADED  = existing Vessel destructively replaced");
                 _writer.WriteLine("#   SWAPPED   = cheap proto-pointer swap (SPACECENTER / EDITOR; live Vessel untouched)");
                 _writer.WriteLine("#   UNCHANGED = existing Vessel already matched the wire structure (no work done)");
+                _writer.WriteLine("#   ORBIT     = same structure; the newer orbit of an unloaded craft nobody flies taken in place (R4-324)");
                 _writer.WriteLine("#   FAILED    = ProtoVessel.Load threw or produced a malformed orbit");
                 _writer.WriteLine("#   REMOVED   = VesselProtoSystem.RemoveVessel ran (player can no longer 'see' it)");
                 _writer.WriteLine("# To disable: set VesselSyncDiagnosticsEnabled=false in settings.xml.");

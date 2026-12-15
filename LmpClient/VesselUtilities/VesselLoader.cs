@@ -1,5 +1,6 @@
 ﻿using KSP.UI.Screens.Flight;
 using LmpClient.Extensions;
+using LmpClient.Systems.Lock;
 using LmpClient.Systems.VesselPositionSys;
 using LmpClient.Utilities;
 using System;
@@ -32,6 +33,8 @@ namespace LmpClient.VesselUtilities
         Reloaded,
         /// <summary>An existing <see cref="Vessel"/> already matched the incoming structure — nothing was done.</summary>
         UnchangedEarlyOut,
+        /// <summary>FORK: R4-324 (r4) -- the structure matched; only the newer orbit of an unloaded craft nobody flies was taken.</summary>
+        OrbitTaken,
     }
 
     public class VesselLoader
@@ -107,6 +110,8 @@ namespace LmpClient.VesselUtilities
                     if (!replaced) protoVessels.Add(newProto);
                 }
 
+                // FORK: R4-324 (r4) -- the live craft's orbit too (the swapped proto alone moved it only at the next scene load)
+                if (NewerOrbit(existingVessel, newProto) == OrbitCheck.Newer) TakeOrbit(existingVessel, newProto);
                 existingVessel.protoVessel = newProto;
                 newProto.vesselRef = existingVessel;
                 return true;
@@ -693,6 +698,73 @@ namespace LmpClient.VesselUtilities
             }
         }
 
+        // FORK: R4-324 (r4) -- what the incoming copy's orbit is against the craft here
+        internal enum OrbitCheck { Same, Newer, OtherWorld }
+
+        /// <summary>
+        /// FORK: R4-324 (r4) -- the structure-matches early-out compared only part and crew counts, so an orbit change was dropped:
+        /// a game behind another (a held forced sync of about 192,000 s) queued that player's station copies after their capture
+        /// burns, applied them when its clock passed them, and logged each UNCHANGED: the Mun station stayed on its escape path and
+        /// the Minmus station on its arrival hyperbola until the game left and rejoined. Here: for a craft that is not loaded (on
+        /// rails, out of physics range) and that nobody flies (no control lock: a flown craft is moved by its position updates),
+        /// both in flight (not on the ground, not on the pad), the incoming orbit counts as Newer when it puts the craft more than
+        /// 10 m from where it is here now; OtherWorld when it is about another world (the full reload then).
+        /// </summary>
+        internal static OrbitCheck NewerOrbit(Vessel existing, ProtoVessel incoming)
+        {
+            try
+            {
+                if (existing == null || incoming?.orbitSnapShot == null || existing.loaded) return OrbitCheck.Same;
+                if (LockSystem.LockQuery.ControlLockExists(existing.id)) return OrbitCheck.Same;
+                if (OnGround(existing.situation) || OnGround(incoming.situation)) return OrbitCheck.Same;
+                var mine = existing.orbitDriver != null ? existing.orbitDriver.orbit : null;
+                if (mine?.referenceBody == null) return OrbitCheck.Same;
+                var theirs = incoming.orbitSnapShot.Load();
+                if (theirs?.referenceBody == null) return OrbitCheck.Same;
+                if (theirs.referenceBody != mine.referenceBody) return OrbitCheck.OtherWorld;
+                var now = Planetarium.GetUniversalTime();
+                var gap = (theirs.getRelativePositionAtUT(now) - mine.getRelativePositionAtUT(now)).magnitude;
+                return !double.IsNaN(gap) && gap > 10.0 ? OrbitCheck.Newer : OrbitCheck.Same;
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogWarning($"[LMP]: Orbit compare failed for {existing?.id}: {e.Message}");
+                return OrbitCheck.Same;
+            }
+        }
+
+        /// <summary>FORK: R4-324 (r4) -- the incoming orbit (and situation) set on the craft here, in place; true when done.</summary>
+        internal static bool TakeOrbit(Vessel existing, ProtoVessel incoming)
+        {
+            try
+            {
+                var theirs = incoming.orbitSnapShot.Load();
+                var mine = existing.orbitDriver.orbit;
+                var now = Planetarium.GetUniversalTime();
+                var gap = (theirs.getRelativePositionAtUT(now) - mine.getRelativePositionAtUT(now)).magnitude;
+                mine.SetOrbit(theirs.inclination, theirs.eccentricity, theirs.semiMajorAxis, theirs.LAN, theirs.argumentOfPeriapsis,
+                    theirs.meanAnomalyAtEpoch, theirs.epoch, theirs.referenceBody);
+                existing.orbitDriver.updateFromParameters();
+                existing.situation = incoming.situation;
+                if (existing.protoVessel != null)
+                {
+                    existing.protoVessel.orbitSnapShot = incoming.orbitSnapShot;
+                    existing.protoVessel.situation = incoming.situation;
+                }
+                LunaLog.Log($"[LMP]: Vessel {existing.id} ({existing.vesselName}): the newer orbit from the server taken ({gap:F0} m from the copy here; " +
+                            $"now {theirs.PeA / 1000:F1} x {theirs.ApA / 1000:F1} km round {theirs.referenceBody.bodyName}, {incoming.situation})");
+                return true;
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogWarning($"[LMP]: Taking the newer orbit failed for {existing?.id}: {e.Message}");
+                return false;
+            }
+        }
+
+        private static bool OnGround(Vessel.Situations s) =>
+            s == Vessel.Situations.LANDED || s == Vessel.Situations.SPLASHED || s == Vessel.Situations.PRELAUNCH;
+
         #region Private methods
 
         /// <summary>
@@ -729,14 +801,20 @@ namespace LmpClient.VesselUtilities
                     ? existingVessel.GetCrewCount()
                     : (existingVessel.protoVessel?.GetVesselCrew()?.Count ?? -1);
 
-                if (!forceReload && existingPartCount == vesselProto.protoPartSnapshots.Count &&
-                    existingCrewCount == vesselProto.GetVesselCrew().Count)
+                // FORK: R4-324 (r4) -- the same structure in another world (an SOI change) is not "unchanged": the full reload below
+                var sameStructure = existingPartCount == vesselProto.protoPartSnapshots.Count && existingCrewCount == vesselProto.GetVesselCrew().Count;
+                var orbitCheck = sameStructure && !forceReload ? NewerOrbit(existingVessel, vesselProto) : OrbitCheck.Same;
+                if (!forceReload && sameStructure && orbitCheck != OrbitCheck.OtherWorld)
                 {
                     // FORK: lmp-cs22 -- upstream PR #725: a flight-plan edit never changes the part or crew count, so
                     // manoeuvre-node updates always land here; take the incoming flight plan even though the reload
                     // is skipped (see the Fork Change Notes at the end of this file)
                     if (existingVessel.protoVessel != null)
                         existingVessel.protoVessel.flightPlan = vesselProto.flightPlan;
+
+                    // FORK: R4-324 (r4) -- see NewerOrbit: a capture burn changes no part or crew count, and its orbit was thrown away
+                    if (orbitCheck == OrbitCheck.Newer && TakeOrbit(existingVessel, vesselProto))
+                        return VesselLoadOutcome.OrbitTaken;
 
                     //Structure matches — no work needed. Returning the dedicated outcome
                     //lets the caller skip the misleading "Vessel reloaded" log line and
@@ -870,5 +948,15 @@ namespace LmpClient.VesselUtilities
 //   vessel already loaded: nodes were sent and relayed, but the receiving game kept its old
 //   flight plan whenever the part and crew counts matched (lmp-F12). The line restored, as
 //   in upstream's open PR #725 (not yet merged there).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-15 - R4-324 (r4): the newer orbit of an unloaded craft nobody flies is taken.
+//   The structure-matches early-out compared part and crew counts only, so a craft whose
+//   orbit alone had changed (a capture burn) kept its old path here: a game behind another
+//   by a held forced sync applied the other player's station copies when its clock passed
+//   them and logged each UNCHANGED (stations left on escape and arrival paths until a
+//   rejoin). NewerOrbit / TakeOrbit: not loaded, no control lock, both in flight, the
+//   incoming orbit more than 10 m off at the present time: set in place (outcome
+//   OrbitTaken, sync log ORBIT, a KSP.log line); another world: the full reload. The
+//   space-centre in-place proto swap takes the orbit the same way.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
