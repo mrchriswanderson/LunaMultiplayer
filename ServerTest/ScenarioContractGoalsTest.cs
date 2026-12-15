@@ -123,5 +123,80 @@ namespace ServerTest
             Assert.IsFalse(ScenarioDataUpdater.KeepFinalGoals(stored, incoming, "9a45bd5f"));
             CollectionAssert.AreEqual(new[] { "Complete" }, States(incoming));
         }
+
+        // FORK: R4-344 (r4) -- a deployed-science contract's goal counts station sends while it stays open
+        private static ConfigNode ScienceContract(string state, string collected)
+        {
+            var root = new ConfigNode("CONTRACT\n{\n    guid = cfe222e4\n    type = DeployedScienceContract\n    state = Active\n" +
+                                      $"    PARAM\n    {{\n        name = CollectDeployedScience\n        state = {state}\n        values = 0,0,0,0,0\n        sciencePercentage = 50\n        scienceCollected = {collected}\n    }}\n}}\n");
+            return root.GetNode("CONTRACT").Value;
+        }
+
+        private static string Collected(ConfigNode contract) =>
+            contract.GetAllNodes().First(n => n.Name == "PARAM").GetValue("scienceCollected").Value;
+
+        [TestMethod]
+        public void TakeFinalGoals_GameCountedMore_LargerCountStored()
+        {
+            var stored = ScienceContract("Incomplete", "0");
+            var incoming = ScienceContract("Incomplete", "4.51478910446167");
+
+            var keep = ScenarioDataUpdater.TakeFinalGoals(stored, incoming, "cfe222e4");
+
+            Assert.AreSame(stored, keep);
+            Assert.AreEqual("4.51478910446167", Collected(keep));
+            Assert.AreEqual("Incomplete", States(keep)[0]);
+        }
+
+        [TestMethod]
+        public void TakeFinalGoals_GameCountedLess_StoredCountKept()
+        {
+            var stored = ScienceContract("Incomplete", "9.2");
+            var incoming = ScienceContract("Incomplete", "4.5");
+
+            var keep = ScenarioDataUpdater.TakeFinalGoals(stored, incoming, "cfe222e4");
+
+            Assert.AreEqual("9.2", Collected(keep));
+        }
+
+        [TestMethod]
+        public void KeepFinalGoals_LockHoldersContractSystemCountedLess_StoredCountKept()
+        {
+            var stored = ScienceContract("Incomplete", "4.51478910446167");
+            var incoming = ScienceContract("Incomplete", "0");
+
+            Assert.IsFalse(ScenarioDataUpdater.KeepFinalGoals(stored, incoming, "cfe222e4"));
+            Assert.AreEqual("4.51478910446167", Collected(incoming));
+        }
+
+        [TestMethod]
+        public void KeepFinalGoals_GamesContractSystemCountedMore_ItsCountStays()
+        {
+            var stored = ScienceContract("Incomplete", "1.5");
+            var incoming = ScienceContract("Incomplete", "6");
+
+            Assert.IsFalse(ScenarioDataUpdater.KeepFinalGoals(stored, incoming, "cfe222e4"));
+            Assert.AreEqual("6", Collected(incoming));
+        }
+
+        [TestMethod]
+        public void KeepLargerCounters_MetGoal_NotChanged()
+        {
+            var from = ScienceContract("Incomplete", "8");
+            var to = ScienceContract("Complete", "5");
+
+            Assert.AreEqual(0, ScenarioDataUpdater.KeepLargerCounters(from, to, "cfe222e4", "test"));
+            Assert.AreEqual("5", Collected(to));
+        }
+
+        [TestMethod]
+        public void KeepLargerCounters_NotANumber_Ignored()
+        {
+            var from = ScienceContract("Incomplete", "NaN");
+            var to = ScienceContract("Incomplete", "5");
+
+            Assert.AreEqual(0, ScenarioDataUpdater.KeepLargerCounters(from, to, "cfe222e4", "test"));
+            Assert.AreEqual("5", Collected(to));
+        }
     }
 }

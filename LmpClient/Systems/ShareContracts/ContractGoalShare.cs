@@ -5,6 +5,7 @@ using LmpCommon.Enums;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 
@@ -42,6 +43,127 @@ namespace LmpClient.Systems.ShareContracts
         {
             PendingSends.Clear();
             PendingChecks.Clear();
+            PendingCountSends.Clear();   // FORK: R4-344 (r4)
+            CountSent.Clear();
+            HasCount.Clear();
+        }
+
+        /// <summary>
+        /// FORK: R4-344 (r4) -- goals that count up while they stay open, by their saved name, and the value that counts: a
+        /// deployed-science contract's goal adds each station send to scienceCollected. Must match the server's list
+        /// (Server ScenarioContractGoals.GoalCounters), which keeps the larger count.
+        /// </summary>
+        private static readonly Dictionary<string, string> GoalCounters = new Dictionary<string, string>
+        {
+            { "CollectDeployedScience", "scienceCollected" },
+        };
+
+        /// <summary>FORK: R4-344 (r4) -- contracts whose count grew here, sent after <see cref="CountSendGapSeconds"/>.</summary>
+        private static readonly HashSet<Guid> PendingCountSends = new HashSet<Guid>();
+
+        /// <summary>FORK: R4-344 (r4) -- per contract: has it a counting goal (a contract's goal types never change).</summary>
+        private static readonly Dictionary<Guid, bool> HasCount = new Dictionary<Guid, bool>();
+
+        /// <summary>FORK: R4-344 (r4) -- the count last sent per contract (sum of its counting goals' values).</summary>
+        private static readonly Dictionary<Guid, double> CountSent = new Dictionary<Guid, double>();
+
+        /// <summary>FORK: R4-344 (r4) -- at most one count send per this many seconds (a high warp sends station science often).</summary>
+        private const double CountSendGapSeconds = 10;
+
+        private static bool _countFlushScheduled;
+        private static DateTime _lastCountSend = DateTime.MinValue;
+
+        /// <summary>
+        /// FORK: R4-344 (r4) -- called for every goal change stock reports (GameEvents.Contract.onParameterChange). A goal
+        /// that counts up while it stays open (a deployed-science share) changed here: its contract is sent so the server
+        /// keeps the count (it keeps the larger one). Upstream sends no goal changes (issue #186), and the final-goal share
+        /// above sends only met or failed goals, so the count stayed in the game that saw the send: the server kept 0 and
+        /// every rejoin loaded 0. Sends wait <see cref="CountSendGapSeconds"/> between them and carry the latest count.
+        /// </summary>
+        public static void GoalCountChanged(Contract contract, ContractParameter parameter)
+        {
+            if (MainSystem.NetworkState < ClientState.Connected || contract == null || parameter == null) return;
+            if (ShareContractsSystem.ApplyingReceivedChange) return;
+            if (ShareContractsSystem.Singleton == null || !ShareContractsSystem.Singleton.Enabled) return;
+            if (contract is LmpUnavailableContract || contract.ContractState != Contract.State.Active) return;
+            // Whether the contract has a counting goal, read once per contract from its saved node (the names the server reads)
+            if (!HasCount.TryGetValue(contract.ContractGuid, out var hasCount))
+                HasCount[contract.ContractGuid] = hasCount = !double.IsNaN(CountOf(contract));
+            if (!hasCount) return;
+
+            PendingCountSends.Add(contract.ContractGuid);
+            if (_countFlushScheduled || HighLogic.fetch == null) return;
+            _countFlushScheduled = true;
+            HighLogic.fetch.StartCoroutine(FlushCounts());
+        }
+
+        private static IEnumerator FlushCounts()
+        {
+            var wait = (_lastCountSend.AddSeconds(CountSendGapSeconds) - DateTime.UtcNow).TotalSeconds;
+            if (wait > 0) yield return new UnityEngine.WaitForSecondsRealtime((float)wait);
+            else yield return null;
+            var waitedUntil = DateTime.UtcNow.AddSeconds(30);
+            while (ShareContractsSystem.Singleton != null && ShareContractsSystem.Singleton.IgnoreEvents && DateTime.UtcNow < waitedUntil)
+                yield return null;
+            _countFlushScheduled = false;
+
+            if (MainSystem.NetworkState < ClientState.Connected || ContractSystem.Instance == null || ShareContractsSystem.Singleton == null)
+            {
+                PendingCountSends.Clear();
+                yield break;
+            }
+
+            foreach (var guid in PendingCountSends.ToArray())
+            {
+                var contract = ContractSystem.Instance.Contracts.Find(c => c != null && c.ContractGuid == guid);
+                // A contract finished meanwhile was sent by its own event, with its goals (R4-45)
+                if (contract == null || contract.ContractState != Contract.State.Active) continue;
+                var count = CountOf(contract);
+                if (double.IsNaN(count)) continue;
+                var wasSent = CountSent.TryGetValue(guid, out var sent);
+                if (wasSent && count <= sent) continue;
+
+                ShareContractsSystem.Singleton.MessageSender.SendContractMessage(contract);
+                CountSent[guid] = count;
+                _lastCountSend = DateTime.UtcNow;
+                LunaLog.Log($"[ShareContracts]: Contract {guid} ({contract.Title}): a goal's count is {count.ToString("0.###", CultureInfo.InvariantCulture)} here " +
+                            $"({(wasSent ? "last sent " + sent.ToString("0.###", CultureInfo.InvariantCulture) : "first send")}): sent, the server keeps the larger count");
+            }
+            PendingCountSends.Clear();
+        }
+
+        /// <summary>
+        /// FORK: R4-344 (r4) -- the sum of a contract's counting goals' values, read from the contract as it would be saved
+        /// (the same node the server reads). NaN when there is none or the contract cannot be saved.
+        /// </summary>
+        private static double CountOf(Contract contract)
+        {
+            var node = new ConfigNode();
+            try { contract.Save(node); }
+            catch (Exception e)
+            {
+                LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: reading its goal count failed: {e.Message}");
+                return double.NaN;
+            }
+            var total = 0d;
+            var found = false;
+            AddCounts(node, ref total, ref found);
+            return found ? total : double.NaN;
+        }
+
+        private static void AddCounts(ConfigNode node, ref double total, ref bool found)
+        {
+            foreach (var goal in node.GetNodes("PARAM"))
+            {
+                var name = goal.GetValue("name");
+                if (name != null && GoalCounters.TryGetValue(name, out var key) &&
+                    double.TryParse(goal.GetValue(key), NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+                {
+                    total += value;
+                    found = true;
+                }
+                AddCounts(goal, ref total, ref found);
+            }
         }
 
         /// <summary>
@@ -293,4 +415,9 @@ namespace LmpClient.Systems.ShareContracts
 //   kept the point open, so meeting it again paid again. A received list that extends this game's is taken whole
 //   (AdoptLongerGoalList, with this game's final and re-checked goal states kept); a shorter one merges the goals both
 //   have. Goals are compared per top-level goal tree (ParameterCount/GetParameter), not as one flat list.
+// 2026-12-15 - R4-344 (r4): goals that count up while they stay open. A deployed-science contract's goal adds each
+//   station send to scienceCollected only in the game that saw the send; nothing sent it (no goal changes upstream, only
+//   final goals here), so the server kept 0 and a rejoin loaded 0 (a contract that could finish only within one
+//   session). GoalCountChanged (from onParameterChange) sends the contract when such a count grew, at most every 10 s;
+//   the server keeps the larger count.
 //-------------------------------------------------------------------------------------/

@@ -625,6 +625,10 @@ namespace LmpClient.Systems.ShareContracts
             //    System.MessageSender.SendContractMessage(contract);
 
             LunaLog.Log($"Contract parameter changed on:{contract.ContractGuid}");
+
+            // FORK: R4-344 (r4) -- except a goal that counts up while it stays open (a deployed-science share): its contract
+            //   is sent, and the server keeps the larger count (the goal's state is not taken from it)
+            ContractGoalShare.GoalCountChanged(contract, contractParameter);
         }
 
         public void ContractRead(Contract contract)

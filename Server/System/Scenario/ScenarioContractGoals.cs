@@ -2,6 +2,7 @@ using LunaConfigNode.CfgNode;
 using Server.Log;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace Server.System.Scenario
@@ -32,13 +33,17 @@ namespace Server.System.Scenario
             if (shape == GoalListShape.IncomingLonger)
             {
                 var kept = CopyFinalGoalStates(stored, incoming, true, true, true);
-                LunaLog.Debug($"Contract {guid}: {Goals(incoming).Count} goals received, {Goals(stored).Count} stored: the longer list stored (a survey point moved on), {kept} goal(s) kept met or failed");
+                var countersKept = KeepLargerCounters(stored, incoming, guid, "the stored count kept");   // FORK: R4-344 (r4)
+                LunaLog.Debug($"Contract {guid}: {Goals(incoming).Count} goals received, {Goals(stored).Count} stored: the longer list stored (a survey point moved on), {kept} goal(s) kept met or failed, {countersKept} count(s) kept");
                 return incoming;
             }
 
             var taken = CopyFinalGoalStates(incoming, stored, true, true, shape == GoalListShape.IncomingShorter);
             if (taken > 0)
                 LunaLog.Debug($"Contract {guid}: {taken} goal(s) met or failed for good in a game: stored");
+            // FORK: R4-344 (r4) -- a goal that counts up while it stays open (a deployed-science share): the larger count is stored
+            if (shape != GoalListShape.Different)
+                KeepLargerCounters(incoming, stored, guid, "the game's larger count stored");
             return stored;
         }
 
@@ -55,6 +60,7 @@ namespace Server.System.Scenario
             if (shape == GoalListShape.IncomingShorter)
             {
                 var taken = CopyFinalGoalStates(incoming, stored, true, true, true);
+                KeepLargerCounters(incoming, stored, guid, "the game's larger count stored");   // FORK: R4-344 (r4)
                 LunaLog.Debug($"Contract {guid}: the game's ContractSystem has {Goals(incoming).Count} goals, {Goals(stored).Count} stored: the stored contract kept ({taken} goal(s) met or failed there taken)");
                 return true;
             }
@@ -62,7 +68,65 @@ namespace Server.System.Scenario
             var kept = CopyFinalGoalStates(stored, incoming, true, true, shape == GoalListShape.IncomingLonger);
             if (kept > 0)
                 LunaLog.Debug($"Contract {guid}: {kept} goal(s) met or failed for good kept (the game's ContractSystem had them open)");
+            // FORK: R4-344 (r4) -- the game's ContractSystem has a smaller count (it did not see the sends another game
+            //   counted): the stored count is kept
+            if (shape != GoalListShape.Different)
+                KeepLargerCounters(stored, incoming, guid, "the stored larger count kept (the game's ContractSystem had less)");
             return false;
+        }
+
+        /// <summary>
+        /// FORK: R4-344 (r4) -- goals that count up while they stay open, and the values that count: a deployed-science
+        /// contract's goal (CollectDeployedScience) adds each station send to scienceCollected and is met when the share is
+        /// reached. The count changes only in the game that saw the send, while the goal stays Incomplete, so the final-goal
+        /// rule (R4-89) never took it, and every rejoin loaded the server's 0. A count never goes down: the larger is kept.
+        /// </summary>
+        private static readonly Dictionary<string, string[]> GoalCounters = new Dictionary<string, string[]>
+        {
+            { "CollectDeployedScience", new[] { "scienceCollected" } },
+        };
+
+        /// <summary>
+        /// FORK: R4-344 (r4) -- copies onto <paramref name="to"/> each count (<see cref="GoalCounters"/>) that is larger in
+        /// <paramref name="from"/>, on the goals both lists have (matched in order, level by level; a level whose goals
+        /// differ in name is left alone). Only open goals of the receiving side are changed. Returns how many were copied.
+        /// </summary>
+        internal static int KeepLargerCounters(ConfigNode from, ConfigNode to, string guid, string what)
+        {
+            var fromGoals = Goals(from);
+            var toGoals = Goals(to);
+            var n = Math.Min(fromGoals.Count, toGoals.Count);
+            for (var i = 0; i < n; i++)
+            {
+                if (fromGoals[i].GetValue("name")?.Value != toGoals[i].GetValue("name")?.Value) return 0;
+            }
+
+            var copied = 0;
+            for (var i = 0; i < n; i++)
+            {
+                var name = toGoals[i].GetValue("name")?.Value;
+                if (name != null && GoalCounters.TryGetValue(name, out var keys) && toGoals[i].GetValue("state")?.Value == "Incomplete")
+                {
+                    foreach (var key in keys)
+                    {
+                        var fromText = fromGoals[i].GetValue(key)?.Value;
+                        var toText = toGoals[i].GetValue(key)?.Value;
+                        if (!TryCount(fromText, out var fromCount) || !TryCount(toText, out var toCount) || fromCount <= toCount) continue;
+                        toGoals[i].UpdateValue(key, fromText.Trim());
+                        copied++;
+                        LunaLog.Debug($"Contract {guid}: goal {name} {key} {toText.Trim()} -> {fromText.Trim()} ({what})");
+                    }
+                }
+                copied += KeepLargerCounters(fromGoals[i], toGoals[i], guid, what);
+            }
+            return copied;
+        }
+
+        private static bool TryCount(string text, out double count)
+        {
+            count = 0;
+            return text != null && double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out count) &&
+                   !double.IsNaN(count) && !double.IsInfinity(count);
         }
 
         /// <summary>FORK: R4-112 (r4) -- two copies of one contract's goal list.</summary>
@@ -192,4 +256,9 @@ namespace Server.System.Scenario
 //   again and meeting it again paid again. A received contract whose goal list extends the stored one is stored
 //   (TakeFinalGoals returns the node to store); a whole ContractSystem never shrinks a stored list (KeepFinalGoals
 //   returns true and the stored contract replaces the game's copy).
+// 2026-12-15 - R4-344 (r4): goals that count up while they stay open. A deployed-science contract's goal adds each station
+//   send to scienceCollected; the count changed only in the game that saw the send, the final-goal rule never took it,
+//   the contract-lock holder's ContractSystem (count 0 there) kept the server at 0, and a rejoin loaded 0 again (10 %
+//   lost in a test). KeepLargerCounters keeps the larger count on both paths: a contract a game sends (LmpClient sends
+//   it when the count grows) and a whole ContractSystem.
 //-------------------------------------------------------------------------------------/
