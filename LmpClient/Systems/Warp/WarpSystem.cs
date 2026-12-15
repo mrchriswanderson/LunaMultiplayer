@@ -117,6 +117,8 @@ namespace LmpClient.Systems.Warp
                 SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, ApplyForcedSync));
                 // FORK: lmp-cs27 (17) -- a warp under way stops when the gate shuts (the hold, a window, another's warp first)
                 SetupRoutine(new RoutineDefinition(250, RoutineExecution.Update, EnforceWarpGate));
+                // FORK: R4-347 (r4) -- every frame while warping: never past the stop before a shared alarm
+                SetupRoutine(new RoutineDefinition(0, RoutineExecution.Update, HoldAlarmStopEveryFrame));
                 // FORK: lmp-cs41 (19) -- this game's busy state (WarpGate.WarpTurnBusy) told to the server's warp turns
                 SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, ReportWarpTurnBusy));
                 // FORK: lmp-cs42 (4) -- B1: a spectator warps along with the pilot it watches
@@ -315,8 +317,51 @@ namespace LmpClient.Systems.Warp
                 return;
             }
             RememberForResume(); // FORK: lmp-cs41 (34) -- R11
-            TimeWarp.SetRate(0, true);
+            StopWarp(); // FORK: R4-347 (r4) -- KSP's warp-to cancelled too (it raised the rate again)
             TellGate("Warp stopped: " + why);
+        }
+
+        /// <summary>
+        /// FORK: R4-347 (r4) -- stops a warp: KSP's warp-to (the game's "warp to", the AI Bridge's warps) cancelled first, then
+        /// the rate set to 0. A rate set alone lost to a warp-to, which raises the rate again every frame.
+        /// </summary>
+        private static void StopWarp()
+        {
+            try { TimeWarp.fetch.CancelAutoWarp(); } catch (Exception) { }
+            TimeWarp.SetRate(0, true);
+        }
+
+        private string _alarmHeldFor = string.Empty;
+
+        /// <summary>
+        /// FORK: R4-347 (r4) -- every frame while warping: a warp never runs past the stop 60 s before the next shared alarm. The
+        /// 250 ms ease below lost to KSP's warp-to, which raises the rate again every frame: a warp-to started 16 s before a stop ran
+        /// 50,888 s past it in 2 s, across a sphere change, and the server set the clock back (the craft came out on a wrong path,
+        /// R4-348). When the next two frames at this rate could reach the stop, the warp-to is cancelled and the rate stepped
+        /// down (to 0 at the stop). A warp-to whose own end comes before the stop slows down by itself and never meets this.
+        /// </summary>
+        private void HoldAlarmStopEveryFrame()
+        {
+            if (TimeWarp.fetch == null || TimeWarp.CurrentRateIndex == 0 || WarpFollow.Following || SpectatorRole.Active) return;
+            if (Planetarium.fetch == null) return;
+            var now = Planetarium.GetUniversalTime();
+            var alarm = WarpGate.NextAlarm(now);
+            if (alarm == null) return;
+            var left = alarm.Ut - WarpGate.AlarmLead - now;
+            var rates = TimeWarp.WarpMode == TimeWarp.Modes.HIGH ? TimeWarp.fetch.warpRates : TimeWarp.fetch.physicsWarpRates;
+            var index = TimeWarp.CurrentRateIndex;
+            // (game time per frame is the rate times the frame's time, up to Unity's longest frame)
+            var frame = Math.Max(UnityEngine.Time.unscaledDeltaTime, UnityEngine.Time.maximumDeltaTime);
+            var to = index;
+            while (to > 0 && (left <= 0 || rates[to] * frame * 2.0 > left)) to--;
+            if (to == index) return;
+            try { TimeWarp.fetch.CancelAutoWarp(); } catch (Exception) { }
+            TimeWarp.SetRate(to, true);
+            var said = alarm.Owner + "|" + alarm.Name + "|" + alarm.Ut.ToString("F0") + "|" + (to == 0 ? "0" : "down");
+            if (said == _alarmHeldFor) return;
+            _alarmHeldFor = said;
+            if (to == 0) TellGate("Warp stopped " + WarpGate.AlarmLead.ToString("F0") + " s before " + WarpGate.DescribeAlarm(alarm));
+            else LunaLog.Log("[LMP]: Warp held down to " + rates[to] + "x for " + WarpGate.DescribeAlarm(alarm) + " (" + left.ToString("F0") + " s to the stop; a warp-to was cancelled)");
         }
 
         // FORK: lmp-cs41 (34) -- R11: a warp stopped by a pause (the server's checkpoint in a long warp, or a player's /warp pause) goes on
@@ -374,7 +419,7 @@ namespace LmpClient.Systems.Warp
             var left = alarm.Ut - WarpGate.AlarmLead - now;
             if (left <= 0)
             {
-                TimeWarp.SetRate(0, true);
+                StopWarp(); // FORK: R4-347 (r4) -- KSP's warp-to cancelled too
                 TellGate("Warp stopped " + WarpGate.AlarmLead.ToString("F0") + " s before " + WarpGate.DescribeAlarm(alarm));
                 return;
             }
@@ -799,5 +844,12 @@ namespace LmpClient.Systems.Warp
 // 2026-12-13 - R4-235: after a join the forced sync waits while a craft from the server is
 //   still queued to load at this game's time (ServerCraftLoading, the first 60 s after the
 //   first scene): a crewed craft not yet in the game would not be seen by the safe test.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-15 - R4-347 (r4): a warp never runs past the stop before a shared alarm. KSP's
+//   warp-to raises the rate again every frame, so the 250 ms ease lost to it: a warp-to
+//   started 16 s before a stop ran 50,888 s past it in 2 s, across a sphere change, and the
+//   server set the clock back. HoldAlarmStopEveryFrame steps the rate down every frame once
+//   two frames could reach the stop, cancelling the warp-to; every stop of a warp here
+//   (StopWarp) cancels KSP's warp-to before setting the rate to 0.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/
