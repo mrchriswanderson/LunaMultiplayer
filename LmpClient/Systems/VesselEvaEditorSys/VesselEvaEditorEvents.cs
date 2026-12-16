@@ -54,10 +54,11 @@ namespace LmpClient.Systems.VesselEvaEditorSys
             VesselProtoSystem.Singleton.MessageSender.SendVesselMessage(vessel, reason: reason);
 
             // FORK: R4-321 (r4) -- the proto above is taken while KSP is still setting the part up. For an Experiment
-            // Control Station it holds ModuleGroundExpControl canComm = False, and nothing sends the craft
-            // again (no crew, part or node changes). Every other game, and this one after a rejoin, then
-            // loads a station with no link home: while unloaded it never transmits ("Deployed Science
-            // Cluster has no CommNet connection to home"). Send it once more when it has settled.
+            // Control Station it holds ModuleGroundExpControl canComm = False (canComm is True only once the
+            // station is switched on and powered), and nothing sends the craft again (no crew, part or node
+            // changes). Every other game, and this one after a rejoin, then loads a station with no link home:
+            // while unloaded it never transmits ("Deployed Science Cluster has no CommNet connection to home").
+            // Send it once more when it has settled; DeployedScienceComm sends it again if power comes later.
             if (isDeployableScience)
                 MainSystem.Singleton.StartCoroutine(SendDeployedScienceWhenSettled(vessel.id));
         }
@@ -88,23 +89,15 @@ namespace LmpClient.Systems.VesselEvaEditorSys
 
         /// <summary>
         /// FORK: R4-321 (r4) -- true once KSP has finished setting a deployed science craft up: not spawning any more and, on an
-        /// Experiment Control Station, ModuleGroundExpControl's canComm (read by its KSPField name) is True.
+        /// Experiment Control Station, the canComm it would save is True. (canComm is no KSPField: the first version read
+        /// Fields["canComm"], found nothing and passed at once, so the station went out 2 s after placement still saving False.
+        /// A station placed before its generator stays False here until it has power: it is then sent after 60 s, and again
+        /// by DeployedScienceComm once it is powered.)
         /// </summary>
         private static bool DeployedScienceSettled(Vessel vessel)
         {
             if (vessel.vesselSpawning) return false;
-
-            foreach (var part in vessel.parts)
-            {
-                foreach (PartModule module in part.Modules)
-                {
-                    if (module.moduleName != "ModuleGroundExpControl") continue;
-                    var field = module.Fields["canComm"];
-                    if (field != null && field.GetValue(module) is bool canComm && !canComm) return false;
-                }
-            }
-
-            return true;
+            return DeployedScienceComm.SavedCanComm(vessel) != false;
         }
 
         public void OnDroppingPart()
