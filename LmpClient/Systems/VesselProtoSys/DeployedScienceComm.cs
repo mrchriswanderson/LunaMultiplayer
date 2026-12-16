@@ -65,6 +65,19 @@ namespace LmpClient.Systems.VesselProtoSys
             if (vessel == null || vessel.vesselType != VesselType.DeployedScienceController || vessel.vesselSpawning) return;
             if (!LockSystem.LockQuery.UpdateLockBelongsToPlayer(vessel.id, SettingsSystem.CurrentSettings.PlayerName)) return;
 
+            // (its own net: the caller's pass also checks every other craft's parts and nodes, which an error here must not stop)
+            try { Check(vessel); }
+            catch (Exception e)
+            {
+                if (Failed.Add(vessel.id)) LunaLog.LogError($"[LMP]: Breaking Ground: could not check {vessel.vesselName} ({vessel.id}): {e}");
+            }
+        }
+
+        /// <summary>Craft whose check failed once (logged once each).</summary>
+        private static readonly HashSet<Guid> Failed = new HashSet<Guid>();
+
+        private static void Check(Vessel vessel)
+        {
             var now = SavedCanComm(vessel);
             if (now == null) return;
 
@@ -83,6 +96,10 @@ namespace LmpClient.Systems.VesselProtoSys
             VesselProtoSystem.Singleton.MessageSender.SendVesselMessage(vessel, true, "Breaking Ground: station canComm changed");
         }
 
-        public static void Clear() => Known.Clear();
+        public static void Clear()
+        {
+            Known.Clear();
+            Failed.Clear();
+        }
     }
 }
