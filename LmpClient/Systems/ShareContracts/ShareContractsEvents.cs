@@ -3,6 +3,8 @@ using Contracts.Templates;
 using LmpClient.Base;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
+using LmpClient.Utilities;
+using LmpCommon.Enums;
 using LmpCommon.Locks;
 using System;
 using System.Collections;
@@ -579,8 +581,8 @@ namespace LmpClient.Systems.ShareContracts
                 //We don't support rescue contracts. See: https://github.com/LunaMultiplayer/LunaMultiplayer/issues/226#issuecomment-431831526
                 // FORK: R4-338 (r4) -- the kerbal the offer made goes with it (see RemoveRescueKerbal)
                 var rescueKerbal = SavedValue(contract, "kerbalName");
-                WithdrawAndRemoveContract(contract);
-                RemoveRescueKerbal(rescueKerbal, guidStr);
+                var goneWithOffer = WithdrawAndRemoveContract(contract);
+                RemoveRescueKerbal(rescueKerbal, guidStr, goneWithOffer, 0);
                 return;
             }
 
@@ -680,6 +682,9 @@ namespace LmpClient.Systems.ShareContracts
             }
         }
 
+        /// <summary>FORK: R4-338 (r4) -- when a rescue offer's kerbal is looked for again (seconds after the withdrawal, then after each look).</summary>
+        private static readonly float[] RescueRecheckSeconds = { 2f, 10f, 60f };
+
         /// <summary>
         /// FORK: R4-338 (r4) -- stock makes a rescue offer's kerbal when the offer is generated (Unowned, Assigned, on no craft)
         /// and LMP shares it at once; the offer is withdrawn here (rescues are not supported) but the kerbal stayed, in this
@@ -687,27 +692,86 @@ namespace LmpClient.Systems.ShareContracts
         /// contract lock holder in the second its rescue offer was withdrawn. Removed here and on the server (and so in every
         /// game), only when the roster holds that kerbal as Unowned and no craft lists it aboard (a part-recovery offer names
         /// a kerbal it never made).
+        /// v2: the first version looked for the kerbal only after the withdrawal and said nothing when it was not there; five
+        /// more were left on the server in one afternoon with no line in the log. A kerbal the withdrawal itself took out of
+        /// the roster is now sent to the server as removed (WithdrawAndRemoveContract), one not in the roster yet is looked
+        /// for again after 2, 10 and 60 s, and every outcome is logged.
         /// </summary>
-        private static void RemoveRescueKerbal(string name, string contractGuid)
+        private static void RemoveRescueKerbal(string name, string contractGuid, ICollection<string> goneWithOffer, int check)
         {
+            var prefix = $"[ShareContracts]: Rescue offer {contractGuid} withdrawn" + (check > 0 ? $" (check {check} of {RescueRecheckSeconds.Length})" : string.Empty);
             try
             {
-                if (string.IsNullOrEmpty(name) || HighLogic.CurrentGame?.CrewRoster == null) return;
-                var roster = HighLogic.CurrentGame.CrewRoster;
-                var pcm = roster.Unowned.FirstOrDefault(k => k != null && k.name == name);
-                if (pcm == null) return;
-                if (Aboard(name))
+                if (string.IsNullOrEmpty(name))
                 {
-                    LunaLog.Log($"[ShareContracts]: Rescue offer {contractGuid} withdrawn; its kerbal {name} is aboard a craft (or the craft could not be read): kept.");
+                    LunaLog.LogWarning($"{prefix}: the offer saved no kerbalName; Unowned kerbals the withdrawal took out of this roster (sent as removed): {Names(goneWithOffer)}.");
+                    return;
+                }
+                if (goneWithOffer != null && goneWithOffer.Contains(name))
+                {
+                    LunaLog.Log($"{prefix}: its kerbal {name} went out of this roster with the offer; the removal was sent to the server.");
+                    return;
+                }
+                var roster = HighLogic.CurrentGame?.CrewRoster;
+                if (roster == null)
+                {
+                    LunaLog.LogWarning($"{prefix}: no crew roster to look for its kerbal {name} in: kept.");
+                    return;
+                }
+                var pcm = roster.Crew.Concat(roster.Applicants).Concat(roster.Tourist).Concat(roster.Unowned).FirstOrDefault(k => k != null && k.name == name);
+                if (pcm == null)
+                {
+                    if (check < RescueRecheckSeconds.Length)
+                    {
+                        var wait = RescueRecheckSeconds[check];
+                        var next = check + 1;
+                        LunaLog.Log($"{prefix}: its kerbal {name} is not in this roster (yet); looked for again in {wait:0} s.");
+                        CoroutineUtil.StartDelayedRoutine("R4-338 rescue kerbal", () => RemoveRescueKerbal(name, contractGuid, null, next), wait);
+                    }
+                    else
+                    {
+                        LunaLog.Log($"{prefix}: its kerbal {name} never came into this roster: nothing to remove.");
+                    }
+                    return;
+                }
+                if (pcm.type != ProtoCrewMember.KerbalType.Unowned)
+                {
+                    LunaLog.Log($"{prefix}: the kerbal it names, {name}, is {pcm.type} ({pcm.rosterStatus}), not one the offer made: kept.");
+                    return;
+                }
+                if (Aboard(name) || (KerbalSys.KerbalSystem.Singleton?.IsAboardKnownVessel(name, out _) ?? true))
+                {
+                    LunaLog.Log($"{prefix}; its kerbal {name} is aboard a craft (or the craft could not be read): kept.");
+                    return;
+                }
+                if (check > 0 && MainSystem.NetworkState < ClientState.Connected)
+                {
+                    LunaLog.Log($"{prefix}: its kerbal {name} (Unowned, on no craft) is still here, but this game is no longer connected: kept.");
                     return;
                 }
                 roster.Remove(pcm);
                 KerbalSys.KerbalSystem.Singleton?.MessageSender.SendKerbalRemove(name);
-                LunaLog.Log($"[ShareContracts]: Rescue offer {contractGuid} withdrawn; the kerbal it made, {name} (Unowned, on no craft), removed here and on the server.");
+                LunaLog.Log($"{prefix}; the kerbal it made, {name} (Unowned, on no craft), removed here and on the server.");
             }
             catch (Exception e)
             {
-                LunaLog.LogWarning($"[ShareContracts]: Rescue offer {contractGuid}: its kerbal {name} not removed: {e.Message}");
+                LunaLog.LogWarning($"{prefix}: its kerbal {name} not removed: {e.Message}");
+            }
+        }
+
+        private static string Names(ICollection<string> names) => names == null || names.Count == 0 ? "none" : string.Join(", ", names.ToArray());
+
+        /// <summary>FORK: R4-338 (r4) -- the names of the Unowned kerbals in this roster (empty when there is none).</summary>
+        private static List<string> UnownedNames()
+        {
+            try
+            {
+                var roster = HighLogic.CurrentGame?.CrewRoster;
+                return roster == null ? new List<string>() : roster.Unowned.Where(k => k != null).Select(k => k.name).ToList();
+            }
+            catch (Exception)
+            {
+                return new List<string>();
             }
         }
 
@@ -730,11 +794,25 @@ namespace LmpClient.Systems.ShareContracts
             }
         }
 
-        private static void WithdrawAndRemoveContract(Contract contract)
+        /// <summary>
+        /// FORK: R4-338 (r4) -- returns the Unowned kerbals the withdrawal took out of this roster, each sent to the server as
+        /// removed: LMP sent such a kerbal when the game made it (its status change), but nothing sends a roster removal, so
+        /// the server kept it and gave it to every game that joined after.
+        /// </summary>
+        private static List<string> WithdrawAndRemoveContract(Contract contract)
         {
+            var guid = contract.ContractGuid.ToString();
+            var unownedBefore = UnownedNames();
             contract.Withdraw();
             ContractSystem.Instance.Contracts.Remove(contract);
             contract.Unregister();
+            var gone = unownedBefore.Except(UnownedNames()).ToList();
+            foreach (var name in gone)
+            {
+                KerbalSys.KerbalSystem.Singleton?.MessageSender.SendKerbalRemove(name);
+                LunaLog.Log($"[ShareContracts]: Offer {guid} ({contract.GetType().Name}) withdrawn; the game took its Unowned kerbal {name} out of the roster with it: removal sent to the server.");
+            }
+            return gone;
         }
     }
 }
