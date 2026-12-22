@@ -18,7 +18,7 @@ One zip per release, `LunaMultiplayer-<version>-<build>.zip`: the client for eve
 
 ## Install it by hand, step by step
 
-1. **Quit KSP** if it is running.
+1. **Quit KSP** if it is running. LMP needs the **Harmony** library for KSP: the folder `GameData/000_Harmony` (the mod "Harmony 2" on CKAN or SpaceDock, [KSPModdingLibs/HarmonyKSP](https://github.com/KSPModdingLibs/HarmonyKSP/releases)). Our zip does not carry it; if you had upstream LMP installed you have it already. Without it LMP's window never appears.
 2. **Updating?** Copy `GameData/LunaMultiplayer/Data/settings.xml` somewhere safe first: it holds your player name and your saved servers.
 3. **Delete the old `GameData/LunaMultiplayer` folder**, if there is one: files of another version must not mix with the new ones.
 4. **Download** the zip (above) and **unzip** it: on a Mac, double-click it; on Windows, right-click it and choose **Extract All**. You get a folder `LunaMultiplayer`.
