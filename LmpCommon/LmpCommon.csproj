@@ -17,7 +17,7 @@
     <ProjectReference Include="..\LmpGlobal\LmpGlobal.csproj" />
   </ItemGroup>
 
-  <!-- FORK: lmp-cs17 (2): the build's commit and time compiled in, for ForkInfo (CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md) -->
+  <!-- FORK: lmp-cs17 (2): the build's commit and time compiled in, for ForkInfo (change set lmp-cs17) -->
   <Target Name="ForkBuildStamp" BeforeTargets="CoreCompile">
     <!-- ForkCommit may be given from outside (-p:ForkCommit=..., the Docker build, which has no .git); otherwise git is asked -->
     <Exec Condition="'$(ForkCommit)' == ''" Command="git rev-parse --short HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" ContinueOnError="true" StandardOutputImportance="low" StandardErrorImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">

@@ -16,13 +16,12 @@ namespace Server.Web.Structures.Settings
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-05 - lmp-cs14: no call to LMP's master servers or GitHub that the settings
 //              did not ask for. The full entry is at the end of
 //              Server/Server/LidgrenMasterServer.cs. This file's part:
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs14-no-call-home.md
+//   Change set lmp-cs14
 //   (5) CheckForUpdates in the web page's settings, as the other two are.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

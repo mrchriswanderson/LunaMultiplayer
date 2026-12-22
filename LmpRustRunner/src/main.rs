@@ -20,8 +20,8 @@
 //     lmp-runner --help | --version
 //   Exit status: 0 done; 1 failed; 2 bad command line.
 //   Unix only (macOS, Linux); on Windows it says so and exits (lmp-cs05 backlog).
-//   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
-//   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md (allow-part)
+//   FORK: lmp-cs05 -- the Rust runner
+//   FORK: lmp-cs08 -- allow-part
 //-------------------------------------------------------------------------------------/
 #![cfg_attr(not(unix), allow(dead_code))]
 
@@ -414,9 +414,8 @@ mod tests {
 //=====================================================================================\
 // Change Log (oldest first; add new entries at the end)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-// 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner and
-//              we will work on the OSX version for now").
-// 2026-12-04 - 0.2.0: allow-part, lmp-cs08 (Chris: "'lmp-runner allow-part <name>...'
+// 2026-12-04 - 0.1.0: First version (change set lmp-cs05, macOS first).
+// 2026-12-04 - 0.2.0: allow-part, lmp-cs08 ('lmp-runner allow-part <name>...'
 //              backs up LMPModControl.xml, adds the parts, and restarts the server
-//              only when nobody is online (otherwise it says who is)").
+//              only when nobody is online, otherwise it says who is).
 //-------------------------------------------------------------------------------------/

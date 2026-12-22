@@ -10,6 +10,8 @@ namespace LmpCommon
         public IPEndPoint InternalEndpoint6 { get; set; }
         public IPEndPoint ExternalEndpoint { get; set; }
         public string ServerVersion { get; set; }
+        // FORK: R4-27 (r4) -- the server's fork version ("0.30.0r4-pre"); empty from a server older than r4 or upstream LMP
+        public string ForkVersion { get; set; } = string.Empty;
         public string DisplayedPing { get; set; } = "?";
         public string DisplayedPing6 { get; set; } = "?";
         public int Ping { get; set; } = int.MaxValue;

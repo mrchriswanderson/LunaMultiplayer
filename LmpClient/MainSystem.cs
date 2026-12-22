@@ -9,6 +9,7 @@ using LmpClient.ModuleStore;
 using LmpClient.ModuleStore.Patching;
 using LmpClient.Network;
 using LmpClient.Systems;
+using LmpClient.Systems.CraftLibrary;
 using LmpClient.Systems.Flag;
 using LmpClient.Systems.KerbalSys;
 using LmpClient.Systems.Mod;
@@ -39,7 +40,26 @@ namespace LmpClient
         #region Fields
 
         public static string KspPath { get; private set; }
-        public static string UniqueIdentifier { get; private set; }
+        // FORK: lmp-cs23 -- the id this game gives the server: the machine's id and the player's name, hashed, so
+        // two games on one machine (or one server's several headless games) are told apart (2026-12-06)
+        public static string UniqueIdentifier => GameIdentifier(SettingsSystem.CurrentSettings?.PlayerName);
+        private static string _deviceIdentifier;
+
+        /// <summary>
+        /// FORK: lmp-cs23 -- a stable id per machine and player name, in the GUID form upstream's id has
+        /// </summary>
+        public static string GameIdentifier(string playerName)
+        {
+            if (_deviceIdentifier == null) _deviceIdentifier = SystemInfo.deviceUniqueIdentifier;
+            if (string.IsNullOrEmpty(playerName)) return _deviceIdentifier;
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                var hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(_deviceIdentifier + "|" + playerName));
+                var bytes = new byte[16];
+                Array.Copy(hash, bytes, 16);
+                return new Guid(bytes).ToString().ToUpperInvariant();
+            }
+        }
 
         private static volatile ClientState _networkState;
         public static ClientState NetworkState
@@ -279,7 +299,7 @@ namespace LmpClient
             FixBindingRedirects();
 
             KspPath = UrlDir.ApplicationRootPath;
-            UniqueIdentifier = SystemInfo.deviceUniqueIdentifier;
+            _deviceIdentifier = SystemInfo.deviceUniqueIdentifier;  // FORK: lmp-cs23 -- hashed with the player name in UniqueIdentifier
 
             //We are sure that we are in the unity thread as Awake() should only be called in a unity thread.
             _mainThreadId = Thread.CurrentThread.ManagedThreadId;
@@ -565,6 +585,8 @@ namespace LmpClient
             CreateIfNeeded(CommonUtil.CombinePaths(lunaMultiplayerSavesDirectory, CommonUtil.CombinePaths("Ships", "SPH")));
             CreateIfNeeded(CommonUtil.CombinePaths(lunaMultiplayerSavesDirectory, "Subassemblies"));
 
+            CraftQuarantine.QuarantinePartlessCrafts(lunaMultiplayerSavesDirectory);
+
             var lunaMultiplayerFlagsDirectory = CommonUtil.CombinePaths(KspPath, "GameData", "LunaMultiplayer", "Flags");
             CreateIfNeeded(lunaMultiplayerFlagsDirectory);
         }
@@ -650,14 +672,21 @@ namespace LmpClient
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   Change set lmp-cs19
 //   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
 //   the status window, the start lines, the console titles, the master server's page
-//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   (so that each release of this fork is seen clearly).
 //   Upstream's 0.30.0 stays the version games and servers compare.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs23: one id per game, not per machine.
+//   Change set lmp-cs23
+//   UniqueIdentifier (sent at the handshake, used by the server for bans and the warp
+//   allotment, and as the master server's token) is now SHA-256 of Unity's
+//   deviceUniqueIdentifier and the player's name, as a GUID: two games on one machine
+//   (two players on one Mac) had sent the same id; the ids must be unique, as several
+//   KSP clients can run on one server.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

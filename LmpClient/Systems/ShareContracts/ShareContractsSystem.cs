@@ -1,4 +1,5 @@
 ﻿using Contracts;
+using LmpClient.Base;
 using LmpClient.Events;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.Scenario;
@@ -13,6 +14,20 @@ namespace LmpClient.Systems.ShareContracts
     public class ShareContractsSystem : ShareProgressBaseSystem<ShareContractsSystem, ShareContractsMessageSender, ShareContractsMessageHandler>
     {
         public override string SystemName { get; } = nameof(ShareContractsSystem);
+
+        // FORK: R4-34, R4-35 (r4) -- true while ShareContractsMessageHandler applies contract changes received from another
+        // game; the Harmony prefixes on Funding.AddFunds, Reputation.AddReputation and ResearchAndDevelopment.AddScience
+        // then skip KSP's own contract advance, reward and penalty (the game that made the change shares the totals)
+        public static bool ApplyingReceivedChange { get; set; }
+
+        public static bool SkipsReward(TransactionReasons reason, string what, double amount)
+        {
+            if (!ApplyingReceivedChange) return false;
+            if (reason != TransactionReasons.ContractAdvance && reason != TransactionReasons.ContractReward &&
+                reason != TransactionReasons.ContractPenalty && reason != TransactionReasons.ContractDecline) return false;
+            LunaLog.Log($"[ShareContracts]: {what} {amount:+0.##;-0.##} ({reason}) of a received contract change not applied here: the game that made the change shares the totals");
+            return true;
+        }
 
         private ShareContractsEvents ShareContractsEvents { get; } = new ShareContractsEvents();
 
@@ -44,6 +59,13 @@ namespace LmpClient.Systems.ShareContracts
         /// </summary>
         internal HashSet<string> ServerOfferedContractGuids { get; private set; }
             = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>FORK: R4-339 (r4) -- the contract is one the server's last snapshot listed as offered.</summary>
+        internal static bool IsServerOffer(Contract contract)
+        {
+            var guids = Singleton?.ServerOfferedContractGuids;
+            return contract != null && guids != null && guids.Contains(contract.ContractGuid.ToString());
+        }
 
         internal void SetServerOfferedContractGuids(List<string> guids)
         {
@@ -172,6 +194,12 @@ namespace LmpClient.Systems.ShareContracts
             // Cleared in LevelLoaded() after lock status is determined.
             IgnoreEvents = true;
 
+            // FORK: R4-86 (r4) -- no contract is failed or completed here until every vessel the server sent has loaded
+            ContractJoinHold.Start();
+
+            // FORK: R4-128 (r4) -- the launch counter kept above every launch number this game knows of (received crafts)
+            SetupRoutine(new RoutineDefinition(2000, RoutineExecution.Update, LaunchIdKeeper.Check));
+
             LockEvent.onLockAcquire.Add(ShareContractsEvents.LockAcquire);
             LockEvent.onLockRelease.Add(ShareContractsEvents.LockReleased);
             GameEvents.onLevelWasLoadedGUIReady.Add(ShareContractsEvents.LevelLoaded);
@@ -194,6 +222,8 @@ namespace LmpClient.Systems.ShareContracts
         {
             base.OnDisabled();
 
+            ContractJoinHold.Reset();   // FORK: R4-86 (r4)
+            ContractGoalShare.Reset();  // FORK: R4-89 (r4)
             PendingUnavailableContracts.Clear();
             ServerOfferedContractNodes.Clear();
             _contractSystemScenariaSendPending = false;

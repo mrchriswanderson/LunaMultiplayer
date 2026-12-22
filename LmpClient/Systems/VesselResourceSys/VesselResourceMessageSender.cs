@@ -30,6 +30,14 @@ namespace LmpClient.Systems.VesselResourceSys
             {
                 if (vessel.protoVessel.protoPartSnapshots[i]?.resources == null) continue;
 
+                // FORK: R4-22 (r4) -- just after a rollout the craft's part snapshots can still carry flight id 0, and every
+                // other game logged a pair of "Skipping ProtoPart resource write ... part 0" warnings: the live part's id is
+                // used then, and a part with no id yet is left out of this message (the next one, 2.5 s later, has it)
+                var partFlightId = vessel.protoVessel.protoPartSnapshots[i].flightID;
+                if (partFlightId == 0 && vessel.protoVessel.protoPartSnapshots[i].partRef != null)
+                    partFlightId = vessel.protoVessel.protoPartSnapshots[i].partRef.flightID;
+                if (partFlightId == 0) continue;
+
                 for (var j = 0; j < vessel.protoVessel.protoPartSnapshots[i].resources.Count; j++)
                 {
                     var resource = vessel.protoVessel.protoPartSnapshots[i].resources[j]?.resourceRef;
@@ -38,7 +46,7 @@ namespace LmpClient.Systems.VesselResourceSys
                     if (Resources.Count > resourceCount)
                     {
                         Resources[resourceCount].ResourceName = resource.resourceName;
-                        Resources[resourceCount].PartFlightId = vessel.protoVessel.protoPartSnapshots[i].flightID;
+                        Resources[resourceCount].PartFlightId = partFlightId;
                         Resources[resourceCount].Amount = resource.amount;
                         Resources[resourceCount].FlowState = resource.flowState;
                     }
@@ -47,7 +55,7 @@ namespace LmpClient.Systems.VesselResourceSys
                         Resources.Add(new VesselResourceInfo
                         {
                             ResourceName = resource.resourceName,
-                            PartFlightId = vessel.protoVessel.protoPartSnapshots[i].flightID,
+                            PartFlightId = partFlightId,
                             Amount = resource.amount,
                             FlowState = resource.flowState
                         });

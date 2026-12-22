@@ -168,7 +168,7 @@ namespace LmpCommon.Locks
                 case LockType.Spectator:
                     return LockStore.SpectatorLocks.ContainsKey(lockDefinition.PlayerName);
                 case LockType.Kerbal:
-                    return LockStore.SpectatorLocks.ContainsKey(lockDefinition.KerbalName);
+                    return LockStore.KerbalLocks.ContainsKey(lockDefinition.KerbalName); // FORK: R4-47 (r4) -- was SpectatorLocks: a kerbal's lock was never held
                 case LockType.Contract:
                     return LockStore.ContractLock != null;
                 default:

@@ -10,6 +10,7 @@ using LmpClient.Systems.KerbalSys;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.ModApi;
 using LmpClient.Systems.Motd;
+using LmpClient.Systems.UniverseQuery;
 using LmpClient.Systems.PlayerColorSys;
 using LmpClient.Systems.PlayerConnection;
 using LmpClient.Systems.Scenario;
@@ -231,6 +232,9 @@ namespace LmpClient.Network
                 case ServerMessageType.Motd:
                     MotdSystem.Singleton.EnqueueMessage(msg);
                     break;
+                case ServerMessageType.Universe: // FORK: lmp-cs24 -- the reply to a universe query
+                    UniverseQuerySystem.Singleton.EnqueueMessage(msg);
+                    break;
                 case ServerMessageType.Warp:
                     WarpSystem.Singleton.EnqueueMessage(msg);
                     break;
@@ -294,3 +298,14 @@ namespace LmpClient.Network
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs24: the server's universe as a query point.
+//   Change set lmp-cs24
+//   The universe query's reply goes to UniverseQuerySystem.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

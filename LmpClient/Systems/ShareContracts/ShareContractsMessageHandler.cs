@@ -12,6 +12,8 @@ using LmpCommon.Message.Interface;
 using LmpCommon.Message.Types;
 using System;
 using System.Collections.Concurrent;
+using System.Linq;
+using System.Reflection;
 using UnityEngine;
 
 namespace LmpClient.Systems.ShareContracts
@@ -60,30 +62,39 @@ namespace LmpClient.Systems.ShareContracts
             ShareExperimentalPartsSystem.Singleton.StartIgnoringEvents();
 
             var failedCount = 0;
-            foreach (var cInfo in contractInfos)
+            ShareContractsSystem.ApplyingReceivedChange = true;   // FORK: R4-34, R4-35 (r4) -- no local advance/reward/penalty
+            try
             {
-                var incomingContract = ConvertByteArrayToContract(cInfo.Data, cInfo.NumBytes);
-                if (incomingContract == null)
+                foreach (var cInfo in contractInfos)
                 {
-                    failedCount++;
-                    continue;
-                }
+                    var incomingContract = ConvertByteArrayToContract(cInfo.Data, cInfo.NumBytes);
+                    if (incomingContract == null)
+                    {
+                        failedCount++;
+                        continue;
+                    }
 
-                LunaLog.Log($"[ShareContracts]: Contract - GUID: {incomingContract.ContractGuid} | Title: {incomingContract.Title} | Type: {incomingContract.GetType().Name} | State: {incomingContract.ContractState}");
+                    LunaLog.Log($"[ShareContracts]: Contract - GUID: {incomingContract.ContractGuid} | Title: {incomingContract.Title} | Type: {incomingContract.GetType().Name} | State: {incomingContract.ContractState}");
 
-                var contractIndex = ContractSystem.Instance.Contracts.FindIndex(c => c.ContractGuid == cInfo.ContractGuid);
+                    var contractIndex = ContractSystem.Instance.Contracts.FindIndex(c => c.ContractGuid == cInfo.ContractGuid);
 
-                if (contractIndex != -1)
-                {
-                    //found the contract in the local ContractSystem
-                    UpdateContract(contractIndex, incomingContract);
-                }
-                else
-                {
-                    //There is no matching contract in the local ContractSystem
-                    AddContract(incomingContract);
+                    if (contractIndex != -1)
+                    {
+                        //found the contract in the local ContractSystem
+                        UpdateContract(contractIndex, incomingContract);
+                    }
+                    else
+                    {
+                        //There is no matching contract in the local ContractSystem
+                        AddContract(incomingContract);
+                    }
                 }
             }
+            finally
+            {
+                ShareContractsSystem.ApplyingReceivedChange = false;   // FORK: R4-34, R4-35 (r4)
+            }
+            LaunchIdKeeper.Raise("contract change received");   // FORK: R4-128 (r4)
 
             //Listen to the events again.
             //Restore funds, science and reputation in case the contract action changed some of that.
@@ -146,13 +157,21 @@ namespace LmpClient.Systems.ShareContracts
                 return null;
             }
 
-            if (ContractPartReferenceChecker.TryFindUnknownPartReference(node, out var unknownPartName))
+            // FORK: lmp-cs15 (13) -- N28: a finished contract (withdrawn, declined, done) needs no parts: nothing will fly it,
+            //   and stock PartTest saves "part = Part" when its part was not resolved, which refused a withdrawal
+            var incomingState = node.GetValue("state") ?? string.Empty;
+            var finishedState = incomingState != "Offered" && incomingState != "Active";
+            // FORK: lmp-cs15 (17) -- N37: a finished PartTest saved while its part or body was not resolved (part "Part",
+            //   dest -1) makes stock PartTest.OnLoad throw; repaired from this game's own copy, or skipped
+            if (finishedState && contractTypeName == "PartTest" && !RepairUnresolvedPartTest(node, contractGuid, incomingState))
+                return null;
+            if (!finishedState && ContractPartReferenceChecker.TryFindUnknownPartReference(node, out var unknownPartName))
             {
                 // A contract parameter (typically ContractConfigurator's PartValidation)
                 // references a part that PartLoader doesn't know about on this client.
                 // Rehydrating it would throw deep inside the parameter loader and spam
                 // the log with a stack trace; skip it cleanly instead.
-                LunaLog.Log($"[LMP]: Skipping contract '{contractTypeName}' (GUID: {contractGuid}) because it references part '{unknownPartName}' which is not installed on this client.");
+                LunaLog.Log($"[LMP]: Skipping contract '{contractTypeName}' (GUID: {contractGuid}, state {incomingState}) because it references part '{unknownPartName}' which is not installed on this client (its part values: {string.Join(", ", AllPartValues(node))}).");
                 return null;
             }
 
@@ -172,11 +191,70 @@ namespace LmpClient.Systems.ShareContracts
         }
 
         /// <summary>
+        /// FORK: lmp-cs15 (17) -- N37 (seen in a test): the lock holder's game withdrew a PartTest offer and, at its next
+        /// scene load, sent it with "part = Part" and "dest = -1" (stock PartTest.OnSave writes those when tgtPart or the
+        /// destination body is null). Stock OnLoad then throws on FlightGlobals.Bodies[-1] ("Exception while OnLoad()"),
+        /// caught by Contract.Load with an [ERR] line. A finished state needs only the state to be right, so the node is
+        /// rebuilt from this game's own copy of the contract (its part, body and parameters) with the received values
+        /// (state, dates, ...) over it. Without a copy here there is nothing to update: skipped with a log line.
+        /// False: skip the node.
+        /// </summary>
+        private static bool RepairUnresolvedPartTest(ConfigNode node, string guid, string state)
+        {
+            var part = node.GetValue("part");
+            var dest = node.GetValue("dest");
+            var bodies = FlightGlobals.Bodies?.Count ?? 0;
+            var destOk = int.TryParse(dest, out var d) && d >= 0 && (bodies == 0 || d < bodies);
+            if (part != "Part" && destOk) return true;
+
+            Contract local = null;
+            if (ContractSystem.Instance != null)
+            {
+                local = ContractSystem.Instance.Contracts.Find(c => c != null && c.ContractGuid.ToString() == guid)
+                        ?? ContractSystem.Instance.ContractsFinished.Find(c => c != null && c.ContractGuid.ToString() == guid);
+            }
+            if (local == null)
+            {
+                LunaLog.Log($"[LMP]: Skipping PartTest {guid} ({state}): sent with part '{part}' and dest '{dest}' (not resolved in the sender's game) and this game has no copy of it.");
+                return false;
+            }
+
+            var own = new ConfigNode();
+            try { local.Save(own); }
+            catch (Exception e)
+            {
+                LunaLog.Log($"[LMP]: Skipping PartTest {guid} ({state}): sent unresolved and this game's copy did not save: {e.Message}");
+                return false;
+            }
+            own.RemoveValues("type");
+            foreach (ConfigNode.Value v in node.values)
+            {
+                if (v.name == "part" || v.name == "dest" || v.name == "sit") continue;
+                own.SetValue(v.name, v.value, true);
+            }
+            node.ClearData();
+            own.CopyTo(node);
+            LunaLog.Log($"[LMP]: PartTest {guid} ({state}) arrived with part '{part}' and dest '{dest}' (not resolved in the sender's game): loaded with this game's part '{node.GetValue("part")}' and dest '{node.GetValue("dest")}'.");
+            return true;
+        }
+
+        // FORK: lmp-cs15 (13) -- every "part" value in a contract node, for the skip's log line (N28)
+        private static System.Collections.Generic.List<string> AllPartValues(ConfigNode node)
+        {
+            var found = new System.Collections.Generic.List<string>();
+            if (node == null) return found;
+            found.AddRange(node.GetValues("part"));
+            foreach (var child in node.GetNodes()) found.AddRange(AllPartValues(child));
+            return found;
+        }
+
+        /// <summary>
         /// Updates the local contract at given index in the ContractSystem.Instance.Contracts list
         /// with the given incomingContract data.
         /// </summary>
         private static void UpdateContract(int contractIndex, Contract incomingContract)
         {
+            var local = ContractSystem.Instance.Contracts[contractIndex];  // FORK: R4-45 (r4) -- kept: finishing it may take it off the list
             if (ContractSystem.Instance.Contracts[contractIndex].ContractState != incomingContract.ContractState)
             {
                 //Do the same action on the contract that the incoming contract has already done.
@@ -184,6 +262,7 @@ namespace LmpClient.Systems.ShareContracts
                 {
                     case Contract.State.Active:
                         ContractSystem.Instance.Contracts[contractIndex].Accept();
+                        RegisterAgainInFlight(local);   // FORK: R4-88 (r4)
                         break;
                     case Contract.State.Cancelled:
                         ContractSystem.Instance.Contracts[contractIndex].Cancel();
@@ -203,7 +282,27 @@ namespace LmpClient.Systems.ShareContracts
                     case Contract.State.Withdrawn:
                         ContractSystem.Instance.Contracts[contractIndex].Withdraw();
                         break;
+                    case Contract.State.OfferExpired:
+                        // FORK: R4-11 (r4) -- the holder's offer ended (time up, or no longer meets its requirements).
+                        //   Stock has no public way to expire one; Withdraw ends it the same way (off the list, not archived).
+                        if (ContractSystem.Instance.Contracts[contractIndex].ContractState == Contract.State.Offered)
+                            ContractSystem.Instance.Contracts[contractIndex].Withdraw();
+                        break;
                 }
+                // FORK: R4-45 (r4) -- a contract finished in another game: its parameters as that game sent them
+                if (incomingContract.IsFinished())
+                    CopyParameterStates(local, incomingContract);
+                // FORK: R4-89 (r4) -- accepted here on another game's word: the goals that game already met for good
+                else if (incomingContract.ContractState == Contract.State.Active && local.ContractState == Contract.State.Active)
+                    ContractGoalShare.MergeFinalGoals(local, incomingContract);
+            }
+            else if (incomingContract.ContractState == Contract.State.Active)
+            {
+                // FORK: R4-89 (r4) -- an active contract another game sent because one of its goals is met there for good:
+                //   only such goals are set here (never opened again). Replacing the whole contract, as upstream did, would
+                //   bring that game's other goals too: goals stock checks again and again (met there by another craft), and
+                //   open ones that this game had met.
+                ContractGoalShare.MergeFinalGoals(local, incomingContract);
             }
             else
             {
@@ -224,8 +323,124 @@ namespace LmpClient.Systems.ShareContracts
         }
 
         /// <summary>
+        /// FORK: R4-88 (r4) -- stock accepts a contract only in the Space Center, and a flight registers the active
+        /// contracts when its scene loads. A contract another game accepted while this game was in flight was accepted
+        /// here (Accept()) but its goals did not watch the running flight: survey points did not count a reading taken
+        /// right there until the next scene change. Registered again here (Unregister first, so nothing watches twice).
+        /// </summary>
+        private static void RegisterAgainInFlight(Contract contract)
+        {
+            if (contract == null || contract.ContractState != Contract.State.Active || !HighLogic.LoadedSceneIsFlight) return;
+            var before = SurveyGoalFlags(contract);
+            try { contract.Unregister(); }
+            catch (Exception e) { LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: unregister before registering again: {e.Message}"); }
+            // FORK: R4-88 (r4) -- a survey point adds its experiment listener only once ("eventsAdded"); after the unregister the
+            //   flag may still say it is there, and registering again would then add nothing (seen in a test: no reaction to a
+            //   reading at the point). Cleared so the register below adds it.
+            foreach (var goal in contract.AllParameters)
+                if (goal is FinePrint.Contracts.Parameters.SurveyWaypointParameter && SurveyEventsAdded != null)
+                    SurveyEventsAdded.SetValue(goal, false);
+            try
+            {
+                contract.Register();
+                // FORK: R4-88 (r4) -- in a test the listener came back but the point's waypoint stayed unset (submittedWaypoint
+                //   False) and a reading there still brought nothing; a flight's start sets it up. Stock's own ProcessWaypoint()
+                //   does that for each point whose waypoint is not set up yet.
+                foreach (var goal in contract.AllParameters)
+                {
+                    if (!(goal is FinePrint.Contracts.Parameters.SurveyWaypointParameter survey) || SurveySubmitted == null) continue;
+                    if (SurveySubmitted.GetValue(survey) is bool submitted && submitted) continue;
+                    try { survey.ProcessWaypoint(); }
+                    catch (Exception e) { LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: setting up a survey point for this flight failed: {e.Message}"); }
+                }
+                LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid} ({contract.Title}) accepted in another game during this flight: its goals now watch this flight (survey points before: {before}; after: {SurveyGoalFlags(contract)})");
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogError($"[ShareContracts]: Contract {contract.ContractGuid}: registering for this flight failed: {e.Message}");
+            }
+        }
+
+        /// <summary>
+        /// FORK: R4-112 (r4) -- a contract copy taken from another game (ContractGoalShare.AdoptLongerGoalList) and just
+        /// registered: in a flight its open survey points get their waypoint as a flight's start gives them (R4-88: a
+        /// register alone left submittedWaypoint False and a reading at the point brought nothing). Logs the flags.
+        /// </summary>
+        internal static void SetUpSurveyPointsInFlight(Contract contract)
+        {
+            if (contract == null || contract.ContractState != Contract.State.Active || !HighLogic.LoadedSceneIsFlight) return;
+            foreach (var goal in contract.AllParameters)
+            {
+                if (!(goal is FinePrint.Contracts.Parameters.SurveyWaypointParameter survey) || SurveySubmitted == null) continue;
+                if (survey.State != ParameterState.Incomplete || !survey.Enabled) continue;
+                if (SurveySubmitted.GetValue(survey) is bool submitted && submitted) continue;
+                try { survey.ProcessWaypoint(); }
+                catch (Exception e) { LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: setting up a survey point for this flight failed: {e.Message}"); }
+            }
+            LunaLog.Log($"[ShareContracts]: Contract {contract.ContractGuid}: survey points for this flight: {SurveyGoalFlags(contract)}");
+        }
+
+        // FORK: R4-88 (r4) -- stock survey point flags, read for the log and to clear eventsAdded before registering again
+        private static readonly FieldInfo SurveyEventsAdded = typeof(FinePrint.Contracts.Parameters.SurveyWaypointParameter).GetField("eventsAdded", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+        private static readonly FieldInfo SurveySubmitted = typeof(FinePrint.Contracts.Parameters.SurveyWaypointParameter).GetField("submittedWaypoint", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        /// <summary>FORK: R4-88 (r4) -- each survey point's state, enabled, eventsAdded and submittedWaypoint, for the log.</summary>
+        private static string SurveyGoalFlags(Contract contract)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            try
+            {
+                foreach (var goal in contract.AllParameters)
+                {
+                    if (!(goal is FinePrint.Contracts.Parameters.SurveyWaypointParameter)) continue;
+                    parts.Add($"{goal.State}/{(goal.Enabled ? "on" : "off")}/events {SurveyEventsAdded?.GetValue(goal)}/waypoint {SurveySubmitted?.GetValue(goal)}");
+                }
+            }
+            catch (Exception e) { return "unreadable: " + e.Message; }
+            return parts.Count == 0 ? "none" : string.Join("; ", parts.ToArray());
+        }
+
+        /// <summary>
         /// Adds a contract to the local ContractSystem.
         /// </summary>
+        private static readonly FieldInfo ParameterStateField = typeof(ContractParameter).GetField("state", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        /// <summary>
+        /// FORK: R4-45 (r4) -- this game finished its own copy of a contract (Complete(), Fail() ...) on another game's word,
+        /// and its parameters stayed as they were here: a completed contract kept its goals Incomplete, and the contract-lock
+        /// holder's ContractSystem, sent whole, then stored them so on the server (N45). The received parameters' states are
+        /// set on this game's copy, field by field: no reward, no event (the contract is finished, nothing listens).
+        /// The two trees come from one contract, so they are matched in order; a different shape is left alone.
+        /// </summary>
+        private static void CopyParameterStates(Contract local, Contract incoming)
+        {
+            if (ParameterStateField == null) return;
+            try
+            {
+                var mine = local.AllParameters.ToList();
+                var theirs = incoming.AllParameters.ToList();
+                if (mine.Count != theirs.Count)
+                {
+                    LunaLog.Log($"[LMP]: Contract {incoming.ContractGuid}: {mine.Count} parameters here, {theirs.Count} received; their states not copied");
+                    return;
+                }
+                var changed = 0;
+                for (var i = 0; i < mine.Count; i++)
+                {
+                    if (mine[i] == null || theirs[i] == null || mine[i].GetType() != theirs[i].GetType()) return;
+                    if (mine[i].State == theirs[i].State) continue;
+                    ParameterStateField.SetValue(mine[i], theirs[i].State);
+                    changed++;
+                }
+                if (changed > 0)
+                    LunaLog.Log($"[LMP]: Contract {incoming.ContractGuid} ({incoming.ContractState}): {changed} parameter state(s) set as received");
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogError($"[LMP]: Contract {incoming.ContractGuid}: copying parameter states failed: {e.Message}");
+            }
+        }
+
         private static void AddContract(Contract incomingContract)
         {
             if (!incomingContract.IsFinished())
@@ -286,3 +501,58 @@ namespace LmpClient.Systems.ShareContracts
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (13): N28, offers lost on a game without the contract lock.
+//   (a) Harmony/Contract_Update.cs: on a non-holder, an Offered contract's Update is
+//   skipped, so stock's expiry and MeetRequirements() checks run only in the holder's
+//   game and reach the others as messages (seen in a test: three PartTest offers
+//   arrived in another game before the FirstLaunch they require and were expired at
+//   once).
+//   (b) A contract received in a finished state skips the part check (stock PartTest
+//   saves "part = Part" when its part was unresolved, and a withdrawal was refused);
+//   a skip's line names every part value found.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (17): N37, a finished PartTest sent unresolved.
+//   The holder's game sent a withdrawn PartTest at a scene load with "part = Part" and
+//   "dest = -1" (stock OnSave's values for a null part or body); stock OnLoad threw in the
+//   other game ([ERR] Exception while OnLoad(), in a test). RepairUnresolvedPartTest
+//   rebuilds such a node from this game's own copy (part, body, parameters) with the
+//   received values over it, or skips it when there is no copy. The sender logs a line
+//   when it sends one (ShareContractsMessageSender).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (18): N39, a PartTest for a hidden part.
+//   Stock PartTest.Generate can pick a TechHidden part (the retired "liquidEngine2");
+//   the game that made it keeps it Offered, every game that loads its node has it
+//   Withdrawn (in a test: 7356207e, 48c3c6b0; 11 offers in one game, 10 in another).
+//   ShareContractsEvents.ContractOffered now withdraws such an offer at once in the
+//   holder's game and does not send it ("Withdrawing PartTest ... hidden (TechHidden)").
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs15 (19): N40, "Contract config is invalid" at a join.
+//   ShareContractsEvents.CreateUnavailableContractStubs took a server offer that loaded
+//   and was then finished (48c3c6b0, loaded Withdrawn: N39) for a missing one, and its
+//   stub node had no agent, which stock Contract.Load refuses (an [ERR], no stub). Now an
+//   offer found in ContractsFinished gets no stub, and a stub node names an agency.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - R4-45 (r4): a contract finished in another game keeps its parameters' states.
+//   UpdateContract finished this game's copy with Complete() (Fail() ...), and its
+//   parameters stayed Incomplete here; the contract-lock holder sends its ContractSystem
+//   whole, so the server stored the completed contract with its goals Incomplete (N45:
+//   10 of 11 finished contracts on a test server). CopyParameterStates sets the received
+//   states on this game's copy, by field: no reward, no event.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-09 - R4-89 (r4): an active contract received while it is active here is no longer replaced whole:
+//   ContractGoalShare.MergeFinalGoals sets only the goals the other game met (or failed) for good.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-09 - R4-88 (r4): a contract another game accepted while this game is in flight is registered again after
+//   Accept() (RegisterAgainInFlight), so its goals watch the running flight (a survey reading at its point counted
+//   only after the next scene change).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-10 - R4-112 (r4): SetUpSurveyPointsInFlight, for a contract copy taken whole from another game because its
+//   goal list is longer (a survey point bounced there): its open survey points get their waypoint in a flight.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

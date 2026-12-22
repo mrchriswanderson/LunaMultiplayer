@@ -8,7 +8,8 @@ namespace LmpClient.Systems.ShareExperimentalParts
         {
             if (System.IgnoreEvents) return;
 
-            LunaLog.Log($"Relaying experimental part added: part: {part.name} count: {count}");
+            // FORK: R4-49 (r4) -- the two log labels were swapped
+            LunaLog.Log($"Relaying experimental part removed: part: {part.name} count: {count}");
             System.MessageSender.SendExperimentalPartMessage(part.name, count);
         }
 
@@ -16,7 +17,7 @@ namespace LmpClient.Systems.ShareExperimentalParts
         {
             if (System.IgnoreEvents) return;
 
-            LunaLog.Log($"Relaying experimental part removed: part: {part.name} count: {count}");
+            LunaLog.Log($"Relaying experimental part added: part: {part.name} count: {count}");
             System.MessageSender.SendExperimentalPartMessage(part.name, count);
         }
     }

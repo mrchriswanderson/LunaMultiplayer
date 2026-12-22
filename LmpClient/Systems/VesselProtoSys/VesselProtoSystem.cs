@@ -104,6 +104,7 @@ namespace LmpClient.Systems.VesselProtoSys
             ManeuverSignatures.Clear();
             LastBroadcastDriftPartCount.Clear();
             LocalTopologyTracker.ClearAll();
+            DeployedScienceComm.Clear();   // FORK: R4-321 (r4)
         }
 
         #endregion
@@ -123,6 +124,7 @@ namespace LmpClient.Systems.VesselProtoSys
                     MessageSender.SendVesselMessage(FlightGlobals.ActiveVessel, reason: "Part count drift (active vessel)");
 
                 CheckAndSendManeuverChanges(FlightGlobals.ActiveVessel);
+                DeployedScienceComm.CheckAndSend(FlightGlobals.ActiveVessel);   // FORK: R4-321 (r4)
 
                 foreach (var vessel in VesselCommon.GetSecondaryVessels())
                 {
@@ -130,6 +132,8 @@ namespace LmpClient.Systems.VesselProtoSys
                         MessageSender.SendVesselMessage(vessel, reason: "Part count drift (secondary vessel)");
 
                     CheckAndSendManeuverChanges(vessel);
+                    // FORK: R4-321 (r4) -- a station near us whose canComm (switched on and powered) changed since its copy was sent
+                    DeployedScienceComm.CheckAndSend(vessel);
                 }
             }
             catch (Exception e)

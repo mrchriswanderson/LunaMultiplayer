@@ -19,8 +19,8 @@
 //   (modcontrol.rs), whatever the client checked.
 //   A socket that answers means a runner is already looking after this data folder:
 //   bind() refuses to start a second one, so two servers never share one universe.
-//   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
-//   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md
+//   FORK: lmp-cs05 -- the Rust runner
+//   FORK: lmp-cs08 -- allow-part
 //-------------------------------------------------------------------------------------/
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -263,8 +263,7 @@ mod tests {
 //=====================================================================================\
 // Change Log (oldest first; add new entries at the end)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-// 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner and
-//              we will work on the OSX version for now").
-// 2026-12-04 - 0.2.0: The allow-part request, lmp-cs08 (Chris: "Operator-only (docker
-//              exec / the runner's local socket)").
+// 2026-12-04 - 0.1.0: First version (change set lmp-cs05, macOS first).
+// 2026-12-04 - 0.2.0: The allow-part request, lmp-cs08 (operator-only: docker
+//              exec or the runner's local socket).
 //-------------------------------------------------------------------------------------/

@@ -182,17 +182,32 @@ namespace LmpClient.VesselUtilities
                 return;
             }
 
-            // Fall back to part tree hierarchy: parent = docker, child = dockee
+            // FORK: R4-255 (r4) -- fall back to the part tree as KSP couples a docking: the docker's part becomes the child of the
+            //   dockee's (a saved docked pair read child = docker); upstream had parent = docker
             if (node.part?.parent == partner.part)
-            {
-                nodeState = "Docked (dockee)";
-                partnerState = "Docked (docker)";
-            }
-            else
             {
                 nodeState = "Docked (docker)";
                 partnerState = "Docked (dockee)";
             }
+            else
+            {
+                nodeState = "Docked (dockee)";
+                partnerState = "Docked (docker)";
+            }
+        }
+
+        /// <summary>
+        /// FORK: R4-255 (r4) -- a port in "PreAttached" (joined in the editor by its docking node) whose reference attach node holds a
+        /// part: that part is what it is joined to (a separator, a fairing base, a structural part), not a docked partner.
+        /// </summary>
+        private static bool HeldInEditor(ModuleDockingNode node, out Part holder)
+        {
+            holder = null;
+            if (node?.part == null || string.IsNullOrEmpty(node.referenceAttachNode)) return false;
+            var preAttached = node.fsm?.currentStateName == "PreAttached" || node.state == "PreAttached";
+            if (!preAttached) return false;
+            holder = node.part.FindAttachNode(node.referenceAttachNode)?.attachedPart;
+            return holder != null;
         }
 
         /// <summary>
@@ -435,6 +450,13 @@ namespace LmpClient.VesselUtilities
                             dockedPartner.dockedPartUId = node.part.flightID;
                         }
                     }
+                    else if (HeldInEditor(node, out var holder))
+                    {
+                        // FORK: R4-255 (r4) -- a port joined in the editor (PreAttached) whose node holds a separator, a fairing base or a
+                        //   structural part is not a ghost: keep it (its "Decouple Node" stays); see the Fork Change Notes
+                        LunaLog.Log($"[LMP]: Keeping PreAttached on {vessel.vesselName} part {node.part?.partName}" +
+                            $" (flightID {node.part?.flightID}): its node holds {holder.partName} ({holder.flightID})");
+                    }
                     else
                     {
                         LunaLog.Log($"[LMP]: Clearing ghost docked state on {vessel.vesselName}" +
@@ -525,12 +547,11 @@ namespace LmpClient.VesselUtilities
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - lmp-cs02: FixDockingPortFsmStates clears and recovers a docked
 //              Clamp-O-Tron Shielded at every unpack.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs02-shielded-port-ghost.md
+//   Change set lmp-cs02
 //   Seen:    a craft docked by its Clamp-O-Tron Shielded to a station's port. The log
 //            had "Clearing ghost docked state" for it, and the pair recovered, six
 //            times each in two minutes, every 10 to 15 s: this runs as a postfix on
@@ -553,7 +574,7 @@ namespace LmpClient.VesselUtilities
 //   Upstream: not offered yet (no issue or pull request).
 //   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-04 - lmp-cs03: FixDockingPortFsmStates docks an undocked craft again.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs03-undock-redock.md
+//   Change set lmp-cs03
 //   Seen:    two seconds after an undock a clock step packed and unpacked both
 //            vessels. The "stale cross-vessel" branch below emptied the two ports'
 //            links and set both to Ready while they still touched, and they docked
@@ -568,5 +589,22 @@ namespace LmpClient.VesselUtilities
 //            "Clearing stale cross-vessel" while disengaging, no second dock.
 //   Upstream: not offered yet. Both lmp-cs02 and lmp-cs03 come up more often at low
 //            frame rates, where TimeSyncSystem steps the clock (above 3.5 s of error).
+//   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-14 - R4-255 (r4): a port joined in the editor is kept; the fallback roles
+//              follow KSP's docking.
+//   Seen:    a craft's Clamp-O-Tron with a TS-12 separator (and a launch escape
+//            tower above it) on its docking node read fsm 'PreAttached'; at the first
+//            unpack on the pad "Clearing ghost docked state" set it Ready, and the
+//            port lost its "Decouple Node". DockedStates counts PreAttached as docked
+//            and FindPartnerFromPartTree finds only docking ports, so a port whose
+//            node holds a separator, a fairing base or a structural part was a ghost.
+//            Also: a docked pair recovered by the part-tree fallback came out the
+//            other way round from a saved docked pair (child = docker).
+//   Change:  HeldInEditor: a PreAttached port whose reference attach node holds a
+//            part is kept as it is (logged "Keeping PreAttached"). The fallback of
+//            InferDockerDockeeRoles makes the child the docker and the parent the
+//            dockee, as KSP couples a docking (the docker's part goes under the
+//            dockee's); the saved states, when one says Docked, still come first.
+//   Upstream: not offered yet.
 //   By:      Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

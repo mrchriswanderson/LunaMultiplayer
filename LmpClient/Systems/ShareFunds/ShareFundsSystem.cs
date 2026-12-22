@@ -74,6 +74,11 @@ namespace LmpClient.Systems.ShareFunds
         public override void RestoreState()
         {
             base.RestoreState();
+            // FORK: lmp-cs15 (10) -- say when a received change's local effect is put back
+            // FORK: R4-36 (r4) -- put back only when it changed: an unchanged value was set again at every received
+            // achievement, and the game logged a "reason: None" change each time
+            if (Math.Abs(Funding.Instance.Funds - _lastFunds) <= 1e-6) return;
+            LunaLog.Log($"Funds put back to {_lastFunds} (was {Funding.Instance.Funds}) after changes LMP did not share (a received contract change, a revert)");
             Funding.Instance.SetFunds(_lastFunds, TransactionReasons.None);
         }
 
@@ -87,3 +92,15 @@ namespace LmpClient.Systems.ShareFunds
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (10): a log line when the funds put back after a received
+//   contract change differs from the game's (finding N17, seen in a test: the master's
+//   game paid a received contract's advance locally and LMP set it back with no line).
+//   Change set lmp-cs15
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

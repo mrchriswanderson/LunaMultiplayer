@@ -14,19 +14,11 @@ namespace LmpClient.Systems.ShareScienceSubject
 
         private Dictionary<string, ScienceSubject> _lastScienceSubjects = new Dictionary<string, ScienceSubject>();
 
-        private static Dictionary<string, ScienceSubject> _scienceSubjects;
-        public Dictionary<string, ScienceSubject> ScienceSubjects
-        {
-            get
-            {
-                if (_scienceSubjects == null)
-                {
-                    _scienceSubjects = Traverse.Create(ResearchAndDevelopment.Instance).Field("scienceSubjects").GetValue<Dictionary<string, ScienceSubject>>();
-                }
-
-                return _scienceSubjects;
-            }
-        }
+        // FORK: R4-20 (r4) -- read from the R&D of this scene each time: KSP makes a new ResearchAndDevelopment at every scene
+        // load, and the list kept from an older one took received subjects where the game no longer looked (another game's
+        // EVA report missing from the archive until a rejoin); upstream: cached once in a static field until disconnect
+        public Dictionary<string, ScienceSubject> ScienceSubjects => ResearchAndDevelopment.Instance == null ? null
+            : Traverse.Create(ResearchAndDevelopment.Instance).Field("scienceSubjects").GetValue<Dictionary<string, ScienceSubject>>();
 
         protected override bool ShareSystemReady => ResearchAndDevelopment.Instance != null;
 
@@ -59,8 +51,9 @@ namespace LmpClient.Systems.ShareScienceSubject
             GameEvents.onLevelWasLoadedGUIReady.Remove(ShareScienceSubjectEvents.LevelLoaded);
 
             Reverting = false;
-            _lastScienceSubjects.Clear();
-            _scienceSubjects = null;
+            // FORK: R4-20 (r4) -- a new empty list: the kept one can be R&D's own (SaveState keeps the reference), and clearing it
+            // emptied the game's science archive; upstream: _lastScienceSubjects.Clear()
+            _lastScienceSubjects = new Dictionary<string, ScienceSubject>();
         }
 
         public override void SaveState()

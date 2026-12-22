@@ -17,6 +17,14 @@ namespace Server.Settings.Definition
         [XmlComment(Value = "Crew Respawn Time")]
         public float RespawnTime { get; set; }
 
+        // FORK: R4-43 (r4) -- the server's crew respawn rule, read in every difficulty (not only Custom); a string, so
+        //   empty can say "not set". Not compared with the difficulty presets (SettingsHandler)
+        [XmlComment(Value = "Crew respawn, in seconds of game time, read in every difficulty. Empty (the default): the difficulty's own rule " +
+                            "(MissingCrewsRespawn and RespawnTime in Custom, the preset otherwise). -1: no respawn, a lost kerbal is dead and never comes back. " +
+                            "0: a lost kerbal is back at once. N greater than 0: a lost kerbal is back N seconds of game time after the loss (600 = 10 minutes). " +
+                            "When set, every game is given this rule over its difficulty, and the server decides when a lost kerbal comes back.")]
+        public string CrewRespawnSeconds { get; set; } = string.Empty;
+
         [XmlComment(Value = "Auto-Hire Crewmembers before Flight")]
         public bool AutoHireCrews { get; set; }
 

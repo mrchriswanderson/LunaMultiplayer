@@ -173,6 +173,11 @@
     <Compile Include="Harmony\ContractPreLoader_Filter.cs" />
     <Compile Include="Harmony\ContractSystem_LoadContract.cs" />
     <Compile Include="Harmony\ContractSystem_OnAwake.cs" />
+    <Compile Include="Harmony\ContractParameter_SetState.cs" />
+    <Compile Include="Harmony\Contract_Update.cs" />
+    <Compile Include="Harmony\Funding_AddFunds.cs" />
+    <Compile Include="Harmony\Reputation_AddReputation.cs" />
+    <Compile Include="Harmony\ResearchAndDevelopment_AddScience.cs" />
     <Compile Include="Harmony\ContractSystem_OnLoad.cs" />
     <Compile Include="Harmony\FlightDriver_SetStartupNewVessel.cs" />
     <Compile Include="Harmony\FlightDriver_Start.cs" />
@@ -204,6 +209,7 @@
     <Compile Include="Harmony\ShipConstruction_AssembleForLaunch.cs" />
     <Compile Include="Harmony\SpaceTracking_StopTrackingObject.cs" />
     <Compile Include="Harmony\SpaceTracking_StartTrackingObject.cs" />
+    <Compile Include="Harmony\FlightEVA_spawnEVA.cs" />
     <Compile Include="Harmony\KerbalEVA_proceedAndBoard.cs" />
     <Compile Include="Harmony\TourismContract_ClearKerbalsHard.cs" />
     <Compile Include="Harmony\TourismContract_ClearKerbalsSoft.cs" />
@@ -228,6 +234,7 @@
     <Compile Include="Harmony\ModuleScienceExperiment_ResetExperiment.cs" />
     <Compile Include="Harmony\KscVesselMarkers_SpawnVesselMarkers.cs" />
     <Compile Include="Harmony\LaunchSiteClear_Test.cs" />
+    <Compile Include="Harmony\FlightDriver_StartWithNewLaunch.cs" />
     <Compile Include="Harmony\KSCPauseMenu_QuickLoad.cs" />
     <Compile Include="Harmony\QuickSaveLoad_QuickLoad.cs" />
     <Compile Include="Harmony\ProtoCrewMember_Die.cs" />
@@ -296,6 +303,9 @@
     <Compile Include="Systems\ShareAchievements\ShareAchievementsMessageSender.cs" />
     <Compile Include="Systems\ShareAchievements\ShareAchievementsSystem.cs" />
     <Compile Include="Systems\ShareCareer\ShareCareerSystem.cs" />
+    <Compile Include="Systems\ShareContracts\ContractGoalShare.cs" />
+    <Compile Include="Systems\ShareContracts\ContractJoinHold.cs" />
+    <Compile Include="Systems\ShareContracts\LaunchIdKeeper.cs" />
     <Compile Include="Systems\ShareContracts\ContractPartReferenceChecker.cs" />
     <Compile Include="Systems\ShareContracts\ContractsScenarioSanitizer.cs" />
     <Compile Include="Systems\ShareContracts\LmpUnavailableContract.cs" />
@@ -315,6 +325,7 @@
     <Compile Include="Systems\CraftLibrary\CraftLibraryMessageSender.cs" />
     <Compile Include="Systems\CraftLibrary\CraftLibraryStructures.cs" />
     <Compile Include="Systems\CraftLibrary\CraftLibrarySystem.cs" />
+    <Compile Include="Systems\CraftLibrary\CraftQuarantine.cs" />
     <Compile Include="Systems\KscScene\KscSceneEvents.cs" />
     <Compile Include="Systems\KscScene\KscSceneSystem.cs" />
     <Compile Include="Systems\Screenshot\ScreenshotStructures.cs" />
@@ -404,6 +415,7 @@
     <Compile Include="Systems\VesselPartSyncFieldSys\VesselPartSyncFieldMessageSender.cs" />
     <Compile Include="Systems\VesselPartSyncFieldSys\VesselPartSyncSystem.cs" />
     <Compile Include="Systems\VesselPartSyncFieldSys\VesselPartSyncField.cs" />
+    <Compile Include="Systems\VesselPartSyncFieldSys\LivePartState.cs" />
     <Compile Include="Systems\VesselPartSyncFieldSys\VesselPartSyncFieldQueue.cs" />
     <Compile Include="Systems\VesselPartSyncUiFieldSys\VesselPartSyncUiField.cs" />
     <Compile Include="Systems\VesselPartSyncUiFieldSys\VesselPartSyncUiFieldEvents.cs" />
@@ -419,6 +431,7 @@
     <Compile Include="Systems\VesselPositionSys\VesselPositionMessageSender.cs" />
     <Compile Include="Systems\VesselPositionSys\VesselPositionSystem.cs" />
     <Compile Include="Systems\VesselPositionSys\VesselPositionUpdate.cs" />
+    <Compile Include="Systems\VesselProtoSys\DeployedScienceComm.cs" />
     <Compile Include="Systems\VesselProtoSys\LocalTopologyTracker.cs" />
     <Compile Include="Systems\VesselProtoSys\VesselProto.cs" />
     <Compile Include="Systems\VesselProtoSys\VesselProtoQueue.cs" />
@@ -458,6 +471,7 @@
     <Compile Include="VesselUtilities\OwnVesselReloader.cs" />
     <Compile Include="VesselUtilities\VesselSerializer.cs" />
     <Compile Include="Systems\VesselSwitcherSys\VesselSwitcherSystem.cs" />
+    <Compile Include="Systems\VesselSwitcherSys\PlayerCraft.cs" />
     <Compile Include="Windows\Admin\AdminDrawer.cs" />
     <Compile Include="Windows\Admin\AdminWindow.cs" />
     <Compile Include="Windows\BannedParts\BannedPartsResourcesDrawer.cs" />
@@ -489,12 +503,16 @@
     <Compile Include="Systems\Handshake\HandshakeSystem.cs" />
     <Compile Include="Systems\KerbalSys\KerbalMessageHandler.cs" />
     <Compile Include="Systems\KerbalSys\KerbalMessageSender.cs" />
+    <Compile Include="Systems\KerbalSys\KerbalSwapWindow.cs" />
     <Compile Include="Systems\KerbalSys\KerbalSystem.cs" />
     <Compile Include="Systems\Lock\LockMessageSender.cs" />
     <Compile Include="Systems\ModApi\ModApiMessageSender.cs" />
     <Compile Include="Systems\Motd\MotdMessageHandler.cs" />
     <Compile Include="Systems\Motd\MotdMessageSender.cs" />
     <Compile Include="Systems\Motd\MotdSystem.cs" />
+    <Compile Include="Systems\UniverseQuery\UniverseQueryMessageHandler.cs" />
+    <Compile Include="Systems\UniverseQuery\UniverseQueryMessageSender.cs" />
+    <Compile Include="Systems\UniverseQuery\UniverseQuerySystem.cs" />
     <Compile Include="Network\NetworkServerList.cs" />
     <Compile Include="Systems\PlayerConnection\PlayerConnectionMessageHandler.cs" />
     <Compile Include="Systems\PlayerConnection\PlayerConnectionMessageSender.cs" />
@@ -515,6 +533,7 @@
     <Compile Include="Systems\VesselRemoveSys\VesselRemoveMessageHandler.cs" />
     <Compile Include="Systems\VesselRemoveSys\VesselRemoveMessageSender.cs" />
     <Compile Include="Systems\VesselRemoveSys\VesselRemoveSystem.cs" />
+    <Compile Include="Systems\Scenario\DeployedScienceKeeper.cs" />
     <Compile Include="Systems\Scenario\ScenarioMessageSender.cs" />
     <Compile Include="Systems\SettingsSys\SettingsServerStructure.cs" />
     <Compile Include="Systems\SettingsSys\SettingsMessageHandler.cs" />
@@ -528,6 +547,7 @@
     <Compile Include="Systems\Warp\WarpMessageHandler.cs" />
     <Compile Include="Systems\Warp\WarpMessageSender.cs" />
     <Compile Include="Systems\Warp\WarpStructures.cs" />
+    <Compile Include="Diagnostics\PhysicsJumpTrace.cs" />
     <Compile Include="Diagnostics\ScenarioSyncDiagnostics.cs" />
     <Compile Include="Diagnostics\VesselSyncDiagnostics.cs" />
     <Compile Include="Utilities\CommonUtil.cs" />
@@ -560,6 +580,7 @@
     <Compile Include="Network\NetworkConnection.cs" />
     <Compile Include="Network\ConnectedServer.cs" />
     <Compile Include="Network\NetworkSender.cs" />
+    <Compile Include="Network\SpectatorRole.cs" />
     <Compile Include="Systems\Network\NetworkSystem.cs" />
     <Compile Include="Systems\PlayerColorSys\PlayerColorSystem.cs" />
     <Compile Include="Systems\Status\StatusSystem.cs" />
@@ -574,6 +595,9 @@
     <Compile Include="Windows\Systems\SystemsWindow.cs" />
     <Compile Include="Utilities\InstallChecker.cs" />
     <Compile Include="Systems\Warp\ForcedSync.cs" />
+    <Compile Include="Systems\Warp\WarpGate.cs" />
+    <Compile Include="Systems\Warp\WarpFlightHold.cs" />
+    <Compile Include="Systems\Warp\WarpFollow.cs" />
     <Compile Include="Systems\Warp\WarpSystem.cs" />
     <Compile Include="Windows\Debug\DebugDrawer.cs" />
     <Compile Include="Windows\Debug\DebugWindow.cs" />

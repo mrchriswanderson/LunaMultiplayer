@@ -3,6 +3,8 @@ using Contracts.Templates;
 using LmpClient.Base;
 using LmpClient.Systems.Lock;
 using LmpClient.Systems.SettingsSys;
+using LmpClient.Utilities;
+using LmpCommon.Enums;
 using LmpCommon.Locks;
 using System;
 using System.Collections;
@@ -55,6 +57,7 @@ namespace LmpClient.Systems.ShareContracts
 
             System.MessageSender.SendContractMessage(contract);
             LunaLog.Log($"Contract accepted: {contract.ContractGuid}");
+            LaunchIdKeeper.Raise("contract accepted here");   // FORK: R4-128 (r4)
         }
 
         public void ContractCancelled(Contract contract)
@@ -395,7 +398,13 @@ namespace LmpClient.Systems.ShareContracts
                 loadedContracts.TryGetValue(guid, out var loaded);
 
                 bool needsStub;
-                if (loaded == null)
+                // FORK: lmp-cs15 (19) -- N40: an offer that loaded and was then finished (a hidden-part PartTest loads
+                //   Withdrawn: N39) is in ContractsFinished, not missing: no stub
+                if (loaded == null && ContractSystem.Instance.ContractsFinished.Exists(c => c != null && c.ContractGuid.ToString() == guid))
+                {
+                    needsStub = false;
+                }
+                else if (loaded == null)
                 {
                     // Contract was stripped pre-load or completely failed to produce an object.
                     needsStub = true;
@@ -453,6 +462,10 @@ namespace LmpClient.Systems.ShareContracts
             node.AddValue("expiryType", "None");
             node.AddValue("ignoresWeight", "True");
             node.AddValue("values", "0,0,0,0,0,0,0,0,0,0,0,0");
+            // FORK: lmp-cs15 (19) -- N40: stock Contract.Load refuses a node without an agent ("Contract config is
+            //   invalid", null): the stub was never made
+            var agent = Contracts.Agents.AgentList.Instance?.Agencies?.FirstOrDefault();
+            if (agent != null) node.AddValue("agent", agent.Name);
             node.AddValue(LmpUnavailableContract.OriginalTypeKey, typeName);
             if (missingAsset != null)
                 node.AddValue(LmpUnavailableContract.MissingAssetKey, missingAsset);
@@ -518,8 +531,13 @@ namespace LmpClient.Systems.ShareContracts
             // deadline elapses without onFailed firing).
             if (System.IgnoreEvents) return;
 
+            // FORK: R4-11 (r4) -- stock Contract.Update ends an offer as OfferExpired, not Withdrawn, both when its time is
+            //   up and when MeetRequirements() fails (an exploration offer once its world first is done). Only the lock
+            //   holder runs that for offers (Harmony/Contract_Update.cs), so it is sent: the server and the others had
+            //   kept the offer.
             if (contract.ContractState != Contract.State.Withdrawn &&
-                contract.ContractState != Contract.State.DeadlineExpired)
+                contract.ContractState != Contract.State.DeadlineExpired &&
+                contract.ContractState != Contract.State.OfferExpired)
                 return;
 
             System.MessageSender.SendContractMessage(contract);
@@ -561,13 +579,27 @@ namespace LmpClient.Systems.ShareContracts
             if (contract.GetType().Name == "RecoverAsset")
             {
                 //We don't support rescue contracts. See: https://github.com/LunaMultiplayer/LunaMultiplayer/issues/226#issuecomment-431831526
-                WithdrawAndRemoveContract(contract);
+                // FORK: R4-338 (r4) -- the kerbal the offer made goes with it (see RemoveRescueKerbal)
+                var rescueKerbal = SavedValue(contract, "kerbalName");
+                var goneWithOffer = WithdrawAndRemoveContract(contract);
+                RemoveRescueKerbal(rescueKerbal, guidStr, goneWithOffer, 0);
                 return;
             }
 
             if (contract.GetType().Name == "TourismContract")
             {
                 //We don't support tourism contracts.
+                WithdrawAndRemoveContract(contract);
+                return;
+            }
+
+            // FORK: lmp-cs15 (18) -- N39: stock PartTest.Generate can pick a TechHidden part (its second part loop checks
+            //   only the tech state), e.g. the retired "liquidEngine2". Such an offer stays Offered in the game that made it,
+            //   but every game that loads its node (the others at once, this one at its next scene load) has it Withdrawn,
+            //   so the lists disagree. Withdrawn here at once and never sent: every game agrees, and stock offers another.
+            if (contract is PartTest && HiddenTestPart(contract, out var hiddenPart))
+            {
+                LunaLog.Log($"[ShareContracts]: Withdrawing PartTest {guidStr} ({contract.Title}) at once: its part '{hiddenPart}' is hidden (TechHidden), and every game that loads it withdraws it.");
                 WithdrawAndRemoveContract(contract);
                 return;
             }
@@ -595,6 +627,10 @@ namespace LmpClient.Systems.ShareContracts
             //    System.MessageSender.SendContractMessage(contract);
 
             LunaLog.Log($"Contract parameter changed on:{contract.ContractGuid}");
+
+            // FORK: R4-344 (r4) -- except a goal that counts up while it stays open (a deployed-science share): its contract
+            //   is sent, and the server keeps the larger count (the goal's state is not taken from it)
+            ContractGoalShare.GoalCountChanged(contract, contractParameter);
         }
 
         public void ContractRead(Contract contract)
@@ -617,11 +653,166 @@ namespace LmpClient.Systems.ShareContracts
         /// UI rebuilds cleanly while the entry is still alive, after which the contract is safely
         /// removed from memory.
         /// </summary>
-        private static void WithdrawAndRemoveContract(Contract contract)
+        /// <summary>FORK: lmp-cs15 (18) -- the PartTest's target part, when the game hides it (AvailablePart.TechHidden).</summary>
+        private static bool HiddenTestPart(Contract contract, out string partName)
         {
+            partName = null;
+            try
+            {
+                var part = HarmonyLib.Traverse.Create(contract).Field("tgtPart").GetValue<AvailablePart>();
+                if (part == null || !part.TechHidden) return false;
+                partName = part.name;
+                return true;
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>FORK: R4-338 (r4) -- a value of the contract as the game saves it (ConfigNode), or null.</summary>
+        private static string SavedValue(Contract contract, string key)
+        {
+            try
+            {
+                var node = new ConfigNode();
+                contract.Save(node);
+                return node.GetValue(key);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>FORK: R4-338 (r4) -- when a rescue offer's kerbal is looked for again (seconds after the withdrawal, then after each look).</summary>
+        private static readonly float[] RescueRecheckSeconds = { 2f, 10f, 60f };
+
+        /// <summary>
+        /// FORK: R4-338 (r4) -- stock makes a rescue offer's kerbal when the offer is generated (Unowned, Assigned, on no craft)
+        /// and LMP shares it at once; the offer is withdrawn here (rescues are not supported) but the kerbal stayed, in this
+        /// roster and on the server: 35 such kerbals on one server in three days, each "Saving kerbal ... (Assigned) from" the
+        /// contract lock holder in the second its rescue offer was withdrawn. Removed here and on the server (and so in every
+        /// game), only when the roster holds that kerbal as Unowned and no craft lists it aboard (a part-recovery offer names
+        /// a kerbal it never made).
+        /// v2: the first version looked for the kerbal only after the withdrawal and said nothing when it was not there; five
+        /// more were left on the server in one afternoon with no line in the log. A kerbal the withdrawal itself took out of
+        /// the roster is now sent to the server as removed (WithdrawAndRemoveContract), one not in the roster yet is looked
+        /// for again after 2, 10 and 60 s, and every outcome is logged.
+        /// </summary>
+        private static void RemoveRescueKerbal(string name, string contractGuid, ICollection<string> goneWithOffer, int check)
+        {
+            var prefix = $"[ShareContracts]: Rescue offer {contractGuid} withdrawn" + (check > 0 ? $" (check {check} of {RescueRecheckSeconds.Length})" : string.Empty);
+            try
+            {
+                if (string.IsNullOrEmpty(name))
+                {
+                    LunaLog.LogWarning($"{prefix}: the offer saved no kerbalName; Unowned kerbals the withdrawal took out of this roster (sent as removed): {Names(goneWithOffer)}.");
+                    return;
+                }
+                if (goneWithOffer != null && goneWithOffer.Contains(name))
+                {
+                    LunaLog.Log($"{prefix}: its kerbal {name} went out of this roster with the offer; the removal was sent to the server.");
+                    return;
+                }
+                var roster = HighLogic.CurrentGame?.CrewRoster;
+                if (roster == null)
+                {
+                    LunaLog.LogWarning($"{prefix}: no crew roster to look for its kerbal {name} in: kept.");
+                    return;
+                }
+                var pcm = roster.Crew.Concat(roster.Applicants).Concat(roster.Tourist).Concat(roster.Unowned).FirstOrDefault(k => k != null && k.name == name);
+                if (pcm == null)
+                {
+                    if (check < RescueRecheckSeconds.Length)
+                    {
+                        var wait = RescueRecheckSeconds[check];
+                        var next = check + 1;
+                        LunaLog.Log($"{prefix}: its kerbal {name} is not in this roster (yet); looked for again in {wait:0} s.");
+                        CoroutineUtil.StartDelayedRoutine("R4-338 rescue kerbal", () => RemoveRescueKerbal(name, contractGuid, null, next), wait);
+                    }
+                    else
+                    {
+                        LunaLog.Log($"{prefix}: its kerbal {name} never came into this roster: nothing to remove.");
+                    }
+                    return;
+                }
+                if (pcm.type != ProtoCrewMember.KerbalType.Unowned)
+                {
+                    LunaLog.Log($"{prefix}: the kerbal it names, {name}, is {pcm.type} ({pcm.rosterStatus}), not one the offer made: kept.");
+                    return;
+                }
+                if (Aboard(name) || (KerbalSys.KerbalSystem.Singleton?.IsAboardKnownVessel(name, out _) ?? true))
+                {
+                    LunaLog.Log($"{prefix}; its kerbal {name} is aboard a craft (or the craft could not be read): kept.");
+                    return;
+                }
+                if (check > 0 && MainSystem.NetworkState < ClientState.Connected)
+                {
+                    LunaLog.Log($"{prefix}: its kerbal {name} (Unowned, on no craft) is still here, but this game is no longer connected: kept.");
+                    return;
+                }
+                roster.Remove(pcm);
+                KerbalSys.KerbalSystem.Singleton?.MessageSender.SendKerbalRemove(name);
+                LunaLog.Log($"{prefix}; the kerbal it made, {name} (Unowned, on no craft), removed here and on the server.");
+            }
+            catch (Exception e)
+            {
+                LunaLog.LogWarning($"{prefix}: its kerbal {name} not removed: {e.Message}");
+            }
+        }
+
+        private static string Names(ICollection<string> names) => names == null || names.Count == 0 ? "none" : string.Join(", ", names.ToArray());
+
+        /// <summary>FORK: R4-338 (r4) -- the names of the Unowned kerbals in this roster (empty when there is none).</summary>
+        private static List<string> UnownedNames()
+        {
+            try
+            {
+                var roster = HighLogic.CurrentGame?.CrewRoster;
+                return roster == null ? new List<string>() : roster.Unowned.Where(k => k != null).Select(k => k.name).ToList();
+            }
+            catch (Exception)
+            {
+                return new List<string>();
+            }
+        }
+
+        /// <summary>FORK: R4-338 (r4) -- a craft in this game lists the kerbal aboard (loaded: its parts; unloaded: its proto). True when unsure.</summary>
+        private static bool Aboard(string name)
+        {
+            try
+            {
+                foreach (var v in FlightGlobals.Vessels)
+                {
+                    if (v == null) continue;
+                    var crew = v.loaded ? v.GetVesselCrew() : v.protoVessel?.GetVesselCrew();
+                    if (crew != null && crew.Any(k => k != null && k.name == name)) return true;
+                }
+                return false;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// FORK: R4-338 (r4) -- returns the Unowned kerbals the withdrawal took out of this roster, each sent to the server as
+        /// removed: LMP sent such a kerbal when the game made it (its status change), but nothing sends a roster removal, so
+        /// the server kept it and gave it to every game that joined after.
+        /// </summary>
+        private static List<string> WithdrawAndRemoveContract(Contract contract)
+        {
+            var guid = contract.ContractGuid.ToString();
+            var unownedBefore = UnownedNames();
             contract.Withdraw();
             ContractSystem.Instance.Contracts.Remove(contract);
             contract.Unregister();
+            var gone = unownedBefore.Except(UnownedNames()).ToList();
+            foreach (var name in gone)
+            {
+                KerbalSys.KerbalSystem.Singleton?.MessageSender.SendKerbalRemove(name);
+                LunaLog.Log($"[ShareContracts]: Offer {guid} ({contract.GetType().Name}) withdrawn; the game took its Unowned kerbal {name} out of the roster with it: removal sent to the server.");
+            }
+            return gone;
         }
     }
 }

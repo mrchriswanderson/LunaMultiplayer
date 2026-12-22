@@ -1,4 +1,5 @@
 ﻿using LmpClient.Base;
+using LmpClient.Diagnostics;
 using LmpClient.Events;
 using LmpClient.Extensions;
 using LmpClient.Systems.Lock;
@@ -39,8 +40,11 @@ namespace LmpClient.Systems.VesselImmortalSys
 
             foreach (var vessel in FlightGlobals.VesselsLoaded)
             {
-                SetImmortalStateBasedOnLock(vessel);
+                SetImmortalStateBasedOnLock(vessel, "system enabled");
             }
+
+            // FORK: R4-41 (r4) -- the physics trace runs while this system does (in flight, connected)
+            PhysicsJumpTrace.Start();
         }
 
         protected override void OnDisabled()
@@ -62,6 +66,8 @@ namespace LmpClient.Systems.VesselImmortalSys
             {
                 vessel.SetImmortal(false);
             }
+
+            PhysicsJumpTrace.Stop();
         }
 
         #endregion
@@ -71,13 +77,23 @@ namespace LmpClient.Systems.VesselImmortalSys
         /// <summary>
         /// Sets the immortal state based on the lock you have on that vessel
         /// </summary>
-        public void SetImmortalStateBasedOnLock(Vessel vessel)
+        public void SetImmortalStateBasedOnLock(Vessel vessel, string why = null)
         {
             if (vessel == null) return;
 
             var isOurs = LockSystem.LockQuery.ControlLockBelongsToPlayer(vessel.id, SettingsSystem.CurrentSettings.PlayerName) ||
                          LockSystem.LockQuery.UpdateLockBelongsToPlayer(vessel.id, SettingsSystem.CurrentSettings.PlayerName) ||
                          !LockSystem.LockQuery.UpdateLockExists(vessel.id);
+
+            // FORK: R4-41 (r4) -- every change logged with its reason, loaded or not (upstream logs only a loaded
+            // vessel's change, without the reason); a change near the active vessel also marks the physics trace
+            var wasImmortal = vessel.IsImmortal();
+            if (wasImmortal != !isOurs)
+            {
+                LunaLog.Log($"[LMP]: Immortal {(wasImmortal ? "on -> off" : "off -> on")}: {vessel.vesselName} {vessel.id} " +
+                            $"(loaded={vessel.loaded}, packed={vessel.packed}, {why ?? "no reason given"})");
+                if (vessel.loaded) PhysicsJumpTrace.Mark($"IMMORTAL {(wasImmortal ? "off" : "on")}: '{vessel.vesselName}' ({why})");
+            }
 
             vessel.SetImmortal(!isOurs);
         }

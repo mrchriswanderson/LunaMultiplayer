@@ -68,7 +68,17 @@ namespace LmpClient.Systems.Scenario
                 {
                     var contracts = scenarioNode.GetNode("CONTRACTS")?.GetNodes("CONTRACT") ?? new ConfigNode[0];
                     var finishedContracts = scenarioNode.GetNode("CONTRACTS_FINISHED")?.GetNodes("CONTRACT") ?? new ConfigNode[0];
-                    LunaLog.Log($"[ShareContracts]: Received ContractSystem from server — {contracts.Length} in CONTRACTS, {finishedContracts.Length} in CONTRACTS_FINISHED.");
+                    // FORK: lmp-cs15 (14) -- N30: stock keeps finished contracts as CONTRACT_FINISHED inside CONTRACTS (the
+                    //   server's file holds them so); CONTRACTS_FINISHED is an older LMP layout. Count and list both.
+                    var stockFinished = scenarioNode.GetNode("CONTRACTS")?.GetNodes("CONTRACT_FINISHED") ?? new ConfigNode[0];
+                    if (stockFinished.Length > 0)
+                    {
+                        var all = new ConfigNode[finishedContracts.Length + stockFinished.Length];
+                        finishedContracts.CopyTo(all, 0);
+                        stockFinished.CopyTo(all, finishedContracts.Length);
+                        finishedContracts = all;
+                    }
+                    LunaLog.Log($"[ShareContracts]: Received ContractSystem from server — {contracts.Length} in CONTRACTS, {finishedContracts.Length} finished ({stockFinished.Length} as CONTRACT_FINISHED, {finishedContracts.Length - stockFinished.Length} in CONTRACTS_FINISHED).");
                     foreach (var contract in contracts)
                     {
                         LunaLog.Log($"[ShareContracts]: Contract - GUID: {contract.GetValue("guid")} | Type: {contract.GetValue("type")} | State: {contract.GetValue("state")}");
@@ -131,4 +141,15 @@ namespace LmpClient.Systems.Scenario
             }
         }
     }
-}
+}//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (14): N30, the receive line counted finished contracts only in
+//   CONTRACTS_FINISHED (an older LMP layout); the server keeps them as stock does,
+//   CONTRACT_FINISHED inside CONTRACTS, so every join read "0 in CONTRACTS_FINISHED".
+//   Both are now counted and listed. Log only: what the game loads is unchanged.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

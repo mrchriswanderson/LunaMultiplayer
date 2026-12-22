@@ -30,9 +30,9 @@ namespace LmpClient.Windows.Connection
         protected const float WindowWidth = 400;
 
 #if DEBUG
-        private readonly string _title = $"Luna Multiplayer {LmpVersioning.CurrentVersion} PID: {CommonUtil.ProcessId}";
+        private readonly string _title = $"Luna Multiplayer {ForkInfo.Version} PID: {CommonUtil.ProcessId}"; // FORK: R4-27 (r4) -- the fork's version
 #else
-        private readonly string _title = $"Luna Multiplayer {LmpVersioning.CurrentVersion}";
+        private readonly string _title = $"Luna Multiplayer {ForkInfo.Version}"; // FORK: R4-27 (r4) -- the fork's version
 #endif
 
         #endregion

@@ -8,11 +8,16 @@ using LmpCommon.Message.Data.ShareProgress;
 using LmpCommon.Message.Interface;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace LmpClient.Systems.ShareAchievements
 {
     public class ShareAchievementsMessageSender : SubSystem<ShareAchievementsSystem>, IMessageSender
     {
+        // FORK: R4-36 (r4) -- the last bytes sent for each node, to leave out unchanged sends (cleared at each connection)
+        private readonly Dictionary<string, byte[]> _lastSent = new Dictionary<string, byte[]>();
+        public void ClearSent() => _lastSent.Clear();
+
         public void SendMessage(IMessageData msg)
         {
             TaskFactory.StartNew(() => NetworkSender.QueueOutgoingMessage(MessageFactory.CreateNew<ShareProgressCliMsg>(msg)));
@@ -43,6 +48,10 @@ namespace LmpClient.Systems.ShareAchievements
                 msgData.Id = foundNode.Id;
                 msgData.Data = configNode.Serialize();
                 msgData.NumBytes = msgData.Data.Length;
+                // FORK: R4-36 (r4) -- a node sent again unchanged (its Reach and Complete events, a record send with the
+                // record where it was) is not sent: every other game re-applied it
+                if (_lastSent.TryGetValue(msgData.Id, out var last) && last.Length == msgData.NumBytes && last.SequenceEqual(msgData.Data)) return;
+                _lastSent[msgData.Id] = msgData.Data;
                 System.MessageSender.SendMessage(msgData);
             }
         }

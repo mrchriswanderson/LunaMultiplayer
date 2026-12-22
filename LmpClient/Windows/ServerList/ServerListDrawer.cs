@@ -282,7 +282,10 @@ namespace LmpClient.Windows.ServerList
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal(GUILayout.MinWidth(HeaderGridSize[13]));
-            GUILayout.Label(new GUIContent($"{currentEntry.ServerName}"), GetCorrectLabelStyle(currentEntry), GUILayout.MinWidth(HeaderGridSize[13]));
+            // FORK: R4-27 (r4) -- the server's fork version after its name (upstream's number when it sends none), and in the tooltip
+            var version = string.IsNullOrEmpty(currentEntry.ForkVersion) ? currentEntry.ServerVersion : currentEntry.ForkVersion;
+            GUILayout.Label(new GUIContent($"{currentEntry.ServerName}  [{version}]", version == ForkInfo.Version ? $"LMP {version}, as this game" : $"LMP {version}; this game is {ForkInfo.Version}"),
+                GetCorrectLabelStyle(currentEntry), GUILayout.MinWidth(HeaderGridSize[13]));
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal(GUILayout.MinWidth(HeaderGridSize[14]));
@@ -340,8 +343,12 @@ namespace LmpClient.Windows.ServerList
 
             GUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(LocalizationContainer.ServerListWindowText.Connect))
+            // FORK: lmp-cs20 (12) -- "Join as spectator" beside Connect here too
+            var connect = GUILayout.Button(LocalizationContainer.ServerListWindowText.Connect);
+            var spectate = GUILayout.Button("Join as spectator");
+            if (connect || spectate)
             {
+                SpectatorRole.Active = spectate;
                 NetworkServerList.IntroduceToServer(_selectedServerId);
                 _selectedServerId = 0;
                 Display = false;
@@ -355,3 +362,14 @@ namespace LmpClient.Windows.ServerList
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (12): "Join as spectator" beside Connect in the server details.
+//   Change set lmp-cs20
+//   As in the connect window: the role set before the introduction to the server.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

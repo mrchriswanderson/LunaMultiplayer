@@ -63,6 +63,10 @@ namespace LmpClient.Systems.ShareContracts
                 return null;
             }
 
+            // FORK: lmp-cs15 (17) -- N37: say so when a PartTest is sent unresolved (the receivers repair it from their copy)
+            if (contract is Contracts.Templates.PartTest && (configNode.GetValue("part") == "Part" || configNode.GetValue("dest") == "-1"))
+                LunaLog.Log($"[LMP]: PartTest {contract.ContractGuid} ({contract.ContractState}) sent with part '{configNode.GetValue("part")}' and dest '{configNode.GetValue("dest")}': its part or body is not resolved in this game now (a scene load?)");
+
             return configNode;
         }
     }

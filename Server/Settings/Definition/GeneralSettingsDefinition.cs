@@ -37,6 +37,26 @@ namespace Server.Settings.Definition
         [XmlComment(Value = "Maximum amount of players that can join the server.")]
         public int MaxPlayers { get; set; } = 20;
 
+        // FORK: lmp-cs20 (5) -- whether a game may join as a spectator ("Join as spectator" in the connect window)
+        [XmlComment(Value = "Allow players to join as spectators (the connect window's \"Join as spectator\"): a spectator watches any craft " +
+                            "and never changes the universe (no craft, locks, warps, scenarios, kerbals or career changes). " +
+                            "False: a spectator's join is refused with that reason")]
+        public bool AllowSpectators { get; set; } = true;
+
+        // FORK: R4-30 (r4) -- the oldest fork release a game may join with
+        [XmlComment(Value = "The oldest LMP fork release a game may join with, such as r4 (r4-pre comes before r4). Empty: any. " +
+                            "An older game is refused with the reason; a game that does not say its release (older than r4, or " +
+                            "upstream LMP) counts as older than r4-pre. A game on another release or build than the server's " +
+                            "joins with a warning in its LMP window and the server's log")]
+        public string MinimumGameRelease { get; set; } = "";
+
+        // FORK: lmp-cs41 (4) -- the oldest warp protocol a game may join with
+        [XmlComment(Value = "The oldest warp protocol a game's LMP client may join with; 0: any. A game whose client is older " +
+                            "is refused at the join with the reason. 41 = warp turns and the queue (lmp-cs41): one player " +
+                            "warps at a time in turns, and the warp gate is told to every game even without a master " +
+                            "(WarpSettings MasterPlayerName)")]
+        public int MinimumWarpProtocol { get; set; } = 0;
+
         [XmlComment(Value = "Maximum length of a username.")]
         public int MaxUsernameLength { get; set; } = 15;
 
@@ -110,17 +130,28 @@ namespace Server.Settings.Definition
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - lmp-cs09: /dekessler can keep the debris that is still in space. The
 //              full entry is at the end of Server/Command/Command/DekesslerCommand.cs.
 //              This file's part:
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs09-dekessler-surface.md
+//   Change set lmp-cs09
 //   The settings DekesslerMode (All, the default, as before; or SurfaceOnly),
 //   MaxDebris (0, the default, no limit) and DebrisNearKm (0, the default, off), read
 //   by DekesslerCommand at each sweep. The server writes them into GeneralSettings.xml
 //   at its next start, as it does every new setting (SettingsBase.Load saves the
 //   file).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (5): AllowSpectators (default true).
+//   Change set lmp-cs20
+//   False: a spectator's handshake is refused with a reason (HandshakeSystemValidator).
+//   Written into GeneralSettings.xml at the server's next start, as every new setting.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (4) MinimumWarpProtocol (default 0: any game). 41: a game whose LMP client does not
+//   speak the warp turns of lmp-cs41 is refused at the join with the reason
+//   (HandshakeSystemValidator), and with WarpMode Subspace the warp gate and its turns
+//   work even without a master (WarpGateSystem.Active).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

@@ -67,6 +67,25 @@ namespace Server.System.Scenario
                                 continue;
                             }
 
+                            // FORK: R4-11 (r4) -- an offer that ended unaccepted (OfferExpired) is dropped: KSP keeps none in its
+                            //   own save, and a game loading one would only drop it.
+                            if (stateValue == "OfferExpired")
+                            {
+                                byGuid.Remove(guid);
+                                LunaLog.Debug($"Contract {guid}: offer ended (OfferExpired), removed");
+                                continue;
+                            }
+
+                            // FORK: R4-89 (r4) -- an active contract sent while the server holds it active comes from a game that
+                            //   met or failed one of its goals for good: only such goals are taken, the stored contract stays
+                            //   (the sender's other goals may be met there by another craft, or open where another game met them)
+                            if (stateValue == "Active" && byGuid.TryGetValue(guid, out var storedNode) &&
+                                storedNode.Name == ActiveContractNodeName && storedNode.GetValue("state")?.Value == "Active")
+                            {
+                                byGuid[guid] = TakeFinalGoals(storedNode, incomingNode, guid);   // FORK: R4-112 (r4) -- or the longer list
+                                continue;
+                            }
+
                             byGuid[guid] = incomingNode;
                         }
 

@@ -56,6 +56,8 @@ namespace LmpClient.Systems.Scenario
 
             //Run it every 30 seconds
             SetupRoutine(new RoutineDefinition(30000, RoutineExecution.Update, SendScenarioModules));
+            // FORK: R4-319 (r4) -- the science stations KSP removed at the scene start are put back once the craft are loaded
+            SetupRoutine(new RoutineDefinition(1000, RoutineExecution.Update, DeployedScienceKeeper.PutBackWhenCraftLoaded));
         }
 
         protected override void OnDisabled()
@@ -63,6 +65,7 @@ namespace LmpClient.Systems.Scenario
             base.OnDisabled();
             ScenarioSyncDiagnostics.SessionEnded();
             CheckData.Clear();
+            DeployedScienceKeeper.Reset();  // FORK: R4-319 (r4)
             ScenarioQueue = new ConcurrentQueue<ScenarioEntry>();
             AllScenarioTypesInAssemblies.Clear();
         }
@@ -199,6 +202,10 @@ namespace LmpClient.Systems.Scenario
                     var configNode = new ConfigNode();
                     scenarioModule.Save(configNode);
 
+                    // FORK: R4-319 (r4) -- not sent before the stations are put back, and never without a station whose craft is in the game
+                    if (scenarioType == "DeployedScience" && !DeployedScienceKeeper.PrepareToSend(configNode))
+                        continue;
+
                     ScenariosConfigNodes.Add(new Tuple<string, ConfigNode>(scenarioType, configNode));
                 }
                 catch (Exception e)
@@ -329,6 +336,23 @@ namespace LmpClient.Systems.Scenario
                     }
                 }
 
+                // FORK: R4-50 (r4) -- KSP's R&D OnLoad stops at the first ExpParts entry whose part is not loaded
+                // (ArgumentNullException: key), and every entry after it is lost
+                if (scenarioEntry.ScenarioModule == "ResearchAndDevelopment")
+                {
+                    try
+                    {
+                        StripUnknownExperimentalParts(scenarioEntry.ScenarioNode);
+                    }
+                    catch (Exception e)
+                    {
+                        LunaLog.LogError($"[ShareExperimentalParts]: Error while checking the ExpParts list: {e.Message}. The scenario will be loaded as-is.");
+                    }
+                }
+
+                // FORK: R4-319 (r4) -- the server's science stations, kept to put back once the craft are loaded
+                if (scenarioEntry.ScenarioModule == "DeployedScience")
+                    DeployedScienceKeeper.Received(scenarioEntry.ScenarioNode);
 
                 ProtoScenarioModule psm;
                 try
@@ -463,11 +487,13 @@ namespace LmpClient.Systems.Scenario
             if (finishedByGuid.Count == 0) return 0;
 
             // Rebuild CONTRACTS, swapping stale Active entries for their authoritative counterparts.
-            var contractNodes = contractsNode.GetNodes("CONTRACT");
+            // FORK: lmp-cs15 (15) -- N30: every child kept (CONTRACT_FINISHED too); only CONTRACT children are swapped
+            var contractNodes = contractsNode.GetNodes();
             contractsNode.ClearNodes();
             var migrated = 0;
             foreach (var contractNode in contractNodes)
             {
+                if (contractNode.name != "CONTRACT") { contractsNode.AddNode(contractNode); continue; }
                 var guid = contractNode.GetValue("guid");
                 if (!string.IsNullOrEmpty(guid) && finishedByGuid.TryGetValue(guid, out var authoritative))
                 {
@@ -527,10 +553,18 @@ namespace LmpClient.Systems.Scenario
             var sectionNode = scenarioNode.GetNode(sectionName);
             if (sectionNode == null) return;
 
-            var contractNodes = sectionNode.GetNodes("CONTRACT");
+            // FORK: lmp-cs15 (15) -- N30: every child is kept in order, CONTRACT_FINISHED included (stock keeps finished
+            //   contracts inside CONTRACTS); only CONTRACT and CONTRACT_FINISHED children are checked. Before, ClearNodes()
+            //   dropped every CONTRACT_FINISHED, so a joining game loaded no finished contracts.
+            var contractNodes = sectionNode.GetNodes();
             sectionNode.ClearNodes();
             foreach (var contractNode in contractNodes)
             {
+                if (contractNode.name != "CONTRACT" && contractNode.name != "CONTRACT_FINISHED")
+                {
+                    sectionNode.AddNode(contractNode);
+                    continue;
+                }
                 var guid = contractNode.GetValue("guid");
                 var typeName = contractNode.GetValue("type") ?? "Unknown";
                 var isConfiguredContract = string.Equals(typeName, "ConfiguredContract", StringComparison.OrdinalIgnoreCase);
@@ -564,6 +598,35 @@ namespace LmpClient.Systems.Scenario
 
                 sectionNode.AddNode(contractNode);
             }
+        }
+
+        /// <summary>
+        /// FORK: R4-50 (r4) -- removes ExpParts entries that KSP's ResearchAndDevelopment.OnLoad cannot read: a part
+        /// this game has not loaded (the old server placeholder "dummyPart", a part from a mod or expansion this game
+        /// lacks) or a count that is not a whole number. OnLoad throws at the first such entry and drops the rest.
+        /// </summary>
+        private static void StripUnknownExperimentalParts(ConfigNode scenarioNode)
+        {
+            var expParts = scenarioNode.GetNode("ExpParts");
+            if (expParts == null || expParts.values.Count == 0) return;
+
+            var kept = new List<ConfigNode.Value>();
+            var dropped = new List<string>();
+            foreach (ConfigNode.Value v in expParts.values)
+            {
+                if (PartLoader.getPartInfoByName(v.name) != null && int.TryParse(v.value, out _))
+                    kept.Add(v);
+                else
+                    dropped.Add($"{v.name} = {v.value}");
+            }
+
+            if (dropped.Count == 0) return;
+
+            expParts.ClearValues();
+            foreach (var v in kept)
+                expParts.AddValue(v.name, v.value);
+
+            LunaLog.LogWarning($"[ShareExperimentalParts]: Left out {dropped.Count} ExpParts entr{(dropped.Count == 1 ? "y" : "ies")} this game can't load: {string.Join(", ", dropped.ToArray())}");
         }
 
         /// <summary>
@@ -943,3 +1006,19 @@ namespace LmpClient.Systems.Scenario
         #endregion
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs15 (15): N30, a joining game loaded no finished contracts. The
+//   server keeps them as stock does (CONTRACT_FINISHED inside CONTRACTS);
+//   StripContractSectionWithMissingParts and MigrateFinishedContractsIntoMain rebuilt
+//   CONTRACTS from its CONTRACT children only (ClearNodes, then re-add), silently dropping
+//   every CONTRACT_FINISHED. Both now keep every child in order; the part and body checks
+//   cover CONTRACT_FINISHED too (seen in a test: a player's rejoin loaded 0 of 3).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/
+// 2026-12-15 - R4-319 (r4): a join no longer wipes Breaking Ground science stations (DeployedScienceKeeper.cs): the
+//   server's DeployedScience is kept as it arrives, the stations KSP removed at the scene start are put back once the
+//   craft are loaded, and the periodic send waits for that and keeps every station whose craft is in the game.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

@@ -1,3 +1,5 @@
+**This is a fork of LunaMultiplayer:** [About this fork](./About-this-fork) says what differs from upstream, how to install it and the server settings it adds. The rest of this wiki is upstream's.
+
 ### Current maintainers:
 
  - [DrewBanyai](https://github.com/DrewBanyai])

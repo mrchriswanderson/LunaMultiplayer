@@ -15,8 +15,8 @@
 //   A file about to be changed (allow-part's Config/LMPModControl.xml) is copied to
 //   DATA/backups/<name>-<local time>-<why>.<ext> the same way (backup_file). These
 //   copies are files, not runner-* folders, so they are never removed.
-//   FORK: lmp-cs05 -- CustomCodeDoc/change-sets/lmp-cs05-rust-runner.md
-//   FORK: lmp-cs08 -- CustomCodeDoc/change-sets/lmp-cs08-allow-part.md
+//   FORK: lmp-cs05 -- the Rust runner
+//   FORK: lmp-cs08 -- allow-part
 //-------------------------------------------------------------------------------------/
 use std::fs;
 use std::io;
@@ -199,8 +199,7 @@ mod tests {
 //=====================================================================================\
 // Change Log (oldest first; add new entries at the end)
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-// 2026-12-04 - 0.1.0: First version (Chris: "Can you make a cs for a rust runner and
-//              we will work on the OSX version for now").
+// 2026-12-04 - 0.1.0: First version (change set lmp-cs05, macOS first).
 // 2026-12-04 - 0.2.0: backup_file, the copy of a file before a change, for lmp-cs08's
-//              allow-part (Chris: "backs up LMPModControl.xml, adds the parts").
+//              allow-part (it backs up LMPModControl.xml, then adds the parts).
 //-------------------------------------------------------------------------------------/

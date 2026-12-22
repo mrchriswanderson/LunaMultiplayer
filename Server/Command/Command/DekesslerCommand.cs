@@ -634,12 +634,11 @@ namespace Server.Command.Command
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-04 - lmp-cs09: /dekessler can keep the debris that is still in space, cap
 //              it, list it, keep chosen pieces, and remove one piece by its id.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs09-dekessler-surface.md
+//   Change set lmp-cs09
 //   Seen:    AutoDekessler (every 0.5 min by default) removes every debris vessel,
 //            wherever it is: a fairing's two halves left in orbit were gone within
 //            a minute. An operator who wants debris kept until it comes down has no

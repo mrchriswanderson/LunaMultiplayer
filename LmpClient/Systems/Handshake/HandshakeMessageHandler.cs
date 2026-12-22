@@ -40,6 +40,13 @@ namespace LmpClient.Systems.Handshake
             ConnectedServer.Name = data.ServerName ?? string.Empty;
             ConnectedServer.Build = data.ServerBuild ?? string.Empty;
             LunaLog.Log($"[LMP]: Server '{ConnectedServer.NameShown}' at {ConnectedServer.Address}, build {ConnectedServer.BuildShown}; this game {ConnectedServer.ClientBuild}");
+            // FORK: R4-30 (r4) -- a release or build that is not the server's: in the log, on screen and in the status window
+            ConnectedServer.VersionNote = !string.IsNullOrEmpty(data.VersionNote) ? data.VersionNote : ConnectedServer.NoteFromBuild(data.ServerBuild);
+            if (data.Response == HandshakeReply.HandshookSuccessfully && !string.IsNullOrEmpty(ConnectedServer.VersionNote))
+            {
+                LunaLog.LogWarning($"[LMP]: Version: {ConnectedServer.VersionNote}");
+                LunaScreenMsg.PostScreenMessage($"LMP: {ConnectedServer.VersionNote}", 15f, ScreenMessageStyle.UPPER_CENTER);
+            }
 
             switch (data.Response)
             {
@@ -80,11 +87,10 @@ namespace LmpClient.Systems.Handshake
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs17: which server, which build.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   Change set lmp-cs17
 //   The server's name and build kept from the handshake reply, and logged.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

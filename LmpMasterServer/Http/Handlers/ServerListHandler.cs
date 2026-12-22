@@ -113,6 +113,7 @@ namespace LmpMasterServer.Http.Handlers
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Country"); writer.RenderEndTag();
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Password"); writer.RenderEndTag();
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Name"); writer.RenderEndTag();
+            writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Version"); writer.RenderEndTag(); // FORK: R4-27 (r4)
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Description"); writer.RenderEndTag();
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("URL"); writer.RenderEndTag();
             writer.RenderBeginTag(HtmlTextWriterTag.Th); writer.Write("Game mode"); writer.RenderEndTag();
@@ -136,6 +137,8 @@ namespace LmpMasterServer.Http.Handlers
                     writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(server.Country)); writer.RenderEndTag();
                     writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(server.Password)); writer.RenderEndTag();
                     writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(server.ServerName)); writer.RenderEndTag();
+                    // FORK: R4-27 (r4) -- each server's fork version, or upstream's number from a server that does not send one
+                    writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(string.IsNullOrEmpty(server.ForkVersion) ? server.ServerVersion : server.ForkVersion)); writer.RenderEndTag();
                     writer.RenderBeginTag(HtmlTextWriterTag.Td); writer.Write(HttpUtility.HtmlEncode(server.Description)); writer.RenderEndTag();
                     writer.RenderBeginTag(HtmlTextWriterTag.Td);
                     if (!string.IsNullOrEmpty(server.Website))
@@ -169,14 +172,13 @@ namespace LmpMasterServer.Http.Handlers
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   Change set lmp-cs19
 //   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
 //   the status window, the start lines, the console titles, the master server's page
-//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   (so that each release of this fork is seen clearly).
 //   Upstream's 0.30.0 stays the version games and servers compare.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

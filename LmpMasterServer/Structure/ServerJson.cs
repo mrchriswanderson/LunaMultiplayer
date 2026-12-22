@@ -24,7 +24,7 @@ namespace LmpCommon
             Country = info.Country;
             ExternalEndpoint = info.ExternalEndpoint;
             InternalEndpoint6 = info.InternalEndpoint6;
-            Version = info.ServerVersion;
+            Version = string.IsNullOrEmpty(info.ForkVersion) ? info.ServerVersion : info.ForkVersion; // FORK: R4-27 (r4) -- the fork's version when the server sent it
             Password = info.Password;
             Cheats = info.Cheats;
             GameMode = info.GameMode;

@@ -26,13 +26,21 @@ namespace Server.System.Scenario
                         expPartNode = scenario.GetNode("ExpParts");
                     }
 
+                    // FORK: R4-50 (r4) -- drop the placeholder older servers wrote (see below)
+                    if (expPartNode?.Value.GetValue("dummyPart") != null)
+                        expPartNode.Value.RemoveValue("dummyPart");
+
                     var specificExpPart = expPartNode?.Value.GetValue(experimentalPartMsg.PartName);
+                    // FORK: R4-50 (r4) -- a removal (count 0) of a part not in the list adds nothing (before: "part = 0")
                     if (specificExpPart == null)
                     {
-                        var newVal = new CfgNodeValue<string, string>(experimentalPartMsg.PartName,
-                            experimentalPartMsg.Count.ToString(CultureInfo.InvariantCulture));
+                        if (experimentalPartMsg.Count > 0)
+                        {
+                            var newVal = new CfgNodeValue<string, string>(experimentalPartMsg.PartName,
+                                experimentalPartMsg.Count.ToString(CultureInfo.InvariantCulture));
 
-                        expPartNode?.Value.CreateValue(newVal);
+                            expPartNode?.Value.CreateValue(newVal);
+                        }
                     }
                     else
                     {
@@ -45,9 +53,9 @@ namespace Server.System.Scenario
                             specificExpPart.Value = experimentalPartMsg.Count.ToString(CultureInfo.InvariantCulture);
                     }
 
-                    if (expPartNode?.Value.GetAllValues().Count == 0)
-                        expPartNode.Value.CreateValue(new CfgNodeValue<string, string>("dummyPart", "0"));
-                        // Create a dummy part - LMP treats empty expPartsNode as null, which causes creating a new one
+                    // FORK: R4-50 (r4) -- no "dummyPart = 0" placeholder once the list empties: KSP's R&D OnLoad threw on it
+                    // (no such part) in every game that joined, and lost every entry after it. An empty ExpParts node
+                    // is kept and found again by GetNode (checked with LunaConfigNode 1.9.1).
                     ScenarioStoreSystem.BackupScenarios();
                 }
             });

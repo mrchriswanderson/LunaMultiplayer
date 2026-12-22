@@ -47,6 +47,10 @@ namespace LmpClient.Systems.KerbalSys
                 return;
             }
 
+            // FORK: lmp-cs21 (b, d) -- remember when and what this game last sent for the kerbal
+            System.LastSent[pcm.name] = global::System.DateTime.UtcNow;
+            System.LastKnownServerStatus[pcm.name] = pcm.rosterStatus;
+
             SendKerbalProtoMessage(pcm.name, kerbalBytes);
         }
 
@@ -68,3 +72,15 @@ namespace LmpClient.Systems.KerbalSys
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs21: kerbal status kept right across joins (lmp-F10, K1).
+//   Change set lmp-cs21
+//   (b, d): SendKerbal records the time and the status sent (KerbalSystem.LastSent,
+//   LastKnownServerStatus).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

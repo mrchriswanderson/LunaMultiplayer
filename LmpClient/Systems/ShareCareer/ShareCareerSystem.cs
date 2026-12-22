@@ -55,7 +55,16 @@ namespace LmpClient.Systems.ShareCareer
             while (_actionQueue.Count > 0 && ShareSystemReady)
             {
                 var action = _actionQueue.Dequeue();
-                action?.Invoke();
+                // FORK: R4-49 (r4) -- a throwing action is logged; before, it dropped the connection when it ran
+                // inside a message handler (QueueAction runs the queue at once) and stopped the rest of the queue
+                try
+                {
+                    action?.Invoke();
+                }
+                catch (Exception e)
+                {
+                    LunaLog.LogError($"[ShareCareer]: A queued career action failed: {e}");
+                }
             }
         }
 

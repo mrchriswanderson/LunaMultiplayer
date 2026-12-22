@@ -58,6 +58,14 @@ namespace LmpClient.Systems.SettingsSys
         /// </summary>
         public bool ScenarioSyncDiagnosticsEnabled { get; set; } = false;
 
+        // FORK: R4-41 (r4) -- the physics trace around EVA, boarding, vessel switches and sudden jumps
+        /// <summary>
+        /// Switch for <see cref="LmpClient.Diagnostics.PhysicsJumpTrace"/>: "[LMP][PhysTrace]" lines in KSP.log, the last
+        /// frames of the craft near the active one when a kerbal goes on EVA or boards, the active craft changes, or a
+        /// craft jumps off the ground. On by default in r4 test builds; set false in settings.xml to silence it.
+        /// </summary>
+        public bool PhysicsTraceEnabled { get; set; } = true;
+
         /*
          * You can use this debug switches for testing purposes.
          * For example do one part or the code or another in case the debugX is on/off

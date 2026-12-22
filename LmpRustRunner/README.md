@@ -3,7 +3,7 @@ name: lmp-rust-runner
 description: lmp-runner, a small Rust program that runs the LunaMultiplayer server and looks after it -- a stop that lets the server save, its console on a local socket, restarts after a failure, a copy of the universe before each start, a part allowed on the server (allow-part) -- with what to install (Homebrew on macOS and Linux), how to build, run, start at login on macOS, run in Docker (on Alpine, or on Ubuntu 26.04 LTS), and move a server over to it
 metadata:
   status: current -- macOS (Apple Silicon) built and tested natively and in Docker; Linux and Windows are backlog items
-  owner: Chris
+  owner: the fork's owner
   written: 2026-12-04
   change-set: lmp-cs05
 ---
@@ -337,14 +337,14 @@ The same data folder works: upstream's image and this one both keep it in `/LMPS
 
 | # | Item |
 | --- | --- |
-| B1 | **Linux**: build and run natively with Homebrew on Linux (sec. 3), the same tests as on macOS (lmp-cs05 sec. 4); a systemd unit to match the launchd agent; on Linux, `PR_SET_PDEATHSIG` so that the server gets Ctrl+C if the runner is killed |
+| B1 | **Linux**: build and run natively with Homebrew on Linux (sec. 3), the same tests as on macOS (change set lmp-cs05); a systemd unit to match the launchd agent; on Linux, `PR_SET_PDEATHSIG` so that the server gets Ctrl+C if the runner is killed |
 | B2 | **Windows**: the runner has no Windows code yet. Needs: a console Ctrl+C sent to the server (`GenerateConsoleCtrlEvent`, which upstream's `WinExitSignal` answers), a named pipe in place of the Unix socket, a service or a scheduled task in place of launchd, `build.ps1` in place of `build.sh` |
 | B3 | The launchd agent tried on the Mac that runs the games, at the switch from the container (sec. 10) |
 | B4 | Two games on the server under the runner: join, play, `lmp-runner restart` with both connected |
 | B5 | A stop in the first second of a start: what the server's save writes before its universe has loaded (the copy made before the start covers it meanwhile) |
 | B6 | Intel Mac (`osx-x64`) and the arm64 Docker image on a Linux arm64 computer |
 | B7 | `allow-part --restart-when-empty`: keep asking, and restart once the last player has left (now: the operator runs `lmp-runner restart` later) |
-| B8 | `allow-part` with two games joined: the "online now" reply and no restart, with real clients (tried only with a stand-in server, `lmp-cs08` sec. 4) |
+| B8 | `allow-part` with two games joined: the "online now" reply and no restart, with real clients (tried only with a stand-in server, change set `lmp-cs08`) |
 
 ## History
 

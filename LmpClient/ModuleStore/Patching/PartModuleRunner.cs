@@ -78,16 +78,14 @@ namespace LmpClient.ModuleStore.Patching
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs18 (6): the part modules patched on the main thread, in turn.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md; the finding,
-//   lmp-F14, in CustomCodeDoc/review/game-log-findings.md
+//   Change set lmp-cs18; found in a review of the game logs.
 //   Upstream ran PartModulePatcher in a Task.Run with Parallel.ForEach: Harmony wrote
 //   method detours on worker threads while Unity's main thread JIT-compiled. On the
 //   Macs (KSP runs under Rosetta) starts crashed in Mono's code generator with a
-//   worker thread inside Harmony.Patch -> DetourMethod (Player1: 2 crashes in 2
+//   worker thread inside Harmony.Patch -> DetourMethod (in a test game: 2 crashes in 2
 //   starts on the first lmp-cs18 Mac build). Now done in Awake on the main thread;
 //   the time taken is logged ("Patched N part modules ... in N ms") to weigh the cost.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.

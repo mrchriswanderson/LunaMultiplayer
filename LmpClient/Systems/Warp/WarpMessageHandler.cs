@@ -69,6 +69,9 @@ namespace LmpClient.Systems.Warp
                         var data = (WarpingTimeMsgData)msgData;
                         if (data.PlayerName != SettingsSystem.CurrentSettings.PlayerName && !System.CurrentlyWarping)
                             System.WarpingSubspaceTime = data.ServerTimeDifference;
+                        // FORK: lmp-cs42 (4) -- every player's warping time kept apart, whatever this game does (B1)
+                        if (data.PlayerName != SettingsSystem.CurrentSettings.PlayerName)
+                            WarpFollow.Heard(data.PlayerName, data.ServerTimeDifference);
                     }
                     break;
                 // FORK: lmp-cs16 (11) -- the server's order to move forward, held until a safe moment (WarpSystem.ApplyForcedSync)
@@ -77,6 +80,32 @@ namespace LmpClient.Systems.Warp
                         var data = (WarpForceSyncMsgData)msgData;
                         AddSubspace(data.Subspace, data.ServerTimeDifference);
                         ForcedSync.Order(data.Subspace, data.ServerTimeDifference, data.Reason);
+                    }
+                    break;
+                // FORK: lmp-cs27 (15) -- the server's warp gate (the hold, the no-warp windows, the player warping)
+                case WarpMessageType.Gate:
+                    {
+                        var data = (WarpGateMsgData)msgData;
+                        var wasShut = WarpGate.Shut();
+                        // FORK: lmp-cs41 (20) -- the turn, the queue, the flight holds and the alarms first (Told stamps ToldAt);
+                        // a log line when the turn changes hands or this player's place moves
+                        var turnWas = WarpGate.TurnOwner;
+                        var placeWas = WarpGate.QueuePlace;
+                        WarpGate.ToldTurn(data.HasTurns, data.TurnOwner, data.TurnSecondsLeft, data.TurnPaused, data.Queue,
+                            data.HoldOwners, data.HoldReasons, data.HoldSecondsLeft, data.AlarmUts, data.AlarmOwners, data.AlarmNames);
+                        var pauseWas = WarpGate.PauseBy;
+                        WarpGate.ToldPause(data.PauseBy, data.PauseReason, data.PauseWarper, data.PauseSecondsLeft); // FORK: lmp-cs41 (33) -- R12
+                        if (WarpGate.PauseBy != pauseWas)
+                            LunaLog.Log(string.IsNullOrEmpty(WarpGate.PauseBy) ? "[LMP]: Warp pause ended: warps may go on" : $"[LMP]: Warp paused by {WarpGate.PauseBy} ({WarpGate.PauseWarper}'s warp)");
+                        if (WarpGate.TurnOwner != turnWas)
+                            LunaLog.Log(string.IsNullOrEmpty(WarpGate.TurnOwner) ? $"[LMP]: Warp turn: nobody ({turnWas}'s ended)" : $"[LMP]: Warp turn: {WarpGate.TurnOwner} ({WarpGate.TurnSecondsLeft:F0} s left)");
+                        if (WarpGate.QueuePlace != placeWas)
+                            LunaLog.Log(WarpGate.QueuePlace > 0 ? $"[LMP]: Warp turn: queued {WarpGate.Ordinal(WarpGate.QueuePlace)} of {WarpGate.Queue.Length}" : "[LMP]: Warp turn: no longer queued");
+                        WarpGate.Told(data.HoldOn, data.HoldReason, data.WarpingPlayer, data.WindowOwners, data.WindowReasons, data.WindowSecondsLeft);
+                        var shut = WarpGate.Shut();
+                        // (opening is logged by WarpSystem.EnforceWarpGate, which sees both the server's update and a window's end)
+                        if (shut != null && shut != wasShut)
+                            LunaLog.Log($"[LMP]: Warp gate shut: {shut}");
                     }
                     break;
                 default:
@@ -98,11 +127,24 @@ namespace LmpClient.Systems.Warp
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   Change set lmp-cs16
 //   (11) ForceSync received: the subspace added if new, the order kept in ForcedSync.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Change set lmp-cs27
+//   (15) Gate received: kept in WarpGate; a log line when it shuts or opens.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (20) Gate received: its turn block (the turn, the queue, holds and alarms, and
+//   whether the server sent it) goes to WarpGate.ToldTurn before Told; a log line when the
+//   turn changes hands or this player's place in the queue moves.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-13 - lmp-cs42 (4): B1, a spectator following a pilot's warp (WarpFollow).
+//   Change set lmp-cs42
+//   WarpingTime received: also kept per player in WarpFollow.Heard (B1).
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

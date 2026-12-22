@@ -106,9 +106,22 @@ namespace Server.System
             LunaLog.Debug($"Saving {data.ScenarioCount} scenario modules from {client.PlayerName}");
             for (var i = 0; i < data.ScenarioCount; i++)
             {
+                // FORK: R4-341 (r4) -- the module's name becomes its file's name: a plain file name only
+                if (!Utilities.PlainFileName.Is(data.ScenariosData[i].Module))
+                {
+                    LunaLog.Warning($"A scenario module from {client.PlayerName} refused: its name is not a plain file name");
+                    continue;
+                }
                 var scenarioAsConfigNode = Encoding.UTF8.GetString(data.ScenariosData[i].Data, 0, data.ScenariosData[i].NumBytes);
                 ScenarioDataUpdater.RawConfigNodeInsertOrUpdate(data.ScenariosData[i].Module, scenarioAsConfigNode);
             }
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK:" comment.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-15 - R4-341 (r4): a scenario module whose name is not a plain file name (Utilities.PlainFileName) is refused where it arrives.
+//-------------------------------------------------------------------------------------/

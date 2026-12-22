@@ -10,6 +10,7 @@ using Server.Message;
 using Server.Message.Base;
 using Server.Plugin;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 
 namespace Server.Server
@@ -33,6 +34,7 @@ namespace Server.Server
             [ClientMessageType.CraftLibrary] = new CraftLibraryMsgReader(),
             [ClientMessageType.Flag] = new FlagSyncMsgReader(),
             [ClientMessageType.Motd] = new MotdMsgReader(),
+            [ClientMessageType.Universe] = new UniverseMsgReader(), // FORK: lmp-cs24 -- the universe query
             [ClientMessageType.Warp] = new WarpControlMsgReader(),
             [ClientMessageType.Lock] = new LockSystemMsgReader(),
             [ClientMessageType.Mod] = new ModDataMsgReader(),
@@ -72,6 +74,20 @@ namespace Server.Server
                 return;
             }
 
+            // FORK: lmp-cs20 (7) -- the one server check for spectators: what a spectator may not send (PlayerRoles,
+            // the same list the game keeps to) is dropped here, before any system sees it, so a modified game cannot
+            // get round the role; one log line per player and family, at most once a minute
+            if (client.IsSpectator)
+            {
+                var family = PlayerRoles.RefusedForSpectator(message);
+                if (family != null)
+                {
+                    LogSpectatorRefusal(client, family);
+                    message.Recycle();
+                    return;
+                }
+            }
+
             //Handle the message
             try
             {
@@ -81,6 +97,28 @@ namespace Server.Server
             {
                 LunaLog.Error($"Error handling a message from {client.PlayerName}! {e}");
             }
+        }
+
+        // FORK: lmp-cs20 (7) -- "player|family" -> (last logged, dropped since): one line a minute per player and family
+        private static readonly ConcurrentDictionary<string, Tuple<long, int>> SpectatorRefusals = new ConcurrentDictionary<string, Tuple<long, int>>();
+
+        private static void LogSpectatorRefusal(ClientStructure client, string family)
+        {
+            var now = ServerContext.ServerClock.ElapsedMilliseconds;
+            var key = client.PlayerName + "|" + family;
+            var logged = false;
+            var dropped = 0;
+            SpectatorRefusals.AddOrUpdate(key,
+                k => { logged = true; dropped = 1; return Tuple.Create(now, 0); },
+                (k, old) =>
+                {
+                    if (now - old.Item1 < 60000) return Tuple.Create(old.Item1, old.Item2 + 1);
+                    logged = true;
+                    dropped = old.Item2 + 1;
+                    return Tuple.Create(now, 0);
+                });
+            if (logged)
+                LunaLog.Warning($"Spectator {client.PlayerName} sent {family}: dropped (a spectator never changes the universe; {dropped} in the last minute)");
         }
 
         private static IClientMessageBase DeserializeMessage(NetIncomingMessage msg)
@@ -97,3 +135,21 @@ namespace Server.Server
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-06 - lmp-cs24: the server's universe as a query point.
+//   Change set lmp-cs24
+//   UniverseMsgReader answers a game's universe query.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-07 - lmp-cs20 (7): the server's one check for spectators.
+//   Change set lmp-cs20
+//   A spectator's message that PlayerRoles.RefusedForSpectator names (vessels but Sync,
+//   lock acquires but Spectator, a new subspace or warping time, scenarios, kerbals,
+//   facilities, career shares) is dropped before any system sees it; one warning per
+//   player and family a minute, with the count dropped.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

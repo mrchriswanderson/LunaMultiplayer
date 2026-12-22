@@ -68,7 +68,7 @@ namespace Server
 
             rootCommand.SetAction((parseResult, cancellationToken) =>
             {
-                ServerContext.DataDirectory = parseResult.GetValue(dataDirectoryOption).FullName;
+                ServerContext.SetDataDirectory(parseResult.GetValue(dataDirectoryOption).FullName);
                 return RunServerAsync(cancellationToken);
             });
 
@@ -126,6 +126,7 @@ namespace Server
 
                 Universe.CheckUniverse();
                 LoadSettingsAndGroups();
+                CrewRespawnSystem.LogRule(); // FORK: R4-43 (r4) -- the crew respawn rule in the log
                 // FORK: lmp-cs18 (1) -- a master server of our own (DebugSettings CustomMasterServer): the private mode,
                 // so nothing else is asked of the internet (no GitHub list, no lookup of this machine's address)
                 MasterServerRetriever.UseOwn(DebugSettings.SettingsStore.CustomMasterServer);
@@ -157,6 +158,12 @@ namespace Server
                 TaskContainer.Add(LongRunTaskFactory.StartNew(() => BackupSystem.PerformBackupsAsync(cancellationToken), cancellationToken));
                 // FORK: lmp-cs16 (9) -- the forced sync's reminders (idle while WarpSettings MasterPlayerName is empty)
                 TaskContainer.Add(LongRunTaskFactory.StartNew(() => ForcedSyncSystem.RemindAsync(cancellationToken), cancellationToken));
+                // FORK: lmp-cs27 (10) -- no-warp windows end at their time
+                TaskContainer.Add(LongRunTaskFactory.StartNew(() => WarpGateSystem.ExpireAsync(cancellationToken), cancellationToken));
+                // FORK: lmp-cs41 (6) -- the warp turn's clock: idle and 5-minute ends, the queue, players who left
+                TaskContainer.Add(LongRunTaskFactory.StartNew(() => WarpTurnSystem.TickAsync(cancellationToken), cancellationToken));
+                // FORK: R4-43 (r4) -- the server returns a lost kerbal at its time (idle while CrewRespawnSeconds is empty)
+                TaskContainer.Add(LongRunTaskFactory.StartNew(() => CrewRespawnSystem.ReturnAsync(cancellationToken), cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenServer.StartReceivingMessagesAsync, cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenMasterServer.RegisterWithMasterServerAsync, cancellationToken));
                 TaskContainer.Add(LongRunTaskFactory.StartNew(LidgrenMasterServer.CheckNATTypeAsync, cancellationToken));
@@ -281,26 +288,40 @@ namespace Server
 // Fork Change Notes (oldest first; add new entries at the end)
 //   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
 //   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
-//   comment; what it does, why, and how it was tested are here. Each change set's
-//   full write-up is in CustomCodeDoc/change-sets/lmp-csNN-<slug>.md.
+//   comment; what it does, why, and how it was tested are here.
 //+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
 // 2026-12-06 - lmp-cs16: the master keeps time (phase A, forced sync).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs16-master-time-authority.md
+//   Change set lmp-cs16
 //   (9) ForcedSyncSystem.RemindAsync started with the other long-running tasks.
 // 2026-12-06 - lmp-cs17: which server, which build.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs17-server-and-build-info.md
+//   Change set lmp-cs17
 //   The fork build logged at start, under the version line.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs18: our own master server, nothing asked of the internet.
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs18-own-master-server.md
+//   Change set lmp-cs18
 //   (1) With CustomMasterServer set, the private mode on at start, before the
 //   registration and the NAT check send anything.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 // 2026-12-06 - lmp-cs19: the fork's releases (r1, r2 ...).
-//   Write-up: CustomCodeDoc/change-sets/lmp-cs19-fork-releases.md
+//   Change set lmp-cs19
 //   The release shown as "0.30.0r1" (ForkInfo.Version) where people read the version:
 //   the status window, the start lines, the console titles, the master server's page
-//   (Chris: "making sure all of the releases for this fork (as R1) are seen clearly").
+//   (so that each release of this fork is seen clearly).
 //   Upstream's 0.30.0 stays the version games and servers compare.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-06 - lmp-cs27: the warp gate.
+//   Change set lmp-cs27
+//   (10) WarpGateSystem.ExpireAsync with the other long-running tasks.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-08 - R4-43 (r4): crew respawn decided by the server.
+//   The rule (GameplaySettings CrewRespawnSeconds) logged at start ("Crew respawn: off (-1)",
+//   "600 s" or "difficulty preset"), and CrewRespawnSystem.ReturnAsync with the other
+//   long-running tasks: it returns a lost kerbal when the universe's time passes its
+//   return time, with no game online.
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+// 2026-12-12 - lmp-cs41 (phase 1): warp turns and the queue.
+//   Change set lmp-cs41
+//   (6) WarpTurnSystem.TickAsync (the warp turn's 1 s clock) with the other long-running
+//   tasks, beside the warp gate's ExpireAsync.
 //   By: Claude Opus 5.5 (AI agent), for the fork's owner.
 //-------------------------------------------------------------------------------------/

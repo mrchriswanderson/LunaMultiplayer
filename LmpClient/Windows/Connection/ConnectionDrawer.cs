@@ -3,6 +3,7 @@ using LmpClient.Network;
 using LmpClient.Systems.SettingsSys;
 using LmpClient.Windows.Options;
 using LmpClient.Windows.ServerList;
+using LmpCommon; // FORK: R4-27 (r4)
 using LmpCommon.Enums;
 using UnityEngine;
 
@@ -20,8 +21,14 @@ namespace LmpClient.Windows.Connection
             DrawCustomServers();
 
             GUILayout.Label(MainSystem.Singleton.Status, StatusStyle);
+            // FORK: R4-27 (r4) -- this game's fork build (release, change sets, build time, commit), small, under the status
+            if (_buildStyle == null)
+                _buildStyle = new GUIStyle(GUI.skin.label) { fontSize = 10, wordWrap = true, normal = { textColor = XKCDColors.KSPNeutralUIGrey } };
+            GUILayout.Label($"This game: {ForkInfo.Text}", _buildStyle);
             GUILayout.EndVertical();
         }
+
+        private static GUIStyle _buildStyle; // FORK: R4-27 (r4)
 
         private void DrawCustomServers()
         {
@@ -112,8 +119,12 @@ namespace LmpClient.Windows.Connection
             if (MainSystem.NetworkState <= ClientState.Disconnected)
             {
                 GUI.enabled = SettingsSystem.CurrentSettings.Servers.Count > SelectedIndex && SelectedIndex >= 0;
-                if (GUILayout.Button(ConnectBigIcon))
+                // FORK: lmp-cs20 (12) -- "Join as spectator" beside Connect: the same server, the role sent in the handshake
+                var connect = GUILayout.Button(ConnectBigIcon);
+                var spectate = GUILayout.Button(JoinAsSpectatorText, GUILayout.ExpandHeight(true));
+                if (connect || spectate)
                 {
+                    SpectatorRole.Active = spectate;
                     NetworkConnection.ConnectToServer(
                         SettingsSystem.CurrentSettings.Servers[SelectedIndex].Address,
                         SettingsSystem.CurrentSettings.Servers[SelectedIndex].Port,
@@ -135,6 +146,10 @@ namespace LmpClient.Windows.Connection
             GUILayout.EndHorizontal();
         }
 
+        // FORK: lmp-cs20 (12) -- English only for now (no entry in LMP's localization files yet)
+        private static readonly GUIContent JoinAsSpectatorText = new GUIContent("Join as spectator",
+            "Watch any craft; your game never changes the universe (no flying, no warp, no launches sent)");
+
         private void DrawPlayerNameSection()
         {
             GUILayout.BeginHorizontal();
@@ -151,3 +166,15 @@ namespace LmpClient.Windows.Connection
         }
     }
 }
+//=====================================================================================\
+// Fork Change Notes (oldest first; add new entries at the end)
+//   Fork: mrchriswanderson/LunaMultiplayer, from LunaMultiplayer/LunaMultiplayer
+//   master 8550d29a. Each change is marked in the code with a "FORK: lmp-csNN (n)"
+//   comment; what it does, why, and how it was tested are here.
+//+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
+// 2026-12-07 - lmp-cs20 (12): "Join as spectator" beside Connect.
+//   Change set lmp-cs20
+//   Sets SpectatorRole.Active and connects to the selected server; Connect clears it.
+//   English only (no entry in LMP's localization files yet).
+//   By: Claude Opus 5.5 (AI agent), for the fork's owner.
+//-------------------------------------------------------------------------------------/

@@ -25,7 +25,7 @@
 #     afterwards with chown -R, which would store it a second time (95 MB).
 #   Only the folders the server is built from are sent to Docker
 #   (Dockerfile.ubuntu.dockerignore beside this file).
-#   FORK: lmp-cs07 -- CustomCodeDoc/change-sets/lmp-cs07-runner-ubuntu.md
+#   FORK: lmp-cs07 -- the Ubuntu runner image
 #-------------------------------------------------------------------------------------/
 ARG UBUNTU_VERSION=26.04
 
@@ -88,8 +88,8 @@ ENTRYPOINT ["/usr/local/bin/lmp-runner", "run", "--server", "/LMPServer/Server"]
 #=====================================================================================\
 # Change Log (oldest first; add new entries at the end)
 #+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++|
-# 2026-12-04 - 0.1.0: First version (Chris: "For the Rust runner can you ALSO create
-#              a docker container also with Ubuntu 26.04 LTS").
+# 2026-12-04 - 0.1.0: First version (the Rust runner in a Docker container on
+#              Ubuntu 26.04 LTS too).
 # 2026-12-06 - 0.1.1: FORK_COMMIT build argument, passed to the server's publish as
 #              ForkCommit, so the server's build line names its commit (lmp-cs17).
 #-------------------------------------------------------------------------------------/

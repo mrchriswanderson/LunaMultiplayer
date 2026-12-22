@@ -7,6 +7,7 @@ using Server.Context;
 using Server.Message.Base;
 using Server.Server;
 using Server.Settings.Structures;
+using Server.System;
 
 namespace Server.Message
 {
@@ -37,6 +38,7 @@ namespace Server.Message
             msgData.MaxScreenshotHeight = ScreenshotSettings.SettingsStore.MaxScreenshotHeight;
             msgData.MinCraftLibraryRequestIntervalMs = CraftSettings.SettingsStore.MinCraftLibraryRequestIntervalMs;
             msgData.PrintMotdInChat = GeneralSettings.SettingsStore.PrintMotdInChat;
+            msgData.CrewRespawnSeconds = CrewRespawnSystem.Seconds(); // FORK: R4-43 (r4) -- in every difficulty; null leaves the game's preset alone
 
             if (GeneralSettings.SettingsStore.GameDifficulty == GameDifficulty.Custom && GameplaySettings.SettingsStore != null)
             {
@@ -60,6 +62,21 @@ namespace Server.Message
                 msgData.StartingFunds = GameplaySettings.SettingsStore.StartingFunds;
                 msgData.StartingReputation = GameplaySettings.SettingsStore.StartingReputation;
                 msgData.StartingScience = GameplaySettings.SettingsStore.StartingScience;
+                //Commnet
+                msgData.RequireSignalForControl = GameplaySettings.SettingsStore.RequireSignalForControl;
+                msgData.DsnModifier = GameplaySettings.SettingsStore.DsnModifier;
+                msgData.RangeModifier = GameplaySettings.SettingsStore.RangeModifier;
+                msgData.OcclusionMultiplierVac = GameplaySettings.SettingsStore.OcclusionModifierVac;
+                msgData.OcclusionMultiplierAtm = GameplaySettings.SettingsStore.OcclusionModifierAtm;
+                msgData.EnableGroundStations = GameplaySettings.SettingsStore.ExtraGroundstations;
+                msgData.PlasmaBlackout = GameplaySettings.SettingsStore.ReentryBlackout;
+            }
+
+            // FORK: R4-312 (r4) -- the advanced settings (Kerbal and part G-limits, pressure limits, kerbal experience, ...) from
+            // GameplaySettings in every difficulty, not only in Custom (a Normal server's games had Kerbal G-limits off whatever the
+            // file said); AdvancedInEveryDifficulty tells a client that knows it to apply them
+            if (GameplaySettings.SettingsStore != null)
+            {
                 //Advanced
                 msgData.ActionGroupsAlways = GameplaySettings.SettingsStore.ActionGroupsAlways;
                 msgData.GKerbalLimits = GameplaySettings.SettingsStore.GKerbalLimits;
@@ -73,14 +90,7 @@ namespace Server.Message
                 msgData.BuildingImpactDamageMult = GameplaySettings.SettingsStore.BuildingDamageMultiplier;
                 msgData.PartUpgradesInCareerAndSandbox = GameplaySettings.SettingsStore.PartUpgrades;
                 msgData.EnableFullSASInSandbox = GameplaySettings.SettingsStore.EnableFullSASInSandbox;
-                //Commnet
-                msgData.RequireSignalForControl = GameplaySettings.SettingsStore.RequireSignalForControl;
-                msgData.DsnModifier = GameplaySettings.SettingsStore.DsnModifier;
-                msgData.RangeModifier = GameplaySettings.SettingsStore.RangeModifier;
-                msgData.OcclusionMultiplierVac = GameplaySettings.SettingsStore.OcclusionModifierVac;
-                msgData.OcclusionMultiplierAtm = GameplaySettings.SettingsStore.OcclusionModifierAtm;
-                msgData.EnableGroundStations = GameplaySettings.SettingsStore.ExtraGroundstations;
-                msgData.PlasmaBlackout = GameplaySettings.SettingsStore.ReentryBlackout;
+                msgData.AdvancedInEveryDifficulty = true;
             }
 
             MessageQueuer.SendToClient<SetingsSrvMsg>(client, msgData);
