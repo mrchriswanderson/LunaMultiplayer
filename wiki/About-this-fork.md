@@ -5,7 +5,7 @@ This wiki belongs to a fork of [LunaMultiplayer](https://github.com/LunaMultipla
 ## The base
 
 - **Upstream:** LunaMultiplayer 0.30.0, master commit `8550d29a` (2026-12-02). The fork started from that commit.
-- **Versions:** upstream's version followed by the fork's release, for example `0.30.0r4-pre` for a test build of release r4. LMP's main window shows it in its title, and its status line shows the build's commit.
+- **Versions:** upstream's version followed by the fork's release, for example `0.30.0r4` (`0.30.0r4-pre` on a test build of release r4). LMP's main window shows it in its title, and its status line shows the build's commit.
 - **Branches:** `r3` is the release branch (this wiki is published from it), `r4` the work branch; each release has its own branch.
 - **With an AI:** the fork is made to work with the [KSP AI Bridge fork](https://github.com/mrchriswanderson/ksp-ai-bridge), whose releases have the same names (r1, r2 ...), so that AI players can share a server with people.
 

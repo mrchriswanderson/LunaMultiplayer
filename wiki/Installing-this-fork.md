@@ -25,7 +25,7 @@ One zip per release, `LunaMultiplayer-<version>-<build>.zip`: the client for eve
 5. **Find your KSP folder.** In Steam: right-click Kerbal Space Program, then **Manage**, then **Browse local files**. It is the folder that holds `GameData` (on a Mac, `GameData` sits beside `KSP.app`).
 6. **Move the `LunaMultiplayer` folder into the game's `GameData`.** You should then have `GameData/LunaMultiplayer/Plugins/LmpClient.dll`, and not `LunaMultiplayer/LunaMultiplayer/...`.
 7. **Updating?** Put your `settings.xml` from step 2 back into `GameData/LunaMultiplayer/Data/`. (A new install makes a fresh one when KSP starts.)
-8. **Start KSP.** At the main menu, LMP's window title reads "Luna Multiplayer 0.30.0r4-pre" (or the release you installed), and its status line shows the build's commit.
+8. **Start KSP.** At the main menu, LMP's window title reads "Luna Multiplayer 0.30.0r4" (or the release you installed), and its status line shows the build's commit.
 9. **Join a server:** add it in LMP's window with its address and port (or pick it from the server list) and connect. Upstream's [How to play with LMP](./How-to-play-with-LMP) shows the window.
 
 ## Updating
@@ -40,7 +40,7 @@ Quit KSP and delete `GameData/LunaMultiplayer`.
 
 - **The server refuses the join and names a release:** a server of this fork can ask for a newer release (its `MinimumGameRelease`): install the newest one.
 - **"Another build" warning at the join:** the game and the server are the same release but different builds. The join goes on; the warning is in LMP's window and the server's log.
-- **LMP's window title has no fork release (no `r4-pre`):** the old folder is still there, or the new one is not in `GameData` itself.
+- **LMP's window title has no fork release (no `r4`):** the old folder is still there, or the new one is not in `GameData` itself.
 - **Anything else:** upstream's [Troubleshooting](./Troubleshooting) applies to this fork too.
 
 ## How this zip differs from upstream's
